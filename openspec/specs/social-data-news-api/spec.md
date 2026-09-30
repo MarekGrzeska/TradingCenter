@@ -1,10 +1,9 @@
-## Purpose
+# social-data-news-api Specification
 
+## Purpose
 Trasy kontraktu, przez które terminal i pocket czytają newsy i stan źródeł: okno, zawężenia,
 porządek i obcięcie, oraz jedyna trasa zapisująca w `/social`: znacznik zachowania newsa.
-
-## ADDED Requirements
-
+## Requirements
 ### Requirement: Newsy czyta się oknem, z jawnymi zawężeniami
 
 Kontrakt MUST pozwalać pytać o newsy oknem czasu: skrótem „ostatnie N minut” (albo godzin) albo parą od–do. Okno MUST dać się wyrazić w minutach, bo najkrótsze oglądane okno to pięć minut.
@@ -89,3 +88,4 @@ nigdy nie zostało pobrane albo nigdy nie odpowiedziało.
 
 - **WHEN** zadeklarowane źródło od startu procesu przy każdym pobraniu odmawia
 - **THEN** trasa stanu MUST je wymienić, z pustym momentem udanego pobrania i powodem ostatniej porażki
+

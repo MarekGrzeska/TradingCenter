@@ -1,11 +1,10 @@
-## Purpose
+# social-data-news-latency Specification
 
+## Purpose
 Jak późno news dotarł do archiwum i ile z tego spóźnienia jest winą źródła, a ile własnej pętli —
 mierzone przy każdym newsie i zbierane per źródło, żeby operator wiedział, któremu feedowi ufać
 w wyścigu z rynkiem.
-
-## ADDED Requirements
-
+## Requirements
 ### Requirement: News niesie trzy momenty, z których liczy się opóźnienie
 
 Każdy news MUST mieć zapisane trzy momenty: czas publikacji według źródła (może go nie być),
@@ -98,3 +97,4 @@ newsów, MUST być odróżnialne od źródła, które nie odpowiada.
 
 - **WHEN** źródło odpowiada poprawnie, a jego najnowszy news ma sześć godzin
 - **THEN** stan MUST nieść świeże udane pobranie i sześciogodzinny wiek najnowszego newsa
+

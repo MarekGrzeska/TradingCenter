@@ -156,4 +156,4 @@ Skróty jak wyżej; `p/` = `modules/pocket/src/news/`.
 
 1. **Pełny tekst poza tym, co niesie feed.** Dla większości źródeł (BBC, NYT, Al Jazeera, Tehran Times, IRNA, Iran International, Google News) archiwum ma tylko krótki lead, a ekran mówi to wprost. Pełniejszy tekst wymaga pobierania stron artykułów: scraping HTML per portal, paywall (NYT), ochrona Cloudflare (jak Times of Israel) i regulaminy zakazujące tego wprost (Al Jazeera). **Świadomie poza tą zmianą** — to decyzja operatora, nie techniczna; spec `social-data-news-ingest` mówi, że pakiet stron nie pobiera.
 2. **Wymóg „pakiet nie pobiera stron artykułów”** nie ma testu: to brak zachowania, a test na brak wymagałby czytania importów (zakaz reguły 3 z `CLAUDE.md`).
-3. **Zadanie 6.4** — po wdrożeniu: które z 15 źródeł faktycznie odpowiadają i które niosą treść.
+3. **Zadanie 6.4** — zamknięte 30 września: produkcja zbiera ze wszystkich źródeł poza Times of Israel (403 z Azure, zastąpione Google News) i z przejściowymi 504 z IRNA. Pełny tekst dla źródeł z samym leadem przechodzi do zmiany `news-carries-the-whole-article`.

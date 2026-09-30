@@ -1,10 +1,9 @@
-## Purpose
+# terminal-news Specification
 
+## Purpose
 Zakładka terminala z newsami: co operator widzi po jej otwarciu, jak podane jest opóźnienie każdego
 newsa i każdego źródła, oraz co ekran mówi, gdy źródło stoi albo odmawia.
-
-## ADDED Requirements
-
+## Requirements
 ### Requirement: Zakładka pokazuje newsy z nazwanego okna
 
 Zakładka MUST pokazywać newsy z wybranego okna. Operator MUST móc wybrać okno spośród: 5 minut,
@@ -162,3 +161,4 @@ skasować tego, co jest już na ekranie.
 
 - **WHEN** odświeżenie kończy się błędem, a lista jest już wypełniona
 - **THEN** poprzednie newsy MUST zostać na ekranie
+

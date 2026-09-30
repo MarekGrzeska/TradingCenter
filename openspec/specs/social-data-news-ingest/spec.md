@@ -1,11 +1,10 @@
-## Purpose
+# social-data-news-ingest Specification
 
+## Purpose
 Skąd pakiet bierze newsy, jak często pyta każde źródło, czym jest źródło i news, co robi z feedem
 milczącym, odmawiającym albo nieczytelnym — czyli wszystko, co decyduje, czy archiwum newsów jest
 prawdziwe.
-
-## ADDED Requirements
-
+## Requirements
 ### Requirement: Newsy zbiera pętla pakietu, nie odczyt
 
 Pakiet MUST zbierać newsy własną pętlą, uruchamianą przy starcie procesu, osobną od zbioru postów.
@@ -170,3 +169,4 @@ klasy co posty. Retencja postów zostaje bez zmian.
 
 - **WHEN** klient szuka drogi do skasowania newsa
 - **THEN** żadna trasa ani narzędzie MUST NOT jej dawać
+
