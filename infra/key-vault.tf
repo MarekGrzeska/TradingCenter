@@ -56,6 +56,10 @@ locals {
     telegram_api_hash = "telegram-api-hash"
     telegram_session  = "telegram-session"
 
+    # The Guardian Open Platform key (open-platform.theguardian.com), for the whole article of its headlines. Until the
+    # operator sets a value the reference does not resolve, and the app reads that as no key — the headlines keep their lead.
+    guardian_api_key = "guardian-api-key"
+
     # A GitHub token with `read:packages`, the only way App Service can pull from GHCR. The one credential here that
     # expires on a calendar rather than on demand; docs/rotacja-poswiadczen.html is where the renewal is written down.
     ghcr_pull_token = "ghcr-pull-token"

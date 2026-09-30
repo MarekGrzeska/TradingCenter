@@ -26,7 +26,7 @@
 
 ## 5. Infrastruktura
 
-- [ ] 5.1 `infra/key-vault.tf`: sekret `guardian-api-key`; `infra/app-service.tf`: `SOCIAL_GUARDIAN_API_KEY` jako odwołanie do Key Vault; `terraform fmt` i `validate`
+- [x] 5.1 `infra/key-vault.tf`: sekret `guardian-api-key`; `infra/app-service.tf`: `SOCIAL_GUARDIAN_API_KEY` jako odwołanie do Key Vault; `terraform fmt` i `validate`
 
 ## 6. Ekrany
 

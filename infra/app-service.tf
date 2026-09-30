@@ -389,6 +389,9 @@ resource "azurerm_linux_web_app" "workbench" {
       # third secret, so the readings bill on the same line as the chat. Clearing it is the rollback: the archive
       # then collects and reads nothing, a state its own tests walk. Which model reads a post stays the package's default.
       SOCIAL_OPENAI_API_KEY = "@Microsoft.KeyVault(SecretUri=${local.kv_secret_uri.openai_api_key})"
+      # An unset secret does not make this empty — App Service hands over the reference as text, which the package reads
+      # as no key. Clearing the setting is the rollback: the Guardian's headlines keep the feed's lead.
+      SOCIAL_GUARDIAN_API_KEY = "@Microsoft.KeyVault(SecretUri=${local.kv_secret_uri.guardian_api_key})"
 
       # No TELEGRAM_MCP_URL: the door to Telegram is the fifth package of this process since stage 4, served under
       # `/telegram`, and its two tools are a local source. Its database — bots, their tokens, who receives — under its
