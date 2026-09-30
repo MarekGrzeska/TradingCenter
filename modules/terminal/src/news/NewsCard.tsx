@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatInstant } from "../ui/formatTime";
 import { delayText, expiryText } from "./delay";
+import { bodyNote } from "./bodyNote";
 import type { NewsItem } from "./newsApi";
 
 /**
@@ -67,9 +68,7 @@ export function NewsCard({
         <div className="border-t border-border px-3 py-2">
           {body !== "" && <p className="whitespace-pre-wrap text-sm text-ink">{body}</p>}
           <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-faint">
-            {item.content === "" && (
-              <span>Feed niesie tylko zajawkę — pełny tekst jest u źródła.</span>
-            )}
+            <span>{bodyNote(item)}</span>
             {item.url !== null && (
               <a
                 className="text-accent underline"

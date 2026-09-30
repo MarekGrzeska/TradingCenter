@@ -22,6 +22,11 @@ export interface NewsItem {
   summary: string;
   /** The body where the feed carries more than a lead, paragraphs kept; empty where it does not. */
   content: string;
+  /** Whether `content` is the whole article: still to come, fetched, given up on, or not something the source gives. */
+  bodyStatus: Schemas["NewsItemOut"]["body_status"];
+  /** Where `content` came from; null unless fetched. */
+  bodySource: Schemas["NewsItemOut"]["body_source"];
+  bodyReason: string | null;
   url: string | null;
   publishedAt: Date | null;
   firstSeenAt: Date;
@@ -81,6 +86,9 @@ function mapItem(raw: Schemas["NewsItemOut"]): NewsItem {
     title: raw.title,
     summary: raw.summary,
     content: raw.content,
+    bodyStatus: raw.body_status,
+    bodySource: raw.body_source ?? null,
+    bodyReason: raw.body_reason ?? null,
     url: raw.url ?? null,
     publishedAt: optionalDate(raw.published_at),
     firstSeenAt: new Date(raw.first_seen_at),

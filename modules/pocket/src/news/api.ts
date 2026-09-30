@@ -20,6 +20,9 @@ export interface NewsItem {
   title: string;
   summary: string;
   content: string;
+  bodyStatus: Schemas["NewsItemOut"]["body_status"];
+  bodySource: Schemas["NewsItemOut"]["body_source"];
+  bodyReason: string | null;
   url: string | null;
   publishedAt: Date | null;
   firstSeenAt: Date;
@@ -75,6 +78,9 @@ export function mapItem(raw: Schemas["NewsItemOut"]): NewsItem {
     title: raw.title,
     summary: raw.summary,
     content: raw.content,
+    bodyStatus: raw.body_status,
+    bodySource: raw.body_source ?? null,
+    bodyReason: raw.body_reason ?? null,
     url: raw.url ?? null,
     publishedAt: date(raw.published_at),
     firstSeenAt: new Date(raw.first_seen_at),

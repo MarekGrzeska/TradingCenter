@@ -4,6 +4,7 @@ import { PULL_THRESHOLD } from "../ui/pull";
 import { Pill } from "../ui/Pill";
 import { usePullToRefresh } from "../ui/usePullToRefresh";
 import type { NewsApi, NewsItem, NewsSource } from "./api";
+import { bodyNote } from "./bodyNote";
 import { formatDelay, formatSourceDelay } from "./delay";
 import { directionLabel, sortItems, type SortDirection, type SortKey } from "./sort";
 import { useNews } from "./useNews";
@@ -52,9 +53,7 @@ function NewsCard({ item, now, onKeep }: { item: NewsItem; now: Date; onKeep: (i
         )}
         <span className={styles.delay}>Delay {formatDelay(item)}</span>
       </button>
-      {open && leadOnly && (
-        <p className={styles.leadOnly}>The feed carries only a lead — the full text is at the source.</p>
-      )}
+      {open && <p className={styles.leadOnly}>{bodyNote(item)}</p>}
       <div className={styles.actions}>
         {open && item.url !== null ? (
           <a className={styles.link} href={item.url} target="_blank" rel="noopener noreferrer">

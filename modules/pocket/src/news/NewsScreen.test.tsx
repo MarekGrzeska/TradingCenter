@@ -13,6 +13,9 @@ function item(overrides: Partial<NewsItem> = {}): NewsItem {
     title: "Oil jumps on supply fears",
     summary: "Brent rose two percent.",
     content: "Brent rose two percent.\n\nAnalysts point to supply.",
+    bodyStatus: "fetched",
+    bodySource: "page",
+    bodyReason: null,
     url: "https://example.com/1",
     publishedAt: new Date(Date.now() - 10 * 60_000),
     firstSeenAt: new Date(Date.now() - 5 * 60_000),
@@ -136,12 +139,12 @@ describe("NewsScreen", () => {
     expect(screen.queryByText(/carries only a lead/)).not.toBeInTheDocument();
   });
 
-  it("says the feed carried only a lead when there is no body", async () => {
-    render(<NewsScreen api={api([item({ content: "" })])} />);
+  it("says the full text is coming, or why it will not, instead of a bare lead", async () => {
+    render(<NewsScreen api={api([item({ content: "", bodyStatus: "pending" })])} />);
 
     await userEvent.click(await screen.findByRole("button", { name: /Oil jumps on supply fears/ }));
 
-    expect(screen.getByText(/The feed carries only a lead/)).toBeInTheDocument();
+    expect(screen.getByText("The full text is on its way.")).toBeInTheDocument();
   });
 
   it("does not toggle the card when it is kept", async () => {

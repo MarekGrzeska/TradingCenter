@@ -16,6 +16,9 @@ function item(overrides: Partial<NewsItem> = {}): NewsItem {
     title: "US-Iran talks in New York",
     summary: "Delegations met.",
     content: "",
+    bodyStatus: "not_applicable",
+    bodySource: null,
+    bodyReason: "the feed carries only a lead",
     url: "https://example.com/1",
     publishedAt: new Date("2026-09-29T15:09:00Z"),
     firstSeenAt: new Date("2026-09-29T15:14:00Z"),
@@ -66,7 +69,12 @@ describe("NewsView", () => {
   it("opens the whole news in place and does not send the operator to the site", async () => {
     render(
       <NewsView
-        api={api([item({ content: "First paragraph.\n\nSecond paragraph, further in." })])}
+        api={api([item({
+            content: "First paragraph.\n\nSecond paragraph, further in.",
+            bodyStatus: "fetched",
+            bodySource: "page",
+            bodyReason: null,
+          })])}
       />,
     );
 
@@ -79,7 +87,7 @@ describe("NewsView", () => {
 
     expect(screen.getByText(/Second paragraph, further in/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "otwórz oryginał" })).toHaveAttribute("target", "_blank");
-    expect(screen.queryByText(/tylko zajawkę/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Pełny tekst ze strony artykułu/)).toBeInTheDocument();
   });
 
   it("says when the feed carried only a lead, and shows that lead in full", async () => {
@@ -88,7 +96,23 @@ describe("NewsView", () => {
     await userEvent.click(await screen.findByRole("button", { name: /US-Iran talks in New York/ }));
 
     expect(screen.getByText("Just the lead.")).toBeInTheDocument();
-    expect(screen.getByText(/Feed niesie tylko zajawkę/)).toBeInTheDocument();
+    expect(screen.getByText(/Pełny tekst jest u źródła/)).toBeInTheDocument();
+  });
+
+  it("says the full text is coming while it is pending, and why it will not while it failed", async () => {
+    render(
+      <NewsView
+        api={api([
+          item({ externalId: "p", title: "Pending one", bodyStatus: "pending", bodyReason: null }),
+          item({ externalId: "f", title: "Failed one", bodyStatus: "failed", bodyReason: "refused: HTTP 403" }),
+        ])}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: /Pending one/ }));
+    expect(screen.getByText("Pełny tekst przyjdzie.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Failed one/ }));
+    expect(screen.getByText("Pełnego tekstu nie będzie: refused: HTTP 403.")).toBeInTheDocument();
   });
 
   it("does not open the news when the keep button is pressed", async () => {

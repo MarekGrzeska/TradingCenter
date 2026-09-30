@@ -30,8 +30,8 @@
 
 ## 6. Ekrany
 
-- [ ] 6.1 Terminal: karta pokazuje pochodzenie treści, „pełny tekst przyjdzie” przy `pending`, powód przy `failed`/`not_applicable`; testy widoku (treść pobrana, w drodze, nie będzie)
-- [ ] 6.2 Pocket: to samo; testy
+- [x] 6.1 Terminal: karta pokazuje pochodzenie treści, „pełny tekst przyjdzie” przy `pending`, powód przy `failed`/`not_applicable`; testy widoku (treść pobrana, w drodze, nie będzie)
+- [x] 6.2 Pocket: to samo; testy
 
 ## 7. Zamknięcie
 
