@@ -31,7 +31,9 @@ class Backoff:
     _current: float = field(default=0.0, init=False)
 
     def next_delay(self) -> float:
-        self._current = self.first if self._current == 0 else min(self._current * self.factor, self.cap)
+        self._current = (
+            self.first if self._current == 0 else min(self._current * self.factor, self.cap)
+        )
         return self._current
 
     def reset(self) -> None:

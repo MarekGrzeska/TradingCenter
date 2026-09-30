@@ -34,6 +34,27 @@ class NewsItem:
     previous_fetch_at: datetime | None
     kept_at: datetime | None
     content: str
+    body_status: str
+    body_source: str | None
+    body_reason: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class BodyState:
+    status: str
+    source: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class BodyJob:
+    """A stored headline whose whole article is still to be fetched."""
+
+    source: str
+    external_id: str
+    url: str | None
+    summary: str
+    attempts: int
 
 
 class Unmeasured(str, Enum):

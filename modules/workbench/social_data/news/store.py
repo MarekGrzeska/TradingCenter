@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 
 from tc_runtime.db import Conn
 
-from .models import FeedItem, NewsItem, SourceFigures, SourceRow
+from .models import BodyJob, BodyState, FeedItem, NewsItem, SourceFigures, SourceRow
 
 _ITEM_COLUMNS = """
     source, external_id, publisher, title, summary, url,
-    published_at, first_seen_at, previous_fetch_at, kept_at, content
+    published_at, first_seen_at, previous_fetch_at, kept_at, content,
+    body_status, body_source, body_reason
 """
 
 # The contract's order: newest by publication, and by first sight where the feed gave no time.
@@ -37,6 +38,10 @@ async def previous_success(conn: Conn, source: str) -> datetime | None:
     )
 
 
+def _pending(_item: FeedItem) -> BodyState:
+    return BodyState("pending")
+
+
 async def insert_items(
     conn: Conn,
     source: str,
@@ -44,6 +49,7 @@ async def insert_items(
     *,
     seen_at: datetime,
     previous_fetch_at: datetime | None,
+    state_of: Callable[[FeedItem], BodyState] | None = None,
 ) -> int:
     """New headlines inserted, the rest ignored. `DO NOTHING`: the moment of first sight is a measurement,
     and a feed rewriting an item's title or time must not move it."""
@@ -51,16 +57,23 @@ async def insert_items(
     unique = list({item.external_id: item for item in reversed(items)}.values())[::-1]
     if not unique:
         return 0
+    states = [(state_of or _pending)(item) for item in unique]
     rows = await conn.fetch(
         """
         INSERT INTO news_items (
             source, external_id, publisher, title, summary, url,
-            published_at, first_seen_at, previous_fetch_at, content
+            published_at, first_seen_at, previous_fetch_at, content,
+            body_status, body_source, body_reason
         )
-        SELECT $1, external_id, publisher, title, summary, url, published_at, $2, $3, content
+        SELECT $1, external_id, publisher, title, summary, url, published_at, $2, $3, content,
+               body_status, body_source, body_reason
         FROM unnest(
-            $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::timestamptz[], $10::text[]
-        ) AS t(external_id, publisher, title, summary, url, published_at, content)
+            $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::timestamptz[], $10::text[],
+            $11::text[], $12::text[], $13::text[]
+        ) AS t(
+            external_id, publisher, title, summary, url, published_at, content,
+            body_status, body_source, body_reason
+        )
         ON CONFLICT (source, external_id) DO NOTHING
         RETURNING id
         """,
@@ -74,6 +87,9 @@ async def insert_items(
         [item.url for item in unique],
         [item.published_at for item in unique],
         [item.content for item in unique],
+        [state.status for state in states],
+        [state.source for state in states],
+        [state.reason for state in states],
     )
     return len(rows)
 
@@ -232,3 +248,136 @@ async def sweep(conn: Conn, *, before: datetime) -> int:
         "DELETE FROM news_items WHERE first_seen_at < $1 AND kept_at IS NULL", before
     )
     return int(result.split()[-1])
+
+
+async def settle_pending(
+    conn: Conn,
+    *,
+    feed: Sequence[str],
+    api: Sequence[str],
+    no_way: Sequence[str],
+    enabled: Sequence[str],
+    api_problem: str | None,
+    older_than: datetime,
+) -> None:
+    """What was `pending` before its source's route was known, or after it closed. Idempotent: it only ever
+    moves a `pending` row, so running it at every start is the same as running it once."""
+    await conn.execute(
+        """
+        UPDATE news_items SET body_status = 'fetched', body_source = 'feed'
+        WHERE body_status = 'pending' AND source = ANY($1) AND content <> ''
+        """,
+        list(feed),
+    )
+    await conn.execute(
+        """
+        UPDATE news_items SET body_status = 'not_applicable', body_reason = 'the feed carries only a lead'
+        WHERE body_status = 'pending' AND source = ANY($1)
+        """,
+        list(feed),
+    )
+    await conn.execute(
+        """
+        UPDATE news_items SET body_status = 'not_applicable',
+                              body_reason = 'no way to the full text for this source'
+        WHERE body_status = 'pending' AND source = ANY($1)
+        """,
+        list(no_way),
+    )
+    if api_problem is not None:
+        await conn.execute(
+            """
+            UPDATE news_items SET body_status = 'not_applicable', body_reason = $2
+            WHERE body_status = 'pending' AND source = ANY($1)
+            """,
+            list(api),
+            api_problem,
+        )
+    await conn.execute(
+        """
+        UPDATE news_items SET body_status = 'not_applicable',
+                              body_reason = 'stored too long ago to fetch the full text now'
+        WHERE body_status = 'pending' AND first_seen_at < $1
+          AND source = ANY($2)
+        """,
+        older_than,
+        list(enabled),
+    )
+
+
+async def due_for_body(
+    conn: Conn, *, sources: Sequence[str], now: datetime, limit: int, per_source: int
+) -> list[BodyJob]:
+    """Newest first, so the headline being read is filled before the backlog is; at most `per_source` of a
+    source, so one busy feed cannot take a whole pass."""
+    rows = await conn.fetch(
+        f"""
+        SELECT source, external_id, url, summary, body_attempts
+        FROM (
+            SELECT source, external_id, url, summary, body_attempts, {_ORDER} AS at,
+                   row_number() OVER (PARTITION BY source ORDER BY {_ORDER} DESC, id DESC) AS rank
+            FROM news_items
+            WHERE body_status = 'pending' AND source = ANY($1)
+              AND (body_next_at IS NULL OR body_next_at <= $2)
+        ) ranked
+        WHERE rank <= $3
+        ORDER BY at DESC
+        LIMIT $4
+        """,
+        list(sources),
+        now,
+        per_source,
+        limit,
+    )
+    return [
+        BodyJob(
+            source=row["source"],
+            external_id=row["external_id"],
+            url=row["url"],
+            summary=row["summary"],
+            attempts=row["body_attempts"],
+        )
+        for row in rows
+    ]
+
+
+async def record_body(conn: Conn, source: str, external_id: str, *, text: str, origin: str) -> None:
+    await conn.execute(
+        """
+        UPDATE news_items
+        SET content = $3, body_status = 'fetched', body_source = $4, body_reason = NULL,
+            body_next_at = NULL
+        WHERE source = $1 AND external_id = $2
+        """,
+        source,
+        external_id,
+        text,
+        origin,
+    )
+
+
+async def record_body_failure(
+    conn: Conn,
+    source: str,
+    external_id: str,
+    *,
+    reason: str,
+    final: bool,
+    retry_at: datetime | None,
+) -> None:
+    """One more attempt spent. `final` settles the headline as `failed`; otherwise it waits for `retry_at`."""
+    await conn.execute(
+        """
+        UPDATE news_items
+        SET body_attempts = body_attempts + 1,
+            body_status = CASE WHEN $3 THEN 'failed' ELSE 'pending' END,
+            body_reason = $4,
+            body_next_at = $5
+        WHERE source = $1 AND external_id = $2
+        """,
+        source,
+        external_id,
+        final,
+        reason[:300],
+        retry_at,
+    )

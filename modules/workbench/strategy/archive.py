@@ -32,15 +32,20 @@ REQUEST_CEILING_BARS = 200_000
 CEILING_MARGIN_BARS = 1_000
 
 
-
 def http_client(
     scope: str | None = None, timeout: httpx.Timeout = DEFAULT_TIMEOUT
 ) -> httpx.AsyncClient:
     """A client for the archive, presenting this module's identity where it has one. Left out — local
     work, and every test — nothing is presented, which the archive supports."""
-    auth = ManagedIdentityAuth(
-        DefaultAzureCredential(), scope, send_without_token="the archive will refuse this request"
-    ) if scope else None
+    auth = (
+        ManagedIdentityAuth(
+            DefaultAzureCredential(),
+            scope,
+            send_without_token="the archive will refuse this request",
+        )
+        if scope
+        else None
+    )
     return httpx.AsyncClient(timeout=timeout, auth=auth)
 
 
@@ -105,7 +110,9 @@ class Archive:
         """The archive's indicator catalogue, keyed by id, kept whole rather than reduced to ids: a rule
         is checked against ranges and line keys. Nothing is cached — a stale copy is a second truth."""
         body = await self._get("/indicators", params={}, what="the indicator catalogue")
-        return {entry.id: entry for entry in (_announced(row) for row in body.get("indicators", []))}
+        return {
+            entry.id: entry for entry in (_announced(row) for row in body.get("indicators", []))
+        }
 
     async def last_closed_bar(self, symbol: str, resolution: str) -> datetime | None:
         """When the most recent closed bar of this pair opened, or `None`. `GET /candles` answers with
@@ -197,8 +204,7 @@ class Archive:
                 "from": _wire(start),
                 "to": _wire(end),
                 "specs": [
-                    {"id": fact.indicator, "params": fact.resolved_params(params)}
-                    for fact in facts
+                    {"id": fact.indicator, "params": fact.resolved_params(params)} for fact in facts
                 ],
             },
             what=f"indicators for {symbol} {resolution}",
@@ -336,9 +342,7 @@ def _fact_value(fact: Fact, resolution: str, times: tuple[datetime, ...], result
         )
         for row in (result.get("zones") or [])
     )
-    levels = tuple(
-        _level(row) for row in (result.get("levels") or [])
-    )
+    levels = tuple(_level(row) for row in (result.get("levels") or []))
     return FactValue(
         key=fact.name,
         resolution=resolution,

@@ -110,9 +110,7 @@ async def fill_gap(
 
     bars = bars_to_close_gap(resolution, latest, moment, default_bars, collect_from)
     if bars == 0:
-        outcome = FillOutcome(
-            symbol=symbol, resolution=resolution, requested=0, finished_at=moment
-        )
+        outcome = FillOutcome(symbol=symbol, resolution=resolution, requested=0, finished_at=moment)
         log.info(outcome.describe())
         return outcome
 

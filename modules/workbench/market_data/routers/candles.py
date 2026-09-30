@@ -44,7 +44,6 @@ DERIVED_NOTE = (
 router = APIRouter()
 
 
-
 @router.get(
     "/candles/{symbol}",
     tags=["candles"],

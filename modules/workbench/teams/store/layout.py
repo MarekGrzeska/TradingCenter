@@ -28,9 +28,7 @@ _UPSERT_PLACE = """
 """
 
 
-async def get_layout(
-    conn: Conn, *, team_id: int, owner_principal: str
-) -> list[asyncpg.Record]:
+async def get_layout(conn: Conn, *, team_id: int, owner_principal: str) -> list[asyncpg.Record]:
     return list(await conn.fetch(_SELECT_LAYOUT, team_id, owner_principal))
 
 

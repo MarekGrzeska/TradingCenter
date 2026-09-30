@@ -91,9 +91,11 @@ _RANGE_GAP = IndicatorSpec(
     params=(_SKIP_SESSION_GAPS_PARAM,),
     render=Render(pane="price", style="line"),
     warmup=Warmup(kind="fixed", bars=lambda p: 0),
-    computer=Zones(lambda s, p, session_close_before: _three_bar_gaps(
-        s.high, s.low, session_close_before, bool(p["skip_session_gaps"])
-    )),
+    computer=Zones(
+        lambda s, p, session_close_before: _three_bar_gaps(
+            s.high, s.low, session_close_before, bool(p["skip_session_gaps"])
+        )
+    ),
 )
 
 _BODY_GAP = IndicatorSpec(
@@ -104,9 +106,11 @@ _BODY_GAP = IndicatorSpec(
     params=(_SKIP_SESSION_GAPS_PARAM,),
     render=Render(pane="price", style="line"),
     warmup=Warmup(kind="fixed", bars=lambda p: 0),
-    computer=Zones(lambda s, p, session_close_before: _three_bar_gaps(
-        *_body_edges(s), session_close_before, bool(p["skip_session_gaps"])
-    )),
+    computer=Zones(
+        lambda s, p, session_close_before: _three_bar_gaps(
+            *_body_edges(s), session_close_before, bool(p["skip_session_gaps"])
+        )
+    ),
 )
 
 
@@ -166,7 +170,9 @@ def _session_window_zones(zone_info: ZoneInfo) -> MinuteZoneFn:
     return compute
 
 
-def _opening_range_zones(s: Series, times: Sequence[datetime], p: Mapping[str, float]) -> list[Zone]:
+def _opening_range_zones(
+    s: Series, times: Sequence[datetime], p: Mapping[str, float]
+) -> list[Zone]:
     """The high-low range of the first `window_minutes` of each UTC day — the only "day" this module
     can name without a session calendar. Kept to the most recent `n`: nothing else bounds the count."""
     window = timedelta(minutes=int(p["window_minutes"]))

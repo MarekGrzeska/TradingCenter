@@ -71,6 +71,7 @@ async def pairs(request: Request, db=Depends(pool)) -> list[TrackedPairOut]:
         for status, collection in decided
     ]
 
+
 @router.post(
     "/pairs",
     tags=["tracking"],

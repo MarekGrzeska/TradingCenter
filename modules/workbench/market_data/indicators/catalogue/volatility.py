@@ -21,9 +21,11 @@ _ATR = IndicatorSpec(
     lines=(LineSpec(key="atr", label="ATR {period}"),),
     render=Render(pane="own", style="line", scale="own", autoscale=True),
     warmup=Warmup(kind="decay", bars=lambda p: warmup.rma_warmup_bars(int(p["period"]))),
-    computer=Lines(lambda s, p: {
-        "atr": kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["period"]))
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "atr": kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["period"]))
+        }
+    ),
 )
 
 _ATR_PCT = IndicatorSpec(
@@ -35,12 +37,14 @@ _ATR_PCT = IndicatorSpec(
     lines=(LineSpec(key="atr_pct", label="ATR% {period}"),),
     render=Render(pane="own", style="line", scale="own", autoscale=True),
     warmup=Warmup(kind="decay", bars=lambda p: warmup.rma_warmup_bars(int(p["period"]))),
-    computer=Lines(lambda s, p: {
-        "atr_pct": 100
-        * safe_divide(
-            kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["period"])), s.close
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "atr_pct": 100
+            * safe_divide(
+                kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["period"])), s.close
+            )
+        }
+    ),
 )
 
 _BAR_RANGE_ATR = IndicatorSpec(
@@ -53,12 +57,14 @@ _BAR_RANGE_ATR = IndicatorSpec(
     lines=(LineSpec(key="bar_range_atr", label="Bar Range/ATR {atr_period}"),),
     render=Render(pane="own", style="line", scale="own", autoscale=True),
     warmup=Warmup(kind="decay", bars=lambda p: warmup.rma_warmup_bars(int(p["atr_period"]))),
-    computer=Lines(lambda s, p: {
-        "bar_range_atr": safe_divide(
-            s.high - s.low,
-            kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["atr_period"])),
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "bar_range_atr": safe_divide(
+                s.high - s.low,
+                kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["atr_period"])),
+            )
+        }
+    ),
 )
 
 _BODY_RATIO = IndicatorSpec(
@@ -69,7 +75,9 @@ _BODY_RATIO = IndicatorSpec(
     lines=(LineSpec(key="body_ratio", label="Body Ratio"),),
     render=Render(pane="own", style="line", scale="fixed", range=(0.0, 1.0), autoscale=False),
     warmup=Warmup(kind="fixed", bars=lambda p: 0),
-    computer=Lines(lambda s, p: {"body_ratio": safe_divide(np.abs(s.close - s.open), s.high - s.low)}),
+    computer=Lines(
+        lambda s, p: {"body_ratio": safe_divide(np.abs(s.close - s.open), s.high - s.low)}
+    ),
 )
 
 _WICK_UP_RATIO = IndicatorSpec(
@@ -80,9 +88,11 @@ _WICK_UP_RATIO = IndicatorSpec(
     lines=(LineSpec(key="wick_up_ratio", label="Upper Wick Ratio"),),
     render=Render(pane="own", style="line", scale="fixed", range=(0.0, 1.0), autoscale=False),
     warmup=Warmup(kind="fixed", bars=lambda p: 0),
-    computer=Lines(lambda s, p: {
-        "wick_up_ratio": safe_divide(s.high - np.maximum(s.open, s.close), s.high - s.low)
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "wick_up_ratio": safe_divide(s.high - np.maximum(s.open, s.close), s.high - s.low)
+        }
+    ),
 )
 
 _WICK_DOWN_RATIO = IndicatorSpec(
@@ -93,9 +103,11 @@ _WICK_DOWN_RATIO = IndicatorSpec(
     lines=(LineSpec(key="wick_down_ratio", label="Lower Wick Ratio"),),
     render=Render(pane="own", style="line", scale="fixed", range=(0.0, 1.0), autoscale=False),
     warmup=Warmup(kind="fixed", bars=lambda p: 0),
-    computer=Lines(lambda s, p: {
-        "wick_down_ratio": safe_divide(np.minimum(s.open, s.close) - s.low, s.high - s.low)
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "wick_down_ratio": safe_divide(np.minimum(s.open, s.close) - s.low, s.high - s.low)
+        }
+    ),
 )
 
 _CLOSE_POSITION = IndicatorSpec(
@@ -119,12 +131,14 @@ _GAP_PREV_CLOSE_ATR = IndicatorSpec(
     lines=(LineSpec(key="gap_prev_close_atr", label="Gap/ATR {atr_period}"),),
     render=Render(pane="own", style="line", scale="own", autoscale=True),
     warmup=Warmup(kind="decay", bars=lambda p: warmup.rma_warmup_bars(int(p["atr_period"]))),
-    computer=Lines(lambda s, p: {
-        "gap_prev_close_atr": safe_divide(
-            s.open - kernel.shift(s.close, 1),
-            kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["atr_period"])),
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "gap_prev_close_atr": safe_divide(
+                s.open - kernel.shift(s.close, 1),
+                kernel.rma(kernel.true_range(s.high, s.low, s.close), int(p["atr_period"])),
+            )
+        }
+    ),
 )
 
 _RANGE_POSITION = IndicatorSpec(
@@ -136,12 +150,15 @@ _RANGE_POSITION = IndicatorSpec(
     lines=(LineSpec(key="range_position", label="Range Position {period}"),),
     render=Render(pane="own", style="line", scale="fixed", range=(0.0, 1.0), autoscale=False),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["period"])),
-    computer=Lines(lambda s, p: {
-        "range_position": safe_divide(
-            s.close - kernel.rolling_min(s.low, int(p["period"])),
-            kernel.rolling_max(s.high, int(p["period"])) - kernel.rolling_min(s.low, int(p["period"])),
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "range_position": safe_divide(
+                s.close - kernel.rolling_min(s.low, int(p["period"])),
+                kernel.rolling_max(s.high, int(p["period"]))
+                - kernel.rolling_min(s.low, int(p["period"])),
+            )
+        }
+    ),
 )
 
 _ZSCORE = IndicatorSpec(
@@ -152,12 +169,14 @@ _ZSCORE = IndicatorSpec(
     lines=(LineSpec(key="zscore", label="Z-Score {period}"),),
     render=Render(pane="own", style="line", scale="own", autoscale=True),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["period"])),
-    computer=Lines(lambda s, p: {
-        "zscore": safe_divide(
-            s.close - kernel.sma(s.close, int(p["period"])),
-            kernel.stdev(s.close, int(p["period"])),
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "zscore": safe_divide(
+                s.close - kernel.sma(s.close, int(p["period"])),
+                kernel.stdev(s.close, int(p["period"])),
+            )
+        }
+    ),
 )
 
 # None of these annualise: the module has no trading calendar to annualise against, so every
@@ -241,9 +260,9 @@ def _compute_yang_zhang(s: Series, p: Mapping[str, float]) -> dict[str, np.ndarr
     prev_close = kernel.shift(s.close, 1)
     overnight = np.log(safe_divide(s.open, prev_close))
     open_to_close = np.log(s.close / s.open)
-    rs_per_bar = np.log(s.high / s.close) * np.log(s.high / s.open) + np.log(s.low / s.close) * np.log(
-        s.low / s.open
-    )
+    rs_per_bar = np.log(s.high / s.close) * np.log(s.high / s.open) + np.log(
+        s.low / s.close
+    ) * np.log(s.low / s.open)
 
     k = 0.34 / (1.34 + (period + 1) / (period - 1))
     overnight_var = kernel.stdev(overnight, period, ddof=1) ** 2

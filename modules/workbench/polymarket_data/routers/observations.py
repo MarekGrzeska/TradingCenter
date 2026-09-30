@@ -21,9 +21,7 @@ def _settings(request: Request):
 
 
 @router.get("/events", response_model=list[TrackedEventOut])
-async def list_events(
-    request: Request, group_id: int | None = None
-) -> list[TrackedEventOut]:
+async def list_events(request: Request, group_id: int | None = None) -> list[TrackedEventOut]:
     """Every observation. There is no filter for stopped ones, because there are none:
     an observation is collected or it is gone."""
     async with deps.connection(request.app.state.pool) as conn:

@@ -26,9 +26,7 @@ _FIRE_KEYS = (
 def _recreate_fire_keys(ondelete: str | None) -> None:
     for name, column, target in _FIRE_KEYS:
         op.drop_constraint(name, "schedule_fires", type_="foreignkey")
-        op.create_foreign_key(
-            name, "schedule_fires", target, [column], ["id"], ondelete=ondelete
-        )
+        op.create_foreign_key(name, "schedule_fires", target, [column], ["id"], ondelete=ondelete)
 
 
 def upgrade() -> None:

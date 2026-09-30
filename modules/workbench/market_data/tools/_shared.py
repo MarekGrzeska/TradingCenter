@@ -94,8 +94,7 @@ def resolve_window(from_iso: str | None, to_iso: str | None) -> tuple[datetime, 
         start = start.replace(tzinfo=UTC)
     if end < start:
         raise ToolRefusal(
-            f"`to` is before `from`: {start.isoformat()} to {end.isoformat()}. "
-            "Swap the two bounds."
+            f"`to` is before `from`: {start.isoformat()} to {end.isoformat()}. Swap the two bounds."
         )
     return start, end
 
@@ -109,9 +108,7 @@ async def tracked_pairs(ctx: ToolContext) -> list[TrackedPairStatus]:
     return [status.model_copy(update={"collection": collection}) for status, collection in decided]
 
 
-async def tracked_pair(
-    ctx: ToolContext, symbol: str, resolution: str
-) -> TrackedPairStatus | None:
+async def tracked_pair(ctx: ToolContext, symbol: str, resolution: str) -> TrackedPairStatus | None:
     """The archive's own row for this pair, or None. Carries `latest_candle`, the only way to reach a
     candle older than a window without guessing how much older."""
     return next(

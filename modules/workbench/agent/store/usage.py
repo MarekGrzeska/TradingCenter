@@ -26,8 +26,10 @@ _INSERT_USAGE = """
               input_rate_per_1m, output_rate_per_1m, cost, created_at
 """
 
+
 def _usage_from_row(row: asyncpg.Record) -> Usage:
     return Usage(**dict(row))
+
 
 async def record_usage(
     conn: Conn,

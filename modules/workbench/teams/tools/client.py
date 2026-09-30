@@ -78,7 +78,6 @@ class ToolOutcome:
         return self.kind is ToolOutcomeKind.OK
 
 
-
 class ToolServer:
     """One MCP session over one server, named by which triplet of `Settings` fields it reads. `can_move_the_account`
     marks the one server whose writes land somewhere this module cannot look afterwards."""
@@ -108,7 +107,9 @@ class ToolServer:
         self._lock = asyncio.Lock()
 
         if self._url is None:
-            log.info("%s: no tool server configured — only teams assigning no tools can run", self.label)
+            log.info(
+                "%s: no tool server configured — only teams assigning no tools can run", self.label
+            )
         else:
             log.info(
                 "%s: tool server at %s, authenticating with a managed identity: %s",
@@ -197,9 +198,7 @@ class ToolServer:
             await self._disconnect()
             if not _session_is_gone(err):
                 log.warning("tool call %s failed against %s: %s", name, self._url, _describe(err))
-                return ToolOutcome(
-                    ToolOutcomeKind.UNAVAILABLE, self._unreachable(err), elapsed()
-                )
+                return ToolOutcome(ToolOutcomeKind.UNAVAILABLE, self._unreachable(err), elapsed())
             log.info(
                 "%s: %s was refused as an unknown session — reopening and sending it once more",
                 self.label,
@@ -352,9 +351,7 @@ class ToolServerRegistry:
 
     def unconfigured(self) -> list[str]:
         """Labels of the servers this module knows about and has no address for."""
-        return sorted(
-            label for label, server in self.servers.items() if not server.configured
-        )
+        return sorted(label for label, server in self.servers.items() if not server.configured)
 
     async def aclose(self) -> None:
         for server in self.servers.values():

@@ -23,9 +23,7 @@ def upgrade() -> None:
         "coverage_ranges",
         sa.Column("history_ends_at", sa.TIMESTAMP(timezone=True), nullable=True),
     )
-    op.execute(
-        "UPDATE coverage_ranges SET history_ends_at = range_start WHERE history_ended"
-    )
+    op.execute("UPDATE coverage_ranges SET history_ends_at = range_start WHERE history_ended")
     # The two halves of one fact: a row either names a boundary and says it has one, or
     # does neither. Split them and "how deep does this pair go" has two answers.
     op.create_check_constraint(

@@ -42,7 +42,9 @@ INSTRUCTIONS = (
 
 
 def build_server(app) -> FastMCP:
-    return _build("telegram-gateway", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app)))
+    return _build(
+        "telegram-gateway", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app))
+    )
 
 
 def build_mcp_app(app) -> tuple[FastMCP, ASGIApp]:

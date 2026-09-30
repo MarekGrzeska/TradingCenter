@@ -65,7 +65,6 @@ def _first_fire_at(cron_expression: str) -> datetime:
     return next_fire_after(cron_expression, datetime.now(UTC))
 
 
-
 @router.post("/teams/{team_id}/schedules", status_code=201)
 async def create_schedule(
     team_id: int, body: ScheduleIn, request: Request, owner: str = Depends(current_principal)
@@ -177,9 +176,7 @@ async def delete_schedule(
     """Gone, with its fire history. Disabling is the other thing and stays the other thing: a disabled
     schedule keeps its row and its reason. The runs it started are not touched, and nothing arranges that."""
     async with request.app.state.teams.pool.acquire() as conn:
-        deleted = await store.delete_schedule(
-            conn, schedule_id=schedule_id, owner_principal=owner
-        )
+        deleted = await store.delete_schedule(conn, schedule_id=schedule_id, owner_principal=owner)
     if not deleted:
         raise HTTPException(404, detail="no such schedule")
 
@@ -231,14 +228,11 @@ def _take(cron_expression: str, count: int) -> list[datetime]:
     return [next(fires) for _ in range(count)]
 
 
-
 def _check_trigger_tool(tool_name: str, *, announced: AnnouncedSnapshot) -> None:
     # A trigger's condition is a reading of the world, so the tools this process serves itself are subtracted first:
     # a team's memory is not the world, and has no run to be read inside of when the clock is the caller.
     names = (
-        sorted(set(announced.by_name) - MEMORY_TOOL_NAMES)
-        if announced.configured_servers
-        else None
+        sorted(set(announced.by_name) - MEMORY_TOOL_NAMES) if announced.configured_servers else None
     )
     try:
         check_trigger_tool(tool_name, announced_tools=names, unconfigured=announced.unconfigured)

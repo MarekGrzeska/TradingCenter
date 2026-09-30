@@ -25,7 +25,9 @@ def _compute_adx(s: Series, p: Mapping[str, float]) -> dict[str, np.ndarray]:
     # `+DI` and `-DI` both land on 0 at bar 0, so their sum is 0 too. Read as "no directional
     # dominance" rather than "undefined": `rma` seeds from bar 0, and a NaN seed never decays.
     di_sum = plus_di + minus_di
-    dx = np.where(di_sum == 0, 0.0, 100 * np.abs(plus_di - minus_di) / np.where(di_sum == 0, 1.0, di_sum))
+    dx = np.where(
+        di_sum == 0, 0.0, 100 * np.abs(plus_di - minus_di) / np.where(di_sum == 0, 1.0, di_sum)
+    )
     return {"adx": kernel.rma(dx, period), "plus_di": plus_di, "minus_di": minus_di}
 
 

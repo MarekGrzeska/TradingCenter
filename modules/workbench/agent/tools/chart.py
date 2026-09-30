@@ -84,7 +84,9 @@ CHART_TOOL = ToolDescriptor(
                         },
                         "color": {
                             "type": "string",
-                            "description": "one of " + ", ".join(CHART_COLORS) + "; omit to let the chart choose",
+                            "description": "one of "
+                            + ", ".join(CHART_COLORS)
+                            + "; omit to let the chart choose",
                             "enum": list(CHART_COLORS),
                         },
                     },
@@ -166,9 +168,7 @@ def _parse_focus_time(raw: dict[str, Any], field: str) -> datetime:
             f"`focus.{field}` is not a valid ISO 8601 timestamp: {value!r}."
         ) from err
     if parsed.tzinfo is None:
-        raise ChartRefusal(
-            f"`focus.{field}` must carry a UTC offset, e.g. '2026-01-03T09:00:00Z'."
-        )
+        raise ChartRefusal(f"`focus.{field}` must carry a UTC offset, e.g. '2026-01-03T09:00:00Z'.")
     return parsed
 
 
@@ -228,8 +228,7 @@ def _as_focus(raw: Any, *, now: datetime) -> ChartFocus | None:
         )
     if start > now:
         raise ChartRefusal(
-            f"`focus.from` ({raw['from']}) is in the future; the archive has nothing "
-            "there yet."
+            f"`focus.from` ({raw['from']}) is in the future; the archive has nothing there yet."
         )
     return ChartFocus(from_=start, to=end)
 
@@ -275,12 +274,20 @@ async def _check_pair(
         )
     # A symbol-only command still lands on whatever interval the chart already shows, so a symbol not
     # collected at it draws nothing just the same. Checked against the snapshot taken when the operator asked.
-    effective_resolution = resolution if resolution is not None else (chart.resolution if chart else None)
+    effective_resolution = (
+        resolution if resolution is not None else (chart.resolution if chart else None)
+    )
     if effective_resolution is None:
         return
     # A resolution alone is checked against every collected pair: this tool does not know which symbol the
     # chart is on, and the terminal refuses the combination it cannot draw anyway.
-    allowed = tracked.get(symbol) if symbol is not None else set().union(*tracked.values()) if tracked else set()
+    allowed = (
+        tracked.get(symbol)
+        if symbol is not None
+        else set().union(*tracked.values())
+        if tracked
+        else set()
+    )
     if effective_resolution not in (allowed or set()):
         where = f"for {symbol}" if symbol is not None else "for any collected symbol"
         known = ", ".join(sorted(allowed or set())) or "none"
@@ -359,9 +366,7 @@ def _confirmation(
 
 
 def _params_text(indicator: ChartIndicator) -> str:
-    return ", ".join(
-        f"{name}={value:g}" for name, value in sorted(indicator.params.items())
-    )
+    return ", ".join(f"{name}={value:g}" for name, value in sorted(indicator.params.items()))
 
 
 class ChartTool:

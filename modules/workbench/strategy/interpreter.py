@@ -139,7 +139,6 @@ def spec_from_rule(
     )
 
 
-
 def _number(node: Numeric, env: _Env) -> float | None:
     if isinstance(node, Const):
         return node.value
@@ -218,7 +217,6 @@ def _call(node: Call, env: _Env) -> float | None:
     if node.fn == "max":
         return max(numbers)
     return round(numbers[0], int(numbers[1]))
-
 
 
 def _truth(node: object, env: _Env) -> bool | None:

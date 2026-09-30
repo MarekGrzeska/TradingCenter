@@ -102,7 +102,9 @@ def _geometry_from_row(row: asyncpg.Record) -> ChartDrawingGeometry:
     if kind == "level":
         return ChartLevel(price=row["price_a"], at=row["time_a"])
     if kind == "zone":
-        return ChartZone(top=row["price_b"], bottom=row["price_a"], from_=row["time_a"], to=row["time_b"])
+        return ChartZone(
+            top=row["price_b"], bottom=row["price_a"], from_=row["time_a"], to=row["time_b"]
+        )
     if kind == "trendline":
         return ChartTrendline(
             a=ChartTrendlinePoint(time=row["time_a"], price=row["price_a"]),
@@ -116,7 +118,9 @@ def _drawing_from_row(row: asyncpg.Record) -> ChartDrawing:
         id=row["id"],
         symbol=row["symbol"],
         session_id=row["session_id"],
-        geometry=_geometry_from_row(row).model_copy(update={"label": row["label"], "color": row["color"]}),
+        geometry=_geometry_from_row(row).model_copy(
+            update={"label": row["label"], "color": row["color"]}
+        ),
         hidden=row["hidden"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],

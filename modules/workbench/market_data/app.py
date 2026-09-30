@@ -129,7 +129,9 @@ async def serving(app: FastAPI, settings: Settings):
         async with pool.acquire() as conn:
             interrupted = await interrupt_orphaned_chunks(conn)
         if interrupted:
-            log.info("collection jobs: %d orphaned chunk(s) marked interrupted at startup", interrupted)
+            log.info(
+                "collection jobs: %d orphaned chunk(s) marked interrupted at startup", interrupted
+            )
 
         await ingest.start()
         await job_runner.start()

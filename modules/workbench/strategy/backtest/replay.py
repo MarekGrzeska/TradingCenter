@@ -39,9 +39,7 @@ def slice_at(read: FactsRead, as_of: datetime, *, candles: int) -> Facts:
             times=value.times[:upto],
             lines={name: series[:upto] for name, series in value.lines.items()},
             markers=tuple(marker for marker in value.markers if marker.time <= as_of),
-            zones=tuple(
-                _zone_as_of(zone, as_of) for zone in value.zones if zone.start <= as_of
-            ),
+            zones=tuple(_zone_as_of(zone, as_of) for zone in value.zones if zone.start <= as_of),
             levels=tuple(level for level in value.levels if level.time <= as_of),
             error=value.error,
         )
@@ -93,9 +91,7 @@ def decide_at(
 
 
 def _bars_in(read: FactsRead, start: datetime, end: datetime) -> list[datetime]:
-    return [
-        candle.time for candle in read.facts.candles if start <= candle.time <= end
-    ]
+    return [candle.time for candle in read.facts.candles if start <= candle.time <= end]
 
 
 async def batch(

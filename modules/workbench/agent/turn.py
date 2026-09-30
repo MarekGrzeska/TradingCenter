@@ -221,9 +221,7 @@ async def run_turn(
             tool_call_ids=[call.row_id for call in calls if call.row_id is not None],
             message_id=reply.id,
         )
-        await store.record_tool_calls(
-            conn, session_id=session_id, message_id=reply.id, calls=calls
-        )
+        await store.record_tool_calls(conn, session_id=session_id, message_id=reply.id, calls=calls)
 
     if failed:
         queue.put_nowait(Failed("the model call failed"))

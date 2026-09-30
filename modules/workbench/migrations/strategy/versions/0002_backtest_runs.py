@@ -34,8 +34,9 @@ def upgrade() -> None:
         # The whole report as it was produced, kept entire rather than shredded into columns: a metric
         # added next month must not make last month's runs unreadable.
         sa.Column("report", postgresql.JSONB(), nullable=False),
-        sa.Column("ran_at", sa.TIMESTAMP(timezone=True), nullable=False,
-                  server_default=sa.text("now()")),
+        sa.Column(
+            "ran_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")
+        ),
         sa.CheckConstraint("range_from < range_to", name="backtest_runs_range"),
     )
     op.create_index(

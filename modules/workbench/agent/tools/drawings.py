@@ -214,9 +214,7 @@ def _as_time(raw: Any, field: str) -> datetime:
     except ValueError as err:
         raise ChartRefusal(f"`{field}` is not a valid ISO 8601 timestamp: {raw!r}.") from err
     if parsed.tzinfo is None:
-        raise ChartRefusal(
-            f"`{field}` must carry a UTC offset, e.g. '2026-01-03T09:00:00Z'."
-        )
+        raise ChartRefusal(f"`{field}` must carry a UTC offset, e.g. '2026-01-03T09:00:00Z'.")
     return parsed
 
 
@@ -501,9 +499,7 @@ class DrawOnChartTool:
             )
 
         if self._tool_server is None or not self._tool_server.configured:
-            return refuse(
-                "no archive to check the symbol against right now, so nothing was drawn."
-            )
+            return refuse("no archive to check the symbol against right now, so nothing was drawn.")
         try:
             await _check_symbol(self._tool_server, symbol)
         except ChartRefusal as err:

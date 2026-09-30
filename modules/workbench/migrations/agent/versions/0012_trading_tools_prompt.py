@@ -116,8 +116,15 @@ _SEED_WITH_TOOLS = (
     "about the market. None of them changes anything: through them you cannot start "
     "collecting a pair, delete data, or change the configuration of any module, and you "
     "should say so plainly rather than promise to try.\n"
-    "\n" + _CHART_PARAGRAPH + "\n" + _DRAWINGS_PARAGRAPH + "\n" + _TEAMS_PARAGRAPH + "\n"
-    + _TRADING_PARAGRAPH + "\n"
+    "\n"
+    + _CHART_PARAGRAPH
+    + "\n"
+    + _DRAWINGS_PARAGRAPH
+    + "\n"
+    + _TEAMS_PARAGRAPH
+    + "\n"
+    + _TRADING_PARAGRAPH
+    + "\n"
     "What the archive's answers do not mean:\n"
     "\n"
     "- The archive collects only the pairs someone added to it, not the whole market. "
@@ -159,8 +166,15 @@ _SEED_WITHOUT_TOOLS = (
     "typed into this conversation. Do not claim otherwise. If the operator asks for "
     "market data, say plainly that you cannot reach the archive at the moment, rather "
     "than improvising an answer that looks like one.\n"
-    "\n" + _CHART_PARAGRAPH + "\n" + _DRAWINGS_PARAGRAPH + "\n" + _TEAMS_PARAGRAPH + "\n"
-    + _TRADING_PARAGRAPH + "\n"
+    "\n"
+    + _CHART_PARAGRAPH
+    + "\n"
+    + _DRAWINGS_PARAGRAPH
+    + "\n"
+    + _TEAMS_PARAGRAPH
+    + "\n"
+    + _TRADING_PARAGRAPH
+    + "\n"
     "Because the archive is unreachable, set_chart and draw_on_chart cannot check a "
     "symbol, an interval or an indicator before setting or drawing it, and will refuse "
     "rather than guess — say so if either does. list_chart_drawings still works: it "

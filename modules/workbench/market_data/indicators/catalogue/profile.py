@@ -59,7 +59,9 @@ def _time_profile_levels(
         return lowest + (bucket + 0.5) * bucket_width
 
     levels = [
-        ProfileLevel(price=price_of(bucket), label="POC" if bucket == poc_bucket else None, count=count)
+        ProfileLevel(
+            price=price_of(bucket), label="POC" if bucket == poc_bucket else None, count=count
+        )
         for bucket, count in sorted(counts.items())
     ]
     levels.append(
@@ -86,6 +88,4 @@ _TIME_PROFILE = IndicatorSpec(
 )
 
 
-PROFILE: tuple[IndicatorSpec, ...] = (
-    _TIME_PROFILE,
-)
+PROFILE: tuple[IndicatorSpec, ...] = (_TIME_PROFILE,)

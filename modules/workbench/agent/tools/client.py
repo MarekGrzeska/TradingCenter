@@ -81,7 +81,6 @@ class ToolOutcome:
         return self.kind is ToolOutcomeKind.OK
 
 
-
 class ToolServer:
     """One MCP session over one server, named by which triplet of `Settings` fields it reads. `can_move_the_account`
     decides nothing about how a call is made and everything about how one that did not answer is recorded."""
@@ -281,12 +280,10 @@ class ToolServer:
             if self._credential is not None and self._scope is not None
             else None
         )
-            # `create_mcp_http_client` rather than a bare `httpx.AsyncClient`: the transport relies on
-            # defaults it sets. `read` is left long; per-call time is bounded at the call sites instead.
+        # `create_mcp_http_client` rather than a bare `httpx.AsyncClient`: the transport relies on
+        # defaults it sets. `read` is left long; per-call time is bounded at the call sites instead.
         http_client = await stack.enter_async_context(
-            create_mcp_http_client(
-                timeout=httpx.Timeout(self._timeout, read=None), auth=auth
-            )
+            create_mcp_http_client(timeout=httpx.Timeout(self._timeout, read=None), auth=auth)
         )
         read, write, _ = await stack.enter_async_context(
             streamable_http_client(f"{self._url}{MCP_PATH}", http_client=http_client)

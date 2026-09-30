@@ -56,7 +56,9 @@ async def plan_chunks(
     # `uncovered_within` returns gaps oldest first; reversed so the whole pair's chunks run
     # newest-first end to end, not just within one gap.
     plans = [
-        ChunkPlan(symbol=symbol, resolution=resolution, chunk_start=window_start, chunk_end=window_end)
+        ChunkPlan(
+            symbol=symbol, resolution=resolution, chunk_start=window_start, chunk_end=window_end
+        )
         for gap_start, gap_end in reversed(gaps)
         for window_start, window_end in split_into_windows(resolution, gap_start, gap_end)
     ]

@@ -23,7 +23,6 @@ DEFAULT_TIMEOUT = httpx.Timeout(connect=5.0, read=300.0, write=10.0, pool=5.0)
 GATEWAY_KEY_HEADER = "X-Gateway-Key"
 
 
-
 def http_client(
     api_key: str,
     scope: str | None = None,
@@ -31,9 +30,13 @@ def http_client(
 ) -> httpx.AsyncClient:
     """A client sized for deep reads, presenting this module's caller key on every request. `scope`
     names the gateway's audience where this module has an identity; without one the key is the whole credential."""
-    auth = ManagedIdentityAuth(
-        DefaultAzureCredential(), scope, send_without_token="sending the caller key alone"
-    ) if scope else None
+    auth = (
+        ManagedIdentityAuth(
+            DefaultAzureCredential(), scope, send_without_token="sending the caller key alone"
+        )
+        if scope
+        else None
+    )
     return httpx.AsyncClient(
         timeout=timeout,
         headers={GATEWAY_KEY_HEADER: api_key},

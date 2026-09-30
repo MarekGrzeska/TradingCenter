@@ -38,8 +38,12 @@ def upgrade() -> None:
         WHERE g.id = keyed.id AND keyed.id <> keyed.keeper
         """
     )
-    op.execute("ALTER TABLE observation_groups DROP CONSTRAINT IF EXISTS observation_groups_name_key")
-    op.execute(f"CREATE UNIQUE INDEX observation_groups_name_key_idx ON observation_groups (({_KEY}))")
+    op.execute(
+        "ALTER TABLE observation_groups DROP CONSTRAINT IF EXISTS observation_groups_name_key"
+    )
+    op.execute(
+        f"CREATE UNIQUE INDEX observation_groups_name_key_idx ON observation_groups (({_KEY}))"
+    )
 
 
 def downgrade() -> None:

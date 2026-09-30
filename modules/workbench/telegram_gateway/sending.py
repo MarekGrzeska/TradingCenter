@@ -54,9 +54,7 @@ async def send(
 
     assert destination.chat_id is not None  # `receives` is exactly this, checked above
     try:
-        return await api.send_message(
-            credential.token, chat_id=destination.chat_id, text=text
-        )
+        return await api.send_message(credential.token, chat_id=destination.chat_id, text=text)
     except Blocked as err:
         # Telegram knows the chat, not the name. Marked here so the next send refuses without
         # spending a request, and re-raised carrying the name the caller actually used.

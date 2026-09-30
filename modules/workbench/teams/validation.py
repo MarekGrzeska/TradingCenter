@@ -51,9 +51,7 @@ def _every_assigned_tool_is_announced(
         return
 
     for agent in assigning:
-        collided = sorted(
-            tool for tool in agent.tools if len(announced.by_name.get(tool, [])) > 1
-        )
+        collided = sorted(tool for tool in agent.tools if len(announced.by_name.get(tool, [])) > 1)
         if collided:
             tool = collided[0]
             # Every server announcing it, not the first two: a message that stops short sends the operator

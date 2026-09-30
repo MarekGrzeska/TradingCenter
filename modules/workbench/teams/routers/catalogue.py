@@ -130,9 +130,7 @@ async def get_revision_by_id(
     """The definition a run is working on, reached the way a run names it — by id rather than by a version
     the watcher would first have to look up. The team's latest would show a graph the run is not running."""
     async with request.app.state.teams.pool.acquire() as conn:
-        row = await store.get_revision_by_id(
-            conn, revision_id=revision_id, owner_principal=owner
-        )
+        row = await store.get_revision_by_id(conn, revision_id=revision_id, owner_principal=owner)
     if row is None:
         raise HTTPException(404, detail="no such revision")
     return TeamRevisionOut.from_row(dict(row))

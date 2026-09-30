@@ -248,7 +248,9 @@ async def mark_blocked(conn: Conn, destination_id: int, moment: datetime) -> Non
 
 
 async def next_offset(conn: Conn, bot_id: int) -> int:
-    return await conn.fetchval("SELECT next_offset FROM update_offsets WHERE bot_id = $1", bot_id) or 0
+    return (
+        await conn.fetchval("SELECT next_offset FROM update_offsets WHERE bot_id = $1", bot_id) or 0
+    )
 
 
 async def note_offset(conn: Conn, bot_id: int, offset: int) -> None:

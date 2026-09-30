@@ -50,9 +50,7 @@ class Sent(BaseModel):
 
     @classmethod
     def of(cls, name: str, delivered: Delivered) -> Sent:
-        return cls(
-            destination=name, message_id=delivered.message_id, chat_id=delivered.chat_id
-        )
+        return cls(destination=name, message_id=delivered.message_id, chat_id=delivered.chat_id)
 
 
 class BotOut(BaseModel):

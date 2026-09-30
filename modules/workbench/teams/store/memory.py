@@ -73,9 +73,7 @@ async def count_memories_for_run(conn: Conn, *, run_id: int) -> int:
     return int(await conn.fetchval(_COUNT_FOR_RUN, run_id) or 0)
 
 
-async def delete_memory(
-    conn: Conn, *, entry_id: int, team_id: int, owner_principal: str
-) -> bool:
+async def delete_memory(conn: Conn, *, entry_id: int, team_id: int, owner_principal: str) -> bool:
     """Removes one entry. `False` for an entry that does not exist, belongs to another team, or whose team
     belongs to somebody else — the route answers all three the same way."""
     result = await conn.execute(_DELETE_MEMORY, entry_id, team_id, owner_principal)

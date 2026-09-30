@@ -55,6 +55,7 @@ REQUEST_CEILING = 200_000
 # but nothing here tracks it — pairs are collected starting at MINUTE_5.
 FINE_RESOLUTION = Resolution.MINUTE_5
 
+
 class IndicatorRequestRejected(ValueError):
     """The request is the thing that is wrong, not the archive. Raised rather than returned so neither
     caller can forget it: a 422 there, a tool refusal here."""
@@ -174,8 +175,8 @@ async def compute(symbol: str, body: IndicatorsRequest, db, limiter) -> Indicato
         while first_requested < len(rows) and rows[first_requested].period_start < start:
             first_requested += 1
 
-    # A series the archive does not hold is not the caller's mistake. The miss is written down here
-    # and handed to whichever entries asked for that series, rather than taking the request down.
+        # A series the archive does not hold is not the caller's mistake. The miss is written down here
+        # and handed to whichever entries asked for that series, rather than taking the request down.
         htf_periods: dict[Resolution, list[tuple[datetime, Candle]]] = {}
         for htf_resolution in needed_htf_resolutions:
             htf_window_start = start - period_length(htf_resolution)
@@ -283,7 +284,9 @@ def _build_series(rows: Sequence[Candle | DerivedCandle]) -> Series:
             dtype=np.float64,
         )
 
-    return Series(open=column("open"), high=column("high"), low=column("low"), close=column("close"))
+    return Series(
+        open=column("open"), high=column("high"), low=column("low"), close=column("close")
+    )
 
 
 def _session_close_before(

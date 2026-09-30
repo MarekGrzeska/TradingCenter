@@ -138,9 +138,7 @@ async def lifespan(app: FastAPI):
     ):
         # Built here rather than beside the conversation's, because one of its sources is served by this process and
         # reads the teams database directly: announcing needs no pool, calling does, and this is the first point with one.
-        teams_tool_servers = TeamsToolServerRegistry.from_settings(
-            teams_settings, pool=teams_pool
-        )
+        teams_tool_servers = TeamsToolServerRegistry.from_settings(teams_settings, pool=teams_pool)
         teams_tool_servers.local["polymarket-data"] = TeamsLocalTools(
             "polymarket-data", polymarket_app.state.mcp_server
         )

@@ -35,7 +35,6 @@ from .trading import OrderTooLarge, TradeGuard, TradeLimitReached
 log = logging.getLogger(__name__)
 
 
-
 @dataclass(frozen=True)
 class StepStarted:
     agent_key: str
@@ -142,9 +141,7 @@ async def execute_run(
                 tool_registry,
                 # Which team is remembering, on whose behalf, in which run — bound onto the in-process
                 # tools here, because this is the first point where all three are known together.
-                memory=MemoryScope(
-                    team_id=team_id, owner_principal=owner_principal, run_id=run_id
-                ),
+                memory=MemoryScope(team_id=team_id, owner_principal=owner_principal, run_id=run_id),
             )
         except ToolAccessError as err:
             # Named as tool access rather than as a generic failure, and refused before a single agent is
@@ -198,7 +195,9 @@ async def execute_run(
         status, reason = "cancelled", _CANCELLED_REASON
         # Shielded, because this task is already cancelled: without it the first await raises again and
         # the run is left `running` for ever, which is the state start-up cleans up after a crash.
-        await asyncio.shield(_close(pool, run_id=run_id, status=status, reason=reason, registry=registry))
+        await asyncio.shield(
+            _close(pool, run_id=run_id, status=status, reason=reason, registry=registry)
+        )
         raise
     finally:
         if status != "cancelled":
@@ -240,9 +239,7 @@ class _Run:
     guard: CostGuard
     trades: TradeGuard
 
-    async def run_agent_step(
-        self, agent: AgentDefinition, given: Sequence[tuple[str, str]]
-    ) -> str:
+    async def run_agent_step(self, agent: AgentDefinition, given: Sequence[tuple[str, str]]) -> str:
         return await _StepRunner(self, agent).run(given)
 
 

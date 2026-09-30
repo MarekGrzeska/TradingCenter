@@ -28,8 +28,12 @@ def upgrade() -> None:
         sa.Column("strategy_id", sa.Text, nullable=False, unique=True),
         sa.Column("name", sa.Text, nullable=False),
         sa.Column("description", sa.Text, nullable=False, server_default=sa.text("''")),
-        sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False,
-                  server_default=sa.text("now()")),
+        sa.Column(
+            "created_at",
+            sa.TIMESTAMP(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
     )
 
     # Append-only, exactly like `parameter_sets`: a decision names the revision it was computed under,
@@ -47,8 +51,12 @@ def upgrade() -> None:
         # The whole rule as one blob. Not shredded into node rows: a tree in tables is a tree nobody
         # can read in a query, and a kept revision has to be readable exactly as written.
         sa.Column("definition", postgresql.JSONB(), nullable=False),
-        sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False,
-                  server_default=sa.text("now()")),
+        sa.Column(
+            "created_at",
+            sa.TIMESTAMP(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
         sa.UniqueConstraint("definition_id", "version", name="strategy_revisions_version"),
     )
 

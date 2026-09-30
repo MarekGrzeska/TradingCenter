@@ -23,8 +23,7 @@ class UnknownResolution(ValueError):
     def __init__(self, resolution: str) -> None:
         self.resolution = resolution
         super().__init__(
-            f"{resolution!r} is not one of the archive's resolutions: "
-            f"{', '.join(RESOLUTIONS)}"
+            f"{resolution!r} is not one of the archive's resolutions: {', '.join(RESOLUTIONS)}"
         )
 
 

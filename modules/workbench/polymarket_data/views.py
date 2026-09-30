@@ -33,7 +33,9 @@ def collection_state(
 
     failures = (state or {}).get("consecutive_failures") or 0
     reason = (state or {}).get("last_failure_reason")
-    stale = last is None or moment - last > timedelta(seconds=interval_seconds * STALLED_AFTER_TICKS)
+    stale = last is None or moment - last > timedelta(
+        seconds=interval_seconds * STALLED_AFTER_TICKS
+    )
     if failures or stale:
         return CollectionOut(
             state="stalled",
@@ -63,9 +65,7 @@ async def tracked_events(
         TrackedEventOut.of(
             event,
             samples,
-            collection_state(
-                event, states.get(event.id or 0), interval_seconds=interval_seconds
-            ),
+            collection_state(event, states.get(event.id or 0), interval_seconds=interval_seconds),
         )
         for event in events
     ]

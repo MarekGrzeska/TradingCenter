@@ -157,7 +157,9 @@ class Settings(BaseSettings):
         return self
 
     @staticmethod
-    def _coherent_tool_server_url(*, url: str | None, scope: str | None, env_prefix: str) -> str | None:
+    def _coherent_tool_server_url(
+        *, url: str | None, scope: str | None, env_prefix: str
+    ) -> str | None:
         if url is None:
             if scope is not None:
                 raise ValueError(

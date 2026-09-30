@@ -127,9 +127,7 @@ class BoundMemoryTools:
             return await self._read()
         if name == WRITE_TOOL:
             return await self._write(arguments, agent_key=agent_key)
-        return ToolOutcome(
-            ToolOutcomeKind.UNAVAILABLE, f"{name} is not a team-memory tool", 0
-        )
+        return ToolOutcome(ToolOutcomeKind.UNAVAILABLE, f"{name} is not a team-memory tool", 0)
 
     async def _read(self) -> ToolOutcome:
         scope = self._scope
@@ -141,9 +139,7 @@ class BoundMemoryTools:
                 limit=MEMORY_READ_LIMIT,
             )
         if not rows:
-            return ToolOutcome(
-                ToolOutcomeKind.OK, "This team has not written any notes yet.", 0
-            )
+            return ToolOutcome(ToolOutcomeKind.OK, "This team has not written any notes yet.", 0)
         lines = [
             f"[{row['created_at']:%Y-%m-%d %H:%M} · {row['author_agent_key']}] {row['content']}"
             for row in rows
@@ -196,9 +192,7 @@ class BoundMemoryTools:
             return ToolOutcome(
                 ToolOutcomeKind.UNAVAILABLE, "This team's memory could not be written to", 0
             )
-        return ToolOutcome(
-            ToolOutcomeKind.OK, "Noted. Later runs of this team will read it.", 0
-        )
+        return ToolOutcome(ToolOutcomeKind.OK, "Noted. Later runs of this team will read it.", 0)
 
     async def aclose(self) -> None:
         """Nothing of its own to close — the pool belongs to the application."""

@@ -55,7 +55,9 @@ class BotApi(Protocol):
 
     async def get_me(self, token: str) -> dict[str, Any]: ...
 
-    async def get_updates(self, token: str, *, offset: int, timeout: int) -> list[dict[str, Any]]: ...
+    async def get_updates(
+        self, token: str, *, offset: int, timeout: int
+    ) -> list[dict[str, Any]]: ...
 
 
 class HttpBotApi:
@@ -97,18 +99,14 @@ class HttpBotApi:
 
     async def send_message(self, token: str, *, chat_id: int, text: str) -> Delivered:
         result = await self._call(token, "sendMessage", {"chat_id": chat_id, "text": text})
-        return Delivered(
-            message_id=int(result["message_id"]), chat_id=int(result["chat"]["id"])
-        )
+        return Delivered(message_id=int(result["message_id"]), chat_id=int(result["chat"]["id"]))
 
     async def get_me(self, token: str) -> dict[str, Any]:
         """Who this token belongs to. How a pasted token becomes a bot row — its numeric id and its
         @name come from Telegram rather than from whoever typed them."""
         return await self._call(token, "getMe")
 
-    async def get_updates(
-        self, token: str, *, offset: int, timeout: int
-    ) -> list[dict[str, Any]]:
+    async def get_updates(self, token: str, *, offset: int, timeout: int) -> list[dict[str, Any]]:
         return await self._call(
             token,
             "getUpdates",

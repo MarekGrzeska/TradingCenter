@@ -396,9 +396,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
             symbol=symbol,
             resolution=resolution,
             ranges=[
-                CoverageRangeOut(
-                    from_=r.range_start, to=r.range_end, history_ended=r.history_ended
-                )
+                CoverageRangeOut(from_=r.range_start, to=r.range_end, history_ended=r.history_ended)
                 for r in kept
             ],
             earliest_reachable=found.earliest_reachable,

@@ -143,9 +143,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Only this row: an operator's own revisions after it are theirs, and the current prompt is whichever
     # has the highest id — dropping more would silently reinstate a text nobody chose.
-    op.execute(
-        sa.delete(_prompt_revisions).where(_prompt_revisions.c.version == _SEED_VERSION)
-    )
+    op.execute(sa.delete(_prompt_revisions).where(_prompt_revisions.c.version == _SEED_VERSION))
     op.drop_constraint("chart_commands_sets_something", "chart_commands", type_="check")
     op.drop_column("chart_commands", "focus")
     op.create_check_constraint(

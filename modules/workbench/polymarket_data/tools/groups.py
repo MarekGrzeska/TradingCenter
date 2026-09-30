@@ -25,7 +25,9 @@ class GroupCreated(BaseModel):
 
 
 class GroupChanged(BaseModel):
-    group: str | None = Field(default=None, description="the group's name now; null when it is gone")
+    group: str | None = Field(
+        default=None, description="the group's name now; null when it is gone"
+    )
     note: str
 
 
@@ -130,8 +132,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 return {"refused": f"{event_id} stopped being observed just now"}
         return GroupChanged(
             group=target.name if target else None,
-            note=f"{event['title']} is now "
-            + (f"in {target.name!r}" if target else "in no group"),
+            note=f"{event['title']} is now " + (f"in {target.name!r}" if target else "in no group"),
         )
 
     @mcp.tool(annotations=REMOVES_A_GROUP)

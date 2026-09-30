@@ -35,8 +35,11 @@ _BBANDS = IndicatorSpec(
     ),
     render=Render(pane="price", style="line"),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["period"])),
-    computer=Lines(lambda s, p: dict(zip(("upper", "basis", "lower"), _bbands_edges(s, p), strict=True))),
+    computer=Lines(
+        lambda s, p: dict(zip(("upper", "basis", "lower"), _bbands_edges(s, p), strict=True))
+    ),
 )
+
 
 def _compute_bbands_percent_b(s: Series, p: Mapping[str, float]) -> dict[str, np.ndarray]:
     upper, _basis, lower = _bbands_edges(s, p)
@@ -112,6 +115,7 @@ _KELTNER = IndicatorSpec(
     ),
     computer=Lines(_compute_keltner),
 )
+
 
 def _compute_donchian(s: Series, p: Mapping[str, float]) -> dict[str, np.ndarray]:
     period = int(p["period"])

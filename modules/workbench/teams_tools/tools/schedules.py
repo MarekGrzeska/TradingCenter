@@ -187,8 +187,7 @@ def register(mcp: FastMCP, teams: TeamsClient) -> None:
                 kind="trigger",
                 id=row["id"],
                 describes=(
-                    f"{row['tool_name']}.{row['field_path']} {row['comparison']} "
-                    f"{row['threshold']}"
+                    f"{row['tool_name']}.{row['field_path']} {row['comparison']} {row['threshold']}"
                 ),
                 enabled=row["enabled"],
                 disabled_reason=row["disabled_reason"],
@@ -197,7 +196,6 @@ def register(mcp: FastMCP, teams: TeamsClient) -> None:
             for row, fires in zip(triggers, trigger_fires, strict=True)
         )
         return out
-
 
     @mcp.tool(annotations=WRITE)
     async def pause_schedule(context: Context, schedule_id: int, resume: bool = False) -> str:

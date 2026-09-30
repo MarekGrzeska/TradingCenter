@@ -102,7 +102,9 @@ class Hub:
             if store is not None:
                 await store()
             room.forming = candle if candle.forming else None
-            await self._send_to_all(room, CandleChange(symbol=symbol, resolution=resolution, candle=candle))
+            await self._send_to_all(
+                room, CandleChange(symbol=symbol, resolution=resolution, candle=candle)
+            )
 
     async def subscribe(
         self,

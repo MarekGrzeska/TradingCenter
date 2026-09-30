@@ -70,20 +70,17 @@ _SOFT_DELETE_SESSION = """
     RETURNING id
 """
 
+
 def _session_from_row(row: asyncpg.Record) -> Session:
     return Session(**dict(row))
 
 
-async def create_session(
-    conn: Conn, *, owner_principal: str, model_id: str
-) -> Session:
+async def create_session(conn: Conn, *, owner_principal: str, model_id: str) -> Session:
     row = await fetch_one(conn, _INSERT_SESSION, owner_principal, model_id)
     return _session_from_row(row)
 
 
-async def get_session(
-    conn: Conn, *, session_id: int, owner_principal: str
-) -> Session | None:
+async def get_session(conn: Conn, *, session_id: int, owner_principal: str) -> Session | None:
     """`None` for a session that does not exist, one owned by someone else, and one the operator removed —
     all three indistinguishable to a caller on purpose."""
     row = await conn.fetchrow(_SELECT_SESSION, session_id, owner_principal)

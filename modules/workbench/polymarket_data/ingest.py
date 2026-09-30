@@ -279,9 +279,7 @@ class Ingest:
     async def _fill_window(
         self, outcome_id: int, token_id: str, window_start: datetime, window_end: datetime
     ) -> int:
-        points = await self._client.price_history(
-            token_id, since=window_start, until=window_end
-        )
+        points = await self._client.price_history(token_id, since=window_start, until=window_end)
         if not points:
             # No boundary is written from an empty answer: that would record "the provider has
             # nothing older" from a response that said nothing at all, and it would never ask again.

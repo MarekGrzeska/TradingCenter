@@ -343,9 +343,7 @@ async def retry_job(conn: asyncpg.Connection, job_id: int) -> Job:
     if job is None:
         raise UnknownJob(f"no collection job with id {job_id}")
     if not job.failed_chunks:
-        raise NothingToRetry(
-            f"job {job_id} has no failed or interrupted chunk — nothing to retry"
-        )
+        raise NothingToRetry(f"job {job_id} has no failed or interrupted chunk — nothing to retry")
 
     async with conn.transaction():
         row = await fetch_one(conn, _BUMP_JOB_ATTEMPT, job_id)

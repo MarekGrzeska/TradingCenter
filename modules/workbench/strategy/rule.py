@@ -31,7 +31,6 @@ class _Node(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-
 class Const(_Node):
     node: Literal["const"] = "const"
     value: float
@@ -105,7 +104,6 @@ Numeric = Annotated[
 ]
 
 
-
 class Compare(_Node):
     node: Literal["compare"] = "compare"
     op: Literal["<", "<=", ">", ">="]
@@ -147,7 +145,6 @@ Condition = Annotated[
     Compare | Logic | Crossed | Settled,
     Field(discriminator="node"),
 ]
-
 
 
 class RuleParam(BaseModel):
@@ -263,7 +260,9 @@ class RuleDefinition(BaseModel):
                 )
         for node in self.walk():
             if isinstance(node, ParamRef) and node.name not in declared_params:
-                raise ValueError(f"the rule reads parameter {node.name!r}, which it does not declare")
+                raise ValueError(
+                    f"the rule reads parameter {node.name!r}, which it does not declare"
+                )
             if isinstance(node, FactRead) and node.key not in declared_facts:
                 raise ValueError(f"the rule reads fact {node.key!r}, which it does not declare")
 

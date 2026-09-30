@@ -51,7 +51,12 @@ async def adopt(request: Request, body: AdoptBotRequest) -> BotOut:
     "/created",
     response_model=BotOut,
     status_code=status.HTTP_201_CREATED,
-    responses={409: {"model": Problem}, 422: {"model": Problem}, 501: {"model": Problem}, 502: {"model": Problem}},
+    responses={
+        409: {"model": Problem},
+        422: {"model": Problem},
+        501: {"model": Problem},
+        502: {"model": Problem},
+    },
 )
 async def create(request: Request, body: NewBotRequest) -> BotOut:
     """A new bot, through Telegram's creator bot — where an account session is configured.

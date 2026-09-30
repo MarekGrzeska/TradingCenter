@@ -52,9 +52,7 @@ class GatewayHistory:
         if after is not None:
             params["after"] = after.isoformat()
 
-        body = await get_json(
-            self._client, url, params=params, what=f"{symbol} {resolution.value}"
-        )
+        body = await get_json(self._client, url, params=params, what=f"{symbol} {resolution.value}")
         try:
             payload = _CandleHistory.model_validate(body)
         except (ValueError, ValidationError) as err:
@@ -75,8 +73,8 @@ class GatewayHistory:
                 volume=row.volume,
                 price_side=PriceSide.BID,
                 source=CandleSource.HISTORY,
-                    # Read, not assumed. A read reaching the present brings back the period it is
-                    # in, and stamping the lot as settled archived a half-finished price as a result.
+                # Read, not assumed. A read reaching the present brings back the period it is
+                # in, and stamping the lot as settled archived a half-finished price as a result.
                 forming=row.forming,
             )
             for row in payload.candles

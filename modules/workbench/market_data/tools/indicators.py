@@ -195,7 +195,6 @@ class LevelsNearPriceOut(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
-
 class _Catalogue:
     """The catalogue as two lookups, built once at first use. It used to be fetched over HTTP; there is
     no request now, so what is left of the cache is two dictionaries worth building once."""
@@ -286,7 +285,6 @@ def _detail_out(entry) -> IndicatorDetailOut:
         ),
         warmup_kind=entry.warmup_kind,
     )
-
 
 
 def _latest_window(to_iso: str | None, resolution: str) -> tuple[datetime, datetime]:
@@ -470,7 +468,6 @@ def _reduce_result(
     return ComputedIndicatorOut(**base)
 
 
-
 def _chunks(items: list, size: int) -> Iterator[list]:
     for i in range(0, len(items), size):
         yield items[i : i + size]
@@ -631,8 +628,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         candidates = [
             e
             for e in catalogue.entries.values()
-            if e.output in ("levels", "zones", "markers")
-            and (group is None or e.group == group)
+            if e.output in ("levels", "zones", "markers") and (group is None or e.group == group)
         ]
         if not candidates:
             raise ToolRefusal(

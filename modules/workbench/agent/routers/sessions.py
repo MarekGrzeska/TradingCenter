@@ -45,7 +45,9 @@ async def create_session(
 
 
 @router.get("/sessions")
-async def list_sessions(request: Request, owner: str = Depends(current_principal)) -> list[SessionOut]:
+async def list_sessions(
+    request: Request, owner: str = Depends(current_principal)
+) -> list[SessionOut]:
     async with request.app.state.agent.pool.acquire() as conn:
         sessions = await store.list_sessions(conn, owner_principal=owner)
     return [SessionOut.from_session(s) for s in sessions]

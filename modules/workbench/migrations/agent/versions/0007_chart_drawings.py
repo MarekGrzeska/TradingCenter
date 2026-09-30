@@ -145,7 +145,9 @@ def upgrade() -> None:
         sa.Column(
             "session_id",
             sa.BigInteger(),
-            sa.ForeignKey("sessions.id", name="chart_drawings_session_id_fkey", ondelete="SET NULL"),
+            sa.ForeignKey(
+                "sessions.id", name="chart_drawings_session_id_fkey", ondelete="SET NULL"
+            ),
             nullable=True,
         ),
         sa.Column("symbol", sa.Text(), nullable=False),
@@ -168,7 +170,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.CheckConstraint("kind IN ('level', 'zone', 'trendline')", name="chart_drawings_kind_valid"),
+        sa.CheckConstraint(
+            "kind IN ('level', 'zone', 'trendline')", name="chart_drawings_kind_valid"
+        ),
         sa.CheckConstraint(
             "price_a > 0 AND (price_b IS NULL OR price_b > 0)",
             name="chart_drawings_price_positive",
@@ -207,8 +211,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # Only this row — see `0005`/`0006` for why not more.
-    op.execute(
-        sa.delete(_prompt_revisions).where(_prompt_revisions.c.version == _SEED_VERSION)
-    )
+    op.execute(sa.delete(_prompt_revisions).where(_prompt_revisions.c.version == _SEED_VERSION))
     op.drop_index("chart_drawings_symbol_idx", table_name="chart_drawings")
     op.drop_table("chart_drawings")

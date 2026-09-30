@@ -67,10 +67,7 @@ def _markets_of(payload: dict) -> list[PublicMarket]:
 
 async def _project(ctx: ToolContext, payloads: list[dict]) -> list[PublicEvent]:
     async with ctx.pool.acquire() as conn:
-        tracked = {
-            event.provider_event_id
-            for event in await store.load_events(conn)
-        }
+        tracked = {event.provider_event_id for event in await store.load_events(conn)}
     return [
         PublicEvent(
             event_id=str(payload.get("id")),

@@ -132,10 +132,12 @@ _ROLLING_EXTREME = IndicatorSpec(
     ),
     render=Render(pane="price", style="line"),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["n"])),
-    computer=Lines(lambda s, p: {
-        "upper": kernel.rolling_max(s.high, int(p["n"])),
-        "lower": kernel.rolling_min(s.low, int(p["n"])),
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "upper": kernel.rolling_max(s.high, int(p["n"])),
+            "lower": kernel.rolling_min(s.low, int(p["n"])),
+        }
+    ),
 )
 
 

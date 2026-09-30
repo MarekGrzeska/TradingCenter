@@ -115,8 +115,8 @@ def _read_candle(payload: dict) -> CandleUpdate:
             high=message.high,
             low=message.low,
             close=message.close,
-                # Always absent on this feed: neither the candle event nor the quotes carry volume.
-                # A candle backfilled later may have it, one more reason history outranks a stream.
+            # Always absent on this feed: neither the candle event nor the quotes carry volume.
+            # A candle backfilled later may have it, one more reason history outranks a stream.
             volume=message.volume,
             price_side=PriceSide.BID,
             source=CandleSource.STREAM,
@@ -162,9 +162,7 @@ async def subscribe(
     try:
         # The key, and only the key. `/ws/stream` is excluded from the gateway's authenticator, which
         # intercepts an upgrade and never completes it — measured 20 August 2026, every feed dead.
-        connection = await websockets.connect(
-            url, additional_headers={GATEWAY_KEY_HEADER: api_key}
-        )
+        connection = await websockets.connect(url, additional_headers={GATEWAY_KEY_HEADER: api_key})
     except (OSError, WebSocketException) as err:
         raise GatewayUnreachable(
             f"could not subscribe to {symbol} {resolution.value} at the gateway: {err}"
@@ -174,9 +172,7 @@ async def subscribe(
         frames = connection.__aiter__()
         while True:
             try:
-                frame = await asyncio.wait_for(
-                    frames.__anext__(), SILENCE_TOLERANCE_SECONDS
-                )
+                frame = await asyncio.wait_for(frames.__anext__(), SILENCE_TOLERANCE_SECONDS)
             except StopAsyncIteration:
                 return
             except TimeoutError:

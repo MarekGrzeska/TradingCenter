@@ -66,7 +66,9 @@ async def serving(app: FastAPI, settings: Settings):
         # schema it does not know, and a bad write is not undone by a later error response.
         # One heartbeat per loop, on the state so `/health` can answer with it and so the metric's
         # callback can read it without awaiting. "sample" is what the alert's `loop` dimension says.
-        heartbeats = Heartbeats(LoopHeartbeat("sample", expected_seconds=settings.sample_interval_seconds))
+        heartbeats = Heartbeats(
+            LoopHeartbeat("sample", expected_seconds=settings.sample_interval_seconds)
+        )
         app.state.heartbeats = heartbeats
         liveness.register_metrics("polymarket_data", heartbeats)
 

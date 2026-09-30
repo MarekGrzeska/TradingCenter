@@ -70,11 +70,7 @@ async def execute_chunk(
 
         # Nothing older than this chunk's own window, whatever came back: a promise about what the
         # archive stores is not one to delegate. And nothing still forming.
-        within = [
-            c
-            for c in page.candles
-            if c.period_start >= chunk.chunk_start and not c.forming
-        ]
+        within = [c for c in page.candles if c.period_start >= chunk.chunk_start and not c.forming]
         # The boundary is where the data ran out rather than where this chunk asked — a whole window
         # apart. A chunk that came back with nothing has an absence, not an edge.
         boundary = page.history_ended and bool(within)

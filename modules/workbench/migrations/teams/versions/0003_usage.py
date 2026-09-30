@@ -52,7 +52,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.CheckConstraint("input_tokens IS NULL OR input_tokens >= 0", name="usage_input_tokens_nonneg"),
+        sa.CheckConstraint(
+            "input_tokens IS NULL OR input_tokens >= 0", name="usage_input_tokens_nonneg"
+        ),
         sa.CheckConstraint(
             "output_tokens IS NULL OR output_tokens >= 0", name="usage_output_tokens_nonneg"
         ),
@@ -60,7 +62,8 @@ def upgrade() -> None:
             "cached_tokens IS NULL OR cached_tokens >= 0", name="usage_cached_tokens_nonneg"
         ),
         sa.CheckConstraint(
-            "reasoning_tokens IS NULL OR reasoning_tokens >= 0", name="usage_reasoning_tokens_nonneg"
+            "reasoning_tokens IS NULL OR reasoning_tokens >= 0",
+            name="usage_reasoning_tokens_nonneg",
         ),
         sa.CheckConstraint("input_rate_per_1m > 0", name="usage_input_rate_positive"),
         sa.CheckConstraint("output_rate_per_1m > 0", name="usage_output_rate_positive"),

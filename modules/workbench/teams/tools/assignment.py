@@ -56,9 +56,7 @@ class ToolPlan:
         not know is a programming error, so this raises rather than answering with an empty tuple."""
         return self.per_agent[key]
 
-    async def call(
-        self, name: str, arguments: dict[str, Any], *, agent_key: str
-    ) -> ToolOutcome:
+    async def call(self, name: str, arguments: dict[str, Any], *, agent_key: str) -> ToolOutcome:
         """Dispatch to the one source that announced `name`, with the assignment checked here rather than only when the
         tools were handed out. Refused as an outcome: a model that guessed a name made a correctable mistake."""
         assigned = {tool.name for tool in self.per_agent.get(agent_key, ())}
@@ -76,9 +74,7 @@ class ToolPlan:
         if server is None:
             # Unreachable through a run, whose plan is built from the same definition it walks — but a name
             # assigned and resolved is not the same fact as one that still has a source.
-            return ToolOutcome(
-                ToolOutcomeKind.UNAVAILABLE, f"no source announces {name}", 0
-            )
+            return ToolOutcome(ToolOutcomeKind.UNAVAILABLE, f"no source announces {name}", 0)
         return await server.call(name, arguments)
 
     def moves_the_account(self, name: str) -> bool:
@@ -97,9 +93,7 @@ class _Resolution:
 
 async def _resolve_all(registry: ToolServerRegistry) -> _Resolution:
     configured = registry.configured()
-    results = await asyncio.gather(
-        *(_list_or_fail(server) for server in configured)
-    )
+    results = await asyncio.gather(*(_list_or_fail(server) for server in configured))
 
     by_name: dict[str, list[tuple[str, ToolDescriptor]]] = {}
     failed: dict[str, ToolServerUnavailable] = {}
@@ -189,9 +183,7 @@ async def plan_tools(
         if source.label in local_labels
     }
     server_by_name = {
-        name: source
-        for name, source in source_by_name.items()
-        if source.label not in local_labels
+        name: source for name, source in source_by_name.items() if source.label not in local_labels
     }
     per_agent = {
         agent.key: tuple(resolution.by_name[name][0][1] for name in agent.tools)
@@ -237,7 +229,9 @@ async def announced_snapshot(settings: Settings) -> AnnouncedSnapshot:
     try:
         resolution = await _resolve_all(registry)
         return AnnouncedSnapshot(
-            by_name={name: [label for label, _ in hits] for name, hits in resolution.by_name.items()},
+            by_name={
+                name: [label for label, _ in hits] for name, hits in resolution.by_name.items()
+            },
             unreachable=sorted(resolution.failed),
             # `all(...)` rather than `any(...)`: a name two servers disagree about is not confirmed
             # read-only by anybody.
@@ -270,9 +264,7 @@ async def announced_tools_by_server(settings: Settings) -> list[ToolDescriptor]:
 
 def _agents_wanting(definition: TeamDefinition, tools: list[str]) -> list[str]:
     wanted = set(tools)
-    return sorted(
-        agent.key for agent in definition.agents if wanted.intersection(agent.tools)
-    )
+    return sorted(agent.key for agent in definition.agents if wanted.intersection(agent.tools))
 
 
 def and_list(names: list[str]) -> str:

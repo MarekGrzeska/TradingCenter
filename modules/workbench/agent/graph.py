@@ -43,9 +43,8 @@ class AccountTrace(Protocol):
         self, *, round_index: int, position: int, name: str, arguments: dict
     ) -> int: ...
 
-    async def settle(
-        self, *, row_id: int, outcome: str, text: str, duration_ms: int
-    ) -> None: ...
+    async def settle(self, *, row_id: int, outcome: str, text: str, duration_ms: int) -> None: ...
+
 
 # A number in the code, not a setting: a safety ceiling in configuration is an invitation to raise it at
 # the moment it is inconvenient. Past about ten a second edit is needed — LangGraph's own recursion limit.
@@ -196,7 +195,9 @@ def build_graph(
             except Exception:
                 # The row stays `unknown`, which is the honest reading of what this process
                 # can now say: the call was made and its outcome is not written down.
-                log.exception("the trace for %s (row %d) could not be settled", request.name, row_id)
+                log.exception(
+                    "the trace for %s (row %d) could not be settled", request.name, row_id
+                )
             return outcome, row_id
 
         for request in state["pending"]:

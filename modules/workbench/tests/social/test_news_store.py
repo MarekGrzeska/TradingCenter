@@ -259,3 +259,112 @@ async def test_a_disabled_source_is_out_of_the_window_the_kept_and_the_state_and
 
     assert await read(["on"]) == ({"on"}, set(), {"on"}, {"on"})
     assert await read(["on", "off"]) == ({"on", "off"}, {"off"}, {"on", "off"}, {"on", "off"})
+
+
+# --- the state of a headline's whole article ---------------------------------------------------------------
+
+from social_data.news import body
+from social_data.news.sources import Feed, GuardianApi, NewsSource, Page
+
+
+def _source(kind, sid="s"):
+    return NewsSource(sid, "P", "https://x.example/rss", body=kind)
+
+
+async def _state(db, sid="s"):
+    row = await db.fetchrow(
+        "SELECT body_status, body_source, body_reason FROM news_items WHERE source = $1", sid
+    )
+    return row["body_status"], row["body_source"], row["body_reason"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "content", "problem", "expected"),
+    [
+        (Feed(), "whole", None, ("fetched", "feed")),
+        (Feed(), "", None, ("not_applicable", None)),
+        (GuardianApi(), "", None, ("pending", None)),
+        (GuardianApi(), "", "no API key configured", ("not_applicable", None)),
+        (Page(("x.example",)), "", None, ("pending", None)),
+        (None, "", None, ("not_applicable", None)),
+    ],
+)
+async def test_a_headline_is_stored_in_the_state_its_source_declared(
+    db, kind, content, problem, expected
+):
+    source = _source(kind)
+    await store.declare_sources(db, ["s"])
+    await store.insert_items(
+        db,
+        "s",
+        [feed_item("a", content=content)],
+        seen_at=NOON,
+        previous_fetch_at=None,
+        state_of=lambda item: body.initial(source, item, api_problem=problem),
+    )
+
+    status, origin, _ = await _state(db)
+    assert (status, origin) == expected
+
+
+async def test_failures_defer_twice_and_the_third_settles_the_headline(db):
+    await collect(db, [feed_item("a")])
+    for attempts in (1, 2, 3):
+        final, retry_at = body.failure_after(attempts, NOON)
+        await store.record_body_failure(
+            db, SOURCE, "a", reason="unreachable", final=final, retry_at=retry_at
+        )
+        row = await db.fetchrow("SELECT body_status, body_attempts, body_next_at FROM news_items")
+        assert row["body_attempts"] == attempts
+        if attempts < 3:
+            assert row["body_status"] == "pending"
+            assert row["body_next_at"] == NOON + body.RETRY_DELAYS[attempts - 1]
+    assert row["body_status"] == "failed"
+
+
+async def test_settling_at_start_closes_what_cannot_be_fetched_and_leaves_the_rest(db):
+    sources = [
+        _source(Feed(), "feed"),
+        _source(None, "none"),
+        _source(Page(("x.example",)), "page"),
+        NewsSource("off", "P", "https://x.example/rss", enabled=False),
+    ]
+    old = NOON - timedelta(days=4)
+    await collect(db, [feed_item("a", content="whole"), feed_item("b")], source="feed")
+    await collect(db, [feed_item("a")], source="none")
+    await collect(db, [feed_item("a")], source="page")
+    await collect(db, [feed_item("old")], source="page", seen_at=old)
+    await collect(db, [feed_item("a")], source="off")
+
+    await body.settle_backlog(db, sources, api_problem=None, now=NOON)
+
+    rows = {
+        (r["source"], r["external_id"]): r["body_status"]
+        for r in await db.fetch("SELECT source, external_id, body_status FROM news_items")
+    }
+    assert rows == {
+        ("feed", "a"): "fetched",
+        ("feed", "b"): "not_applicable",
+        ("none", "a"): "not_applicable",
+        ("page", "a"): "pending",
+        ("page", "old"): "not_applicable",
+        ("off", "a"): "pending",
+    }
+
+
+async def test_the_pick_is_newest_first_and_at_most_per_source_and_skips_the_deferred(db):
+    await collect(
+        db,
+        [feed_item(str(n), published_at=NOON - timedelta(minutes=n)) for n in range(4)],
+        source="one",
+    )
+    await collect(db, [feed_item("x", published_at=NOON - timedelta(hours=1))], source="two")
+    await store.record_body_failure(
+        db, "one", "0", reason="r", final=False, retry_at=NOON + timedelta(minutes=5)
+    )
+
+    jobs = await store.due_for_body(db, sources=["one", "two"], now=NOON, limit=10, per_source=2)
+
+    assert [(j.source, j.external_id) for j in jobs] == [("one", "1"), ("one", "2"), ("two", "x")]
+    capped = await store.due_for_body(db, sources=["one", "two"], now=NOON, limit=1, per_source=2)
+    assert len(capped) == 1

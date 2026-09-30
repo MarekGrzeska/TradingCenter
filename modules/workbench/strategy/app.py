@@ -61,7 +61,9 @@ async def serving(
             tenant_id=settings.azure_tenant_id,
             max_size=settings.database_pool_size,
         ) as pool,
-        (http_client(settings.market_data_scope) if own_client else nullcontext(archive_client)) as client,
+        (
+            http_client(settings.market_data_scope) if own_client else nullcontext(archive_client)
+        ) as client,
     ):
         # One connection held for the whole of it: the advisory lock is session scoped, so handing
         # the connection back to the pool in between would release it early.
@@ -88,7 +90,9 @@ async def serving(
 
         # One heartbeat per loop, on the state so `/health` can answer with it and so the metric's
         # callback can read it without awaiting. "evaluate" is what the alert's `loop` dimension says.
-        heartbeats = Heartbeats(LoopHeartbeat("evaluate", expected_seconds=settings.evaluation_interval_seconds))
+        heartbeats = Heartbeats(
+            LoopHeartbeat("evaluate", expected_seconds=settings.evaluation_interval_seconds)
+        )
         app.state.heartbeats = heartbeats
         liveness.register_metrics("strategy", heartbeats)
 

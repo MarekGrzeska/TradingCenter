@@ -49,7 +49,8 @@ async def create_group(request: Request, body: GroupRequest) -> GroupOut:
 
 
 @router.patch(
-    "/groups/{group_id}", response_model=GroupOut,
+    "/groups/{group_id}",
+    response_model=GroupOut,
     responses={404: {"model": Problem}, 409: {"model": Problem}},
 )
 async def rename_group(request: Request, group_id: int, body: GroupRequest) -> GroupOut:
@@ -70,14 +71,16 @@ async def rename_group(request: Request, group_id: int, body: GroupRequest) -> G
 
 
 @router.delete(
-    "/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT,
+    "/groups/{group_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
     responses={404: {"model": Problem}, 422: {"model": Problem}},
 )
 async def delete_group(
     request: Request,
     group_id: int,
     move_events_to: int | None = Query(
-        default=None, description="a group to move this one's events into first; absent, they come back ungrouped"
+        default=None,
+        description="a group to move this one's events into first; absent, they come back ungrouped",
     ),
 ) -> None:
     """The events keep their observation and every sample — they come back ungrouped, or in `move_events_to`."""

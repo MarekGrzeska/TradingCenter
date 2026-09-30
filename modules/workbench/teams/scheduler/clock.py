@@ -142,7 +142,6 @@ class Clock:
             return None
 
 
-
 async def _resolve_revision(conn: asyncpg.pool.PoolConnectionProxy, *, row: Mapping[str, Any]):
     """The revision a schedule or trigger would run — both carry the same revision-selection shape."""
     if row["revision_mode"] == "pinned":
@@ -308,7 +307,6 @@ async def _start_and_track(
     )
 
 
-
 def _next_fire_and_skipped(
     cron_expression: str, due_at: datetime, now: datetime
 ) -> tuple[datetime, int]:
@@ -353,7 +351,6 @@ async def _fire_schedule(
     )
 
 
-
 def _walk(payload: Any, field_path: str) -> Any:
     """Dotted-path access into whatever a tool call answered with. `None` for any step that does not
     resolve, which the caller treats the same as a server that could not be asked."""
@@ -375,9 +372,7 @@ def _url_setting(label: str) -> str:
     return f"{label.replace('-', '_').upper()}_URL"
 
 
-async def _server_announcing(
-    servers: list[ToolServer], tool_name: str
-) -> ToolServer | None:
+async def _server_announcing(servers: list[ToolServer], tool_name: str) -> ToolServer | None:
     """The first configured server that publishes this name, or `None` — covering both "nobody announces
     it" and "nobody could be asked". A trigger treats those the way it treats a refused call."""
     for server in servers:
@@ -407,10 +402,12 @@ async def _evaluate_condition(
         if not tool_registry.remote():
             # Derived from the registry, not listed: a hand-kept list here named two servers on the day there were five.
             unset = ", ".join(_url_setting(label) for label in tool_registry.unconfigured())
-            return None, f"no tool server is configured (none of {unset} is set), so the condition could not be read"
+            return (
+                None,
+                f"no tool server is configured (none of {unset} is set), so the condition could not be read",
+            )
         return None, (
-            f"no configured tool server announces {trigger['tool_name']!r}, "
-            "or none could be asked"
+            f"no configured tool server announces {trigger['tool_name']!r}, or none could be asked"
         )
 
     outcome = await server.call(trigger["tool_name"], arguments)
@@ -422,11 +419,17 @@ async def _evaluate_condition(
     try:
         payload = json.loads(outcome.text)
     except (json.JSONDecodeError, TypeError):
-        return None, f"the tool's answer was not structured data field_path can read: {outcome.text[:200]!r}"
+        return (
+            None,
+            f"the tool's answer was not structured data field_path can read: {outcome.text[:200]!r}",
+        )
 
     value = _walk(payload, trigger["field_path"])
     if not isinstance(value, int | float) or isinstance(value, bool):
-        return None, f"field_path {trigger['field_path']!r} did not resolve to a number in the tool's answer"
+        return (
+            None,
+            f"field_path {trigger['field_path']!r} did not resolve to a number in the tool's answer",
+        )
 
     return _COMPARISONS[trigger["comparison"]](float(value), float(trigger["threshold"])), None
 
@@ -457,9 +460,7 @@ async def _check_trigger(
     if unavailable_reason is not None:
         async with pool.acquire() as conn:
             await store.record_trigger_check(conn, trigger_id=trigger_id, result=None, fired=False)
-            await source.record_fire(
-                conn, outcome="unavailable", reason=unavailable_reason
-            )
+            await source.record_fire(conn, outcome="unavailable", reason=unavailable_reason)
         return None
 
     # A fire is the `false -> true` transition, not the state itself: a reading that stays true for the
@@ -475,7 +476,9 @@ async def _check_trigger(
     proceeding = edge and not cooldown_active
 
     async with pool.acquire() as conn:
-        await store.record_trigger_check(conn, trigger_id=trigger_id, result=result, fired=proceeding)
+        await store.record_trigger_check(
+            conn, trigger_id=trigger_id, result=result, fired=proceeding
+        )
 
     if not edge:
         return None
@@ -489,7 +492,6 @@ async def _check_trigger(
         return None
 
     return await _start_and_track(pool, source, claimed, deps=deps)
-
 
 
 async def _track_run(

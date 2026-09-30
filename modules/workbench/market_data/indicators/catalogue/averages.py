@@ -96,9 +96,11 @@ _KAMA = IndicatorSpec(
         kind="decay",
         bars=lambda p: warmup.kama_warmup_bars(int(p["period"]), int(p["slow"])),
     ),
-    computer=Lines(lambda s, p: {
-        "kama": kernel.kama(s.close, int(p["period"]), int(p["fast"]), int(p["slow"]))
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "kama": kernel.kama(s.close, int(p["period"]), int(p["fast"]), int(p["slow"]))
+        }
+    ),
 )
 
 _ALMA = IndicatorSpec(
@@ -113,9 +115,11 @@ _ALMA = IndicatorSpec(
     lines=(LineSpec(key="alma", label="ALMA {period}"),),
     render=Render(pane="price", style="line"),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["period"])),
-    computer=Lines(lambda s, p: {
-        "alma": kernel.alma(s.close, int(p["period"]), float(p["offset"]), float(p["sigma"]))
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "alma": kernel.alma(s.close, int(p["period"]), float(p["offset"]), float(p["sigma"]))
+        }
+    ),
 )
 
 _LSMA = IndicatorSpec(

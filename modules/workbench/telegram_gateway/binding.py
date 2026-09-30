@@ -48,7 +48,9 @@ def start_link(bot: Bot, nonce: str) -> str:
     return f"{bot.start_link}?start={nonce}"
 
 
-async def offer(conn: Conn, *, name: str, bot: Bot, now: datetime | None = None) -> tuple[Destination, str]:
+async def offer(
+    conn: Conn, *, name: str, bot: Bot, now: datetime | None = None
+) -> tuple[Destination, str]:
     """Names a destination and hands back the link that will bind it.
 
     The destination exists immediately and cannot receive yet: that gap is the honest shape of a

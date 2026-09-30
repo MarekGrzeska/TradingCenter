@@ -24,7 +24,9 @@ async def list_drawings(
     return [ChartDrawingOut.from_drawing(drawing) for drawing in drawings]
 
 
-def _resolve_prices(drawing: ChartDrawing, patch: PatchDrawingIn) -> tuple[float | None, float | None]:
+def _resolve_prices(
+    drawing: ChartDrawing, patch: PatchDrawingIn
+) -> tuple[float | None, float | None]:
     """The patch's human-named prices, turned into the two columns storage keeps — and refused when they
     name a role this shape does not have. Checked against the drawing as it stands, not the patch alone."""
     geometry = drawing.geometry

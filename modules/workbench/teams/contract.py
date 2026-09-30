@@ -298,9 +298,7 @@ class TeamLayoutOut(BaseModel):
     @classmethod
     def from_rows(cls, rows: Iterable[Mapping[str, Any]]) -> TeamLayoutOut:
         return cls(
-            places=[
-                AgentPlace(agent_key=row["agent_key"], x=row["x"], y=row["y"]) for row in rows
-            ]
+            places=[AgentPlace(agent_key=row["agent_key"], x=row["x"], y=row["y"]) for row in rows]
         )
 
 
@@ -594,7 +592,9 @@ class ScheduleTiming(BaseModel):
     @model_validator(mode="after")
     def _one_way_of_saying_it(self) -> ScheduleTiming:
         if (self.cron_expression is None) == (self.recurrence is None):
-            raise ValueError("name the schedule's timing either by recurrence or by cron_expression")
+            raise ValueError(
+                "name the schedule's timing either by recurrence or by cron_expression"
+            )
         return self
 
     def cron(self) -> str:

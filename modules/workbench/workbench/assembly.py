@@ -19,5 +19,7 @@ def mount_package(host: FastAPI, prefix: str, package_app: FastAPI) -> None:
         raise ValueError(f"a package prefix is one segment, like '/polymarket', not {prefix!r}")
     taken = {route.path for route in host.routes if isinstance(route, Mount)}
     if prefix in taken:
-        raise ValueError(f"{prefix} is already mounted; a package has one prefix and a prefix has one package")
+        raise ValueError(
+            f"{prefix} is already mounted; a package has one prefix and a prefix has one package"
+        )
     host.mount(prefix, package_app, name=prefix.strip("/"))

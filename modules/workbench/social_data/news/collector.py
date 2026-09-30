@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from tc_runtime.liveness import LoopHeartbeat
 
-from . import store
+from . import body, guardian, store
 from .fetch import FeedClient, Fetched, FetchFailed
 from .latency import CLOCK_TOLERANCE
 from .sources import NewsSource
@@ -39,6 +39,7 @@ class NewsCollector:
         retention: timedelta,
         clock: Callable[[], datetime] = _now,
         heartbeat: LoopHeartbeat | None = None,
+        guardian_key: str | None = None,
     ) -> None:
         self._pool = pool
         self._client = client
@@ -47,6 +48,7 @@ class NewsCollector:
         self._retention = retention
         self._clock = clock
         self._heartbeat = heartbeat
+        self._api_problem = guardian.key_problem(guardian_key)
         # In memory: after a restart every feed is due at once, which is one fetch each and no harm.
         self._last_attempt: dict[str, datetime] = {}
         self._last_sweep: datetime | None = None
@@ -55,6 +57,9 @@ class NewsCollector:
     async def start(self) -> None:
         async with self._pool.acquire() as conn:
             await store.declare_sources(conn, [source.id for source in self._sources])
+            await body.settle_backlog(
+                conn, self._sources, api_problem=self._api_problem, now=self._clock()
+            )
         self._task = asyncio.create_task(self._run(), name="news-collector")
 
     async def stop(self) -> None:
@@ -132,7 +137,14 @@ class NewsCollector:
         async with self._pool.acquire() as conn, conn.transaction():
             previous = await store.previous_success(conn, source.id)
             inserted = await store.insert_items(
-                conn, source.id, fetched.items, seen_at=seen_at, previous_fetch_at=previous
+                conn,
+                source.id,
+                fetched.items,
+                seen_at=seen_at,
+                previous_fetch_at=previous,
+                state_of=lambda item: body.initial(
+                    item=item, source=source, api_problem=self._api_problem
+                ),
             )
             await store.record_success(conn, source.id, at=seen_at, newest_published_at=newest)
         if inserted:

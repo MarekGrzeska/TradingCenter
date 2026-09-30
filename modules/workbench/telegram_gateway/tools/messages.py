@@ -56,9 +56,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         async with ctx.pool.acquire() as conn:
             found = await store.list_destinations(conn)
         return [
-            DestinationSummary(
-                name=one.name, receives=one.receives, state=one.state.value
-            )
+            DestinationSummary(name=one.name, receives=one.receives, state=one.state.value)
             for one in found
         ]
 

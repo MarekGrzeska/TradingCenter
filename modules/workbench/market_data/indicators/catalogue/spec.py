@@ -46,9 +46,7 @@ class ParamOutOfRange(ValueError):
         self.value = value
         self.minimum = minimum
         self.maximum = maximum
-        super().__init__(
-            f"parameter {name!r} = {value!r} is outside [{minimum!r}, {maximum!r}]"
-        )
+        super().__init__(f"parameter {name!r} = {value!r} is outside [{minimum!r}, {maximum!r}]")
 
 
 @dataclass(frozen=True)

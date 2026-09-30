@@ -152,7 +152,9 @@ async def run_agent(
         except Exception:
             # Logged with its traceback before it becomes a flag: without this line the
             # operator sees a failed step and nothing anywhere says what broke.
-            log.exception("the model call failed for agent %s after %d round(s)", agent.key, work.rounds)
+            log.exception(
+                "the model call failed for agent %s after %d round(s)", agent.key, work.rounds
+            )
             work.text += "".join(parts)
             work.usages.append(usage)
             if on_model_call is not None:

@@ -29,8 +29,12 @@ def upgrade() -> None:
         sa.Column("strategy_id", sa.Text, nullable=False),
         sa.Column("version", sa.Integer, nullable=False),
         sa.Column("params", postgresql.JSONB(), nullable=False),
-        sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False,
-                  server_default=sa.text("now()")),
+        sa.Column(
+            "created_at",
+            sa.TIMESTAMP(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
         sa.UniqueConstraint("strategy_id", "version", name="parameter_sets_strategy_version"),
     )
 
@@ -48,8 +52,12 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("active", sa.Boolean, nullable=False, server_default=sa.text("true")),
-        sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False,
-                  server_default=sa.text("now()")),
+        sa.Column(
+            "created_at",
+            sa.TIMESTAMP(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
         sa.UniqueConstraint("strategy_id", "symbol", name="watches_strategy_symbol"),
     )
 
@@ -78,13 +86,18 @@ def upgrade() -> None:
         sa.Column("target", sa.Double, nullable=True),
         sa.Column("rr", sa.Double, nullable=True),
         sa.Column("score", sa.Double, nullable=True),
-        sa.Column("features", postgresql.JSONB(), nullable=False,
-                  server_default=sa.text("'{}'::jsonb")),
+        sa.Column(
+            "features", postgresql.JSONB(), nullable=False, server_default=sa.text("'{}'::jsonb")
+        ),
         # The facts the decision stood on, in full. Not a pointer at the archive: replay has to
         # survive the archive's retention and any later correction to it.
         sa.Column("facts", postgresql.JSONB(), nullable=False),
-        sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False,
-                  server_default=sa.text("now()")),
+        sa.Column(
+            "created_at",
+            sa.TIMESTAMP(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
         sa.CheckConstraint("action in ('trade', 'no_trade')", name="decisions_action"),
         sa.CheckConstraint(
             "reason_kind is null or reason_kind in ('strategy', 'coverage', 'limit')",

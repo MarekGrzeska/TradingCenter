@@ -81,7 +81,9 @@ async def read_strategy(
 
 
 @router.get("/parameter-sets", tags=["catalogue"])
-async def list_parameter_sets(request: Request, strategy_id: str | None = None) -> list[ParameterSetOut]:
+async def list_parameter_sets(
+    request: Request, strategy_id: str | None = None
+) -> list[ParameterSetOut]:
     async with request.app.state.pool.acquire() as conn:
         rows = await store.list_parameter_sets(conn, strategy_id)
     return [ParameterSetOut(**vars(row)) for row in rows]

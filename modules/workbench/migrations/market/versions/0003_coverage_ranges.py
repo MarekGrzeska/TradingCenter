@@ -50,9 +50,7 @@ def upgrade() -> None:
         ),
         # Keyed by where the range begins, which is what a lookup filters on: "is this
         # moment inside anything verified for this pair" walks the same leading columns.
-        sa.PrimaryKeyConstraint(
-            "symbol", "resolution", "range_start", name="coverage_ranges_pkey"
-        ),
+        sa.PrimaryKeyConstraint("symbol", "resolution", "range_start", name="coverage_ranges_pkey"),
         sa.CheckConstraint(
             _in_list("resolution", RESOLUTIONS), name="coverage_ranges_resolution_known"
         ),

@@ -17,7 +17,6 @@ class Problem(BaseModel):
     detail: str
 
 
-
 class ParamOut(BaseModel):
     name: str
     type: Literal["int", "float"]
@@ -54,7 +53,6 @@ class StrategyOut(BaseModel):
     revision: int | None = Field(
         default=None, description="the revision this was built from; null for a coded entry"
     )
-
 
 
 class DefinitionIn(BaseModel):
@@ -105,7 +103,6 @@ class RevisionOut(BaseModel):
     created_at: datetime
 
 
-
 class ParameterSetIn(BaseModel):
     strategy_id: str
     params: dict[str, float] = Field(
@@ -124,7 +121,6 @@ class ParameterSetOut(BaseModel):
         description="the revision whose declaration these values were checked against; "
         "null for a coded entry, whose declaration is in the image",
     )
-
 
 
 class WatchIn(BaseModel):
@@ -159,7 +155,6 @@ class WatchOut(BaseModel):
     )
 
 
-
 class DecisionOut(BaseModel):
     id: int
     strategy_id: str
@@ -171,7 +166,9 @@ class DecisionOut(BaseModel):
     strategy_revision: int | None = Field(
         default=None, description="that revision's own number, so a reader needs no second call"
     )
-    as_of: datetime = Field(description="the closing time of the bar decided on, never a wall clock")
+    as_of: datetime = Field(
+        description="the closing time of the bar decided on, never a wall clock"
+    )
     action: Literal["trade", "no_trade"]
     reason: str | None = None
     reason_kind: Literal["strategy", "coverage", "limit"] | None = Field(

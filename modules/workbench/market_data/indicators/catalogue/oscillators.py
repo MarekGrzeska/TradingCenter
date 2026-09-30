@@ -30,7 +30,12 @@ _RSI = IndicatorSpec(
     params=(Param(name="period", type="int", default=14, min=2, max=5000),),
     lines=(LineSpec(key="rsi", label="RSI {period}"),),
     render=Render(
-        pane="own", style="line", scale="fixed", range=(0.0, 100.0), autoscale=False, levels=(30.0, 70.0)
+        pane="own",
+        style="line",
+        scale="fixed",
+        range=(0.0, 100.0),
+        autoscale=False,
+        levels=(30.0, 70.0),
     ),
     warmup=Warmup(kind="decay", bars=lambda p: warmup.rma_warmup_bars(int(p["period"]))),
     computer=Lines(lambda s, p: {"rsi": _rsi_values(s.close, int(p["period"]))}),
@@ -38,7 +43,9 @@ _RSI = IndicatorSpec(
 
 
 def _compute_macd(s: Series, p: Mapping[str, float]) -> dict[str, np.ndarray]:
-    macd_line = kernel.ema(s.close, int(p["fast_period"])) - kernel.ema(s.close, int(p["slow_period"]))
+    macd_line = kernel.ema(s.close, int(p["fast_period"])) - kernel.ema(
+        s.close, int(p["slow_period"])
+    )
     signal_line = kernel.ema(macd_line, int(p["signal_period"]))
     return {"macd": macd_line, "signal": signal_line, "histogram": macd_line - signal_line}
 
@@ -62,8 +69,10 @@ _MACD = IndicatorSpec(
     # as `adx`: `signal` is an `ema` of a series that already contains an unstabilised one.
     warmup=Warmup(
         kind="decay",
-        bars=lambda p: warmup.ema_warmup_bars(int(p["slow_period"]))
-        + warmup.ema_warmup_bars(int(p["signal_period"])),
+        bars=lambda p: (
+            warmup.ema_warmup_bars(int(p["slow_period"]))
+            + warmup.ema_warmup_bars(int(p["signal_period"]))
+        ),
     ),
     computer=Lines(_compute_macd),
 )
@@ -94,7 +103,12 @@ _STOCH = IndicatorSpec(
         LineSpec(key="d", label="%D {d_period}"),
     ),
     render=Render(
-        pane="own", style="line", scale="fixed", range=(0.0, 100.0), autoscale=False, levels=(20.0, 80.0)
+        pane="own",
+        style="line",
+        scale="fixed",
+        range=(0.0, 100.0),
+        autoscale=False,
+        levels=(20.0, 80.0),
     ),
     warmup=Warmup(
         kind="fixed",
@@ -130,14 +144,21 @@ _STOCH_RSI = IndicatorSpec(
         LineSpec(key="d", label="StochRSI %D {d_period}"),
     ),
     render=Render(
-        pane="own", style="line", scale="fixed", range=(0.0, 100.0), autoscale=False, levels=(20.0, 80.0)
+        pane="own",
+        style="line",
+        scale="fixed",
+        range=(0.0, 100.0),
+        autoscale=False,
+        levels=(20.0, 80.0),
     ),
     warmup=Warmup(
         kind="decay",
-        bars=lambda p: warmup.rma_warmup_bars(int(p["rsi_period"]))
-        + int(p["stoch_period"])
-        + int(p["k_smooth"])
-        + int(p["d_period"]),
+        bars=lambda p: (
+            warmup.rma_warmup_bars(int(p["rsi_period"]))
+            + int(p["stoch_period"])
+            + int(p["k_smooth"])
+            + int(p["d_period"])
+        ),
     ),
     computer=Lines(_compute_stoch_rsi),
 )
@@ -170,12 +191,15 @@ _ROC = IndicatorSpec(
     lines=(LineSpec(key="roc", label="ROC {period}"),),
     render=Render(pane="own", style="line", scale="own", autoscale=True),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["period"])),
-    computer=Lines(lambda s, p: {
-        "roc": 100
-        * safe_divide(
-            s.close - kernel.shift(s.close, int(p["period"])), kernel.shift(s.close, int(p["period"]))
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "roc": 100
+            * safe_divide(
+                s.close - kernel.shift(s.close, int(p["period"])),
+                kernel.shift(s.close, int(p["period"])),
+            )
+        }
+    ),
 )
 
 _WILLIAMS_R = IndicatorSpec(
@@ -194,13 +218,16 @@ _WILLIAMS_R = IndicatorSpec(
         levels=(-20.0, -80.0),
     ),
     warmup=Warmup(kind="fixed", bars=lambda p: int(p["period"])),
-    computer=Lines(lambda s, p: {
-        "williams_r": -100
-        * safe_divide(
-            kernel.rolling_max(s.high, int(p["period"])) - s.close,
-            kernel.rolling_max(s.high, int(p["period"])) - kernel.rolling_min(s.low, int(p["period"])),
-        )
-    }),
+    computer=Lines(
+        lambda s, p: {
+            "williams_r": -100
+            * safe_divide(
+                kernel.rolling_max(s.high, int(p["period"])) - s.close,
+                kernel.rolling_max(s.high, int(p["period"]))
+                - kernel.rolling_min(s.low, int(p["period"])),
+            )
+        }
+    ),
 )
 
 

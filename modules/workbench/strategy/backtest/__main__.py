@@ -100,17 +100,13 @@ async def _chosen(settings: Settings, asked: list[tuple[str, int | None]] | None
     async with _pool(settings) as pool, pool.acquire() as conn:
         if asked is None:
             return await resolver.all_available(conn)
-        return [
-            await resolver.resolve(conn, id_, version=version) for id_, version in asked
-        ]
+        return [await resolver.resolve(conn, id_, version=version) for id_, version in asked]
 
 
 async def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     settings = Settings()  # type: ignore[call-arg]
-    costs = CostModel(
-        spread=args.spread, slippage=args.slippage, commission_r=args.commission_r
-    )
+    costs = CostModel(spread=args.spread, slippage=args.slippage, commission_r=args.commission_r)
     chosen = await _chosen(settings, args.strategy)
 
     async with http_client(settings.market_data_scope) as client:
@@ -134,9 +130,7 @@ async def main(argv: list[str] | None = None) -> int:
     # Stamped here rather than inside the run: nothing in the replay may read a clock, or
     # the run would stop being reproducible.
     ran_at = datetime.now(tz=UTC)
-    reports = [
-        type(report)(**{**vars(report), "ran_at": ran_at}) for report in reports
-    ]
+    reports = [type(report)(**{**vars(report), "ran_at": ran_at}) for report in reports]
 
     if len(reports) > 1:
         # Every run here shares a symbol, a range and a cost model by construction; the check is kept

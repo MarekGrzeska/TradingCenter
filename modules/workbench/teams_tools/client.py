@@ -107,8 +107,7 @@ class TeamsClient:
             raise UpstreamUnavailable(
                 f"the teams surface answered {response.status_code} to {method} {path}. "
                 + (
-                    "Whether it took effect is unknown — read the catalogue before "
-                    "trying again."
+                    "Whether it took effect is unknown — read the catalogue before trying again."
                     if is_write
                     else "Nothing was read."
                 )

@@ -27,13 +27,13 @@ from .store import RecordedDecision
 
 log = logging.getLogger(__name__)
 
+
 class GatewayRefused(Exception):
     """The gateway answered, and the answer was a refusal. Never read as "delivered"."""
 
 
 class GatewayUnreachable(Exception):
     """The gateway did not answer at all."""
-
 
 
 class Gateway:
@@ -143,6 +143,8 @@ def build(settings, gateway: httpx.AsyncClient | None) -> Alerts | None:
     did, and says nothing. That is also the rollback — clear the destination and restart.
     """
     if settings.alert_destination is None or gateway is None:
-        log.info("no telegram destination is configured — decisions will be recorded and nobody told")
+        log.info(
+            "no telegram destination is configured — decisions will be recorded and nobody told"
+        )
         return None
     return Alerts(Gateway(gateway), destination=settings.alert_destination)

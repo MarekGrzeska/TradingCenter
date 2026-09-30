@@ -19,9 +19,7 @@ class ParamOutOfRange(StrategyError, ValueError):
         self.value = value
         self.minimum = minimum
         self.maximum = maximum
-        super().__init__(
-            f"parameter {name!r} = {value!r} is outside [{minimum!r}, {maximum!r}]"
-        )
+        super().__init__(f"parameter {name!r} = {value!r} is outside [{minimum!r}, {maximum!r}]")
 
 
 class UnknownFactIndicator(StrategyError):
@@ -69,7 +67,9 @@ class RevisionMismatch(StrategyError):
     """A parameter set written for one revision, offered to another. Named rather than tolerated: a value
     inside its range under revision 3 may be outside it under revision 4."""
 
-    def __init__(self, parameter_set_id: int, belongs_to: int | None, offered_to: int | None) -> None:
+    def __init__(
+        self, parameter_set_id: int, belongs_to: int | None, offered_to: int | None
+    ) -> None:
         self.parameter_set_id = parameter_set_id
         super().__init__(
             f"parameter set {parameter_set_id} belongs to revision {belongs_to} and was "

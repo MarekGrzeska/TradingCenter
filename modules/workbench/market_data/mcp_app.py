@@ -38,7 +38,9 @@ INSTRUCTIONS = (
 
 
 def build_server(app) -> FastMCP:
-    return _build("market-data", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app)))
+    return _build(
+        "market-data", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app))
+    )
 
 
 def build_mcp_app(app) -> tuple[FastMCP, ASGIApp]:

@@ -33,19 +33,19 @@ _TOUCH_SESSION = """
      WHERE id = $1
 """
 
+
 def _message_from_row(row: asyncpg.Record) -> Message:
     data = dict(row)
     data["role"] = Role(data["role"])
     return Message(**data)
+
 
 async def get_messages(conn: Conn, *, session_id: int) -> list[Message]:
     rows = await conn.fetch(_SELECT_MESSAGES, session_id)
     return [_message_from_row(row) for row in rows]
 
 
-async def append_operator_message(
-    conn: Conn, *, session_id: int, content: str
-) -> Message:
+async def append_operator_message(conn: Conn, *, session_id: int, content: str) -> Message:
     """Written before the model is ever called, so what the operator typed survives a failed call. The
     title is set here if this is the first exchange, in the same transaction as the message."""
     async with conn.transaction():

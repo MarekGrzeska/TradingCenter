@@ -89,13 +89,11 @@ class PolymarketClient:
                         # A refusal that will be refused again — a malformed request, most often the
                         # 15-day window exceeded. Raised with the provider's own words.
                         raise ProviderRefused(
-                            f"{url} refused with {response.status_code}: "
-                            f"{response.text[:200]}"
+                            f"{url} refused with {response.status_code}: {response.text[:200]}"
                         )
                     if attempt == self._max_attempts:
                         raise ProviderRefused(
-                            f"{url} kept answering {response.status_code} after "
-                            f"{attempt} attempts"
+                            f"{url} kept answering {response.status_code} after {attempt} attempts"
                         )
                     log.warning(
                         "provider answered %s, backing off (attempt %d)",
@@ -166,9 +164,11 @@ class PolymarketClient:
         if tag_id:
             params["tag_id"] = tag_id
         payload = await self._get(f"{self._gamma}/events", params)
-        return [event for event in payload if isinstance(event, dict)] if isinstance(
-            payload, list
-        ) else []
+        return (
+            [event for event in payload if isinstance(event, dict)]
+            if isinstance(payload, list)
+            else []
+        )
 
     async def price_history(
         self, token_id: str, *, since: datetime, until: datetime, fidelity_minutes: int = 1

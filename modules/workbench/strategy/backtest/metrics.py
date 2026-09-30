@@ -52,9 +52,7 @@ class FeatureSplit:
 
 def measure(outcomes: Sequence[Outcome], *, unresolved: int = 0) -> Metrics:
     if not outcomes:
-        return Metrics(
-            trades=0, wins=0, win_rate=0.0, expectancy_r=0.0, unresolved=unresolved
-        )
+        return Metrics(trades=0, wins=0, win_rate=0.0, expectancy_r=0.0, unresolved=unresolved)
 
     results = [outcome.r for outcome in outcomes]
     wins = [value for value in results if value > 0]

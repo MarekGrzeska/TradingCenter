@@ -6,10 +6,10 @@
 
 ## 2. Stan treści
 
-- [ ] 2.1 Migracja `0005`: `body_status`, `body_source`, `body_reason`, `body_attempts`, `body_next_at`, częściowy indeks na `pending`
-- [ ] 2.2 Stan przy insercie według `body` źródła (tabela w design.md, decyzja 2); porządkowanie przy starcie (`not_applicable` dla źródeł bez sposobu i starszych niż 3 dni)
-- [ ] 2.3 Store: wybór do dopełnienia (limit, najwyżej 2 na źródło, najnowsze najpierw), zapis treści, zapis porażki z odroczeniem 5 min / 30 min / 2 h i `failed` po trzeciej
-- [ ] 2.4 Testy `-m db`: stan przy insercie dla każdego rodzaju źródła, odroczenie i trzecia porażka, porządkowanie przy starcie, wybór respektuje limit na źródło
+- [x] 2.1 Migracja `0005`: `body_status`, `body_source`, `body_reason`, `body_attempts`, `body_next_at`, częściowy indeks na `pending`
+- [x] 2.2 Stan przy insercie według `body` źródła (tabela w design.md, decyzja 2); porządkowanie przy starcie (`not_applicable` dla źródeł bez sposobu i starszych niż 3 dni)
+- [x] 2.3 Store: wybór do dopełnienia (limit, najwyżej 2 na źródło, najnowsze najpierw), zapis treści, zapis porażki z odroczeniem 5 min / 30 min / 2 h i `failed` po trzeciej
+- [x] 2.4 Testy `-m db`: stan przy insercie dla każdego rodzaju źródła, odroczenie i trzecia porażka, porządkowanie przy starcie, wybór respektuje limit na źródło
 
 ## 3. Pobieranie treści
 

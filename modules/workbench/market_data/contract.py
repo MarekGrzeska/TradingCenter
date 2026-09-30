@@ -81,9 +81,7 @@ class FormingCandleOut(BaseModel):
         description="which side of the spread this is built from; the archive holds bid"
     )
     state: FormingState
-    candle: CandleOut | None = Field(
-        default=None, description="null unless `state` is `forming`"
-    )
+    candle: CandleOut | None = Field(default=None, description="null unless `state` is `forming`")
     market_open: bool | None = Field(
         default=None,
         description="null when the gateway could not be asked — not the same as closed",
@@ -116,9 +114,7 @@ class CoverageOut(BaseModel):
     # Two one-way aliases for one wire name — see `Uncovered.from_`.
     from_: datetime = Field(validation_alias="from", serialization_alias="from")
     to: datetime
-    history_ended: bool = Field(
-        description="true when the provider has nothing older than `from`"
-    )
+    history_ended: bool = Field(description="true when the provider has nothing older than `from`")
 
     model_config = {"populate_by_name": True}
 
@@ -519,7 +515,9 @@ class IndicatorSpecIn(BaseModel):
 class IndicatorsRequest(BaseModel):
     resolution: Resolution = Field(default=Resolution.MINUTE, examples=[Resolution.MINUTE])
     # Two one-way aliases for one wire name — see `Uncovered.from_`.
-    from_: datetime = Field(validation_alias="from", serialization_alias="from", description="inclusive, UTC")
+    from_: datetime = Field(
+        validation_alias="from", serialization_alias="from", description="inclusive, UTC"
+    )
     to: datetime = Field(description="exclusive, UTC")
     specs: list[IndicatorSpecIn] = Field(min_length=1)
 

@@ -41,9 +41,7 @@ async def changes_for_outcome(
 
     windows: list[WindowChange] = []
     for label, span in WINDOWS:
-        windows.append(
-            await _one_window(conn, outcome_id, label, span, moment, current)
-        )
+        windows.append(await _one_window(conn, outcome_id, label, span, moment, current))
     return OutcomeChanges(
         outcome_id=outcome_id,
         name=name,

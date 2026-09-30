@@ -85,7 +85,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.CheckConstraint(_in_list("revision_mode", REVISION_MODES), name="schedules_revision_mode_known"),
+        sa.CheckConstraint(
+            _in_list("revision_mode", REVISION_MODES), name="schedules_revision_mode_known"
+        ),
         sa.CheckConstraint(
             "(revision_mode = 'pinned' AND pinned_revision_id IS NOT NULL) OR "
             "(revision_mode = 'latest' AND pinned_revision_id IS NULL)",
@@ -152,13 +154,17 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.CheckConstraint(_in_list("revision_mode", REVISION_MODES), name="triggers_revision_mode_known"),
+        sa.CheckConstraint(
+            _in_list("revision_mode", REVISION_MODES), name="triggers_revision_mode_known"
+        ),
         sa.CheckConstraint(
             "(revision_mode = 'pinned' AND pinned_revision_id IS NOT NULL) OR "
             "(revision_mode = 'latest' AND pinned_revision_id IS NULL)",
             name="triggers_revision_selection_coherent",
         ),
-        sa.CheckConstraint(_in_list("comparison", TRIGGER_COMPARISONS), name="triggers_comparison_known"),
+        sa.CheckConstraint(
+            _in_list("comparison", TRIGGER_COMPARISONS), name="triggers_comparison_known"
+        ),
         sa.CheckConstraint("cooldown_seconds > 0", name="triggers_cooldown_positive"),
         sa.CheckConstraint("poll_interval_seconds > 0", name="triggers_poll_interval_positive"),
         sa.CheckConstraint("consecutive_failures >= 0", name="triggers_failures_nonneg"),

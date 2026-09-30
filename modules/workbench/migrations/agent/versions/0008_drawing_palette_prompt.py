@@ -156,6 +156,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # Only this row — see `0005`/`0006` for why not more.
-    op.execute(
-        sa.delete(_prompt_revisions).where(_prompt_revisions.c.version == _SEED_VERSION)
-    )
+    op.execute(sa.delete(_prompt_revisions).where(_prompt_revisions.c.version == _SEED_VERSION))

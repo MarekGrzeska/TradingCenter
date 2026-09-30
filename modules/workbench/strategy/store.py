@@ -86,7 +86,6 @@ class RecordedDecision:
     strategy_revision: int | None = None
 
 
-
 async def add_definition(
     conn: asyncpg.Connection,
     *,
@@ -185,9 +184,7 @@ async def list_definitions(conn: asyncpg.Connection) -> list[StrategyDefinition]
     return [_definition(row) for row in rows]
 
 
-async def read_definition(
-    conn: asyncpg.Connection, strategy_id: str
-) -> StrategyDefinition | None:
+async def read_definition(conn: asyncpg.Connection, strategy_id: str) -> StrategyDefinition | None:
     row = await conn.fetchrow(
         f"SELECT {_DEFINITION_COLUMNS} FROM strategy_definitions d WHERE d.strategy_id = $1",
         strategy_id,
@@ -242,7 +239,6 @@ async def read_revision_at(
     return _revision(row, strategy_id) if row else None
 
 
-
 async def add_parameter_set(
     conn: asyncpg.Connection,
     strategy_id: str,
@@ -271,7 +267,9 @@ async def add_parameter_set(
     return _parameter_set(row)
 
 
-async def read_parameter_set(conn: asyncpg.Connection, parameter_set_id: int) -> ParameterSet | None:
+async def read_parameter_set(
+    conn: asyncpg.Connection, parameter_set_id: int
+) -> ParameterSet | None:
     row = await conn.fetchrow(
         f"SELECT {_PARAMETER_SET_COLUMNS} FROM parameter_sets WHERE id = $1",
         parameter_set_id,
@@ -292,7 +290,6 @@ async def list_parameter_sets(
         strategy_id,
     )
     return [_parameter_set(row) for row in rows]
-
 
 
 async def put_watch(
@@ -347,7 +344,6 @@ async def list_watches(conn: asyncpg.Connection, *, active_only: bool = False) -
         active_only,
     )
     return [_watch(row) for row in rows]
-
 
 
 async def record_decision(
@@ -467,7 +463,6 @@ async def count_pending_setups(
     )
 
 
-
 @dataclass(frozen=True)
 class BacktestRun:
     id: int
@@ -542,9 +537,7 @@ async def read_backtest_run(conn: asyncpg.Connection, run_id: int) -> BacktestRu
     return _run(row) if row else None
 
 
-_PARAMETER_SET_COLUMNS = (
-    "id, strategy_id, version, params, created_at, strategy_revision_id"
-)
+_PARAMETER_SET_COLUMNS = "id, strategy_id, version, params, created_at, strategy_revision_id"
 
 _WATCH_COLUMNS = (
     "id, strategy_id, symbol, parameter_set_id, active, created_at, strategy_revision_id"
@@ -570,7 +563,6 @@ def _run(row: asyncpg.Record) -> BacktestRun:
         report=_json(row["report"]),
         ran_at=row["ran_at"],
     )
-
 
 
 # Joined rather than looked up afterwards: every reader of a decision wants the revision's
@@ -706,9 +698,7 @@ def facts_snapshot(facts: Any, gaps: Sequence[Any] = ()) -> dict[str, Any]:
                         "touched_at": None
                         if zone.touched_at is None
                         else zone.touched_at.isoformat(),
-                        "filled_at": None
-                        if zone.filled_at is None
-                        else zone.filled_at.isoformat(),
+                        "filled_at": None if zone.filled_at is None else zone.filled_at.isoformat(),
                     }
                     for zone in value.zones
                 ],
@@ -765,7 +755,9 @@ def facts_from_snapshot(snapshot: Mapping[str, Any]) -> Facts:
                 zones=tuple(
                     Zone(
                         start=datetime.fromisoformat(str(row["from"])),
-                        end=None if row.get("to") is None else datetime.fromisoformat(str(row["to"])),
+                        end=None
+                        if row.get("to") is None
+                        else datetime.fromisoformat(str(row["to"])),
                         top=float(row["top"]),
                         bottom=float(row["bottom"]),
                         direction=row.get("direction"),

@@ -33,8 +33,9 @@ class OutcomeOut(BaseModel):
     position: int = Field(description="the provider's ordering, which pairs it with its token")
     price: float | None = Field(default=None, description=PROBABILITY)
     price_at: datetime | None = Field(
-        default=None, description="when that price was observed, UTC — a price without it is a "
-        "number nobody can date"
+        default=None,
+        description="when that price was observed, UTC — a price without it is a "
+        "number nobody can date",
     )
     last_trade: float | None = Field(
         default=None, description="the last traded price where the provider gives one, 0..1"
@@ -83,8 +84,7 @@ class MarketOut(BaseModel):
             neg_risk=market.neg_risk,
             resolved_outcome=market.resolved_outcome,
             outcomes=[
-                OutcomeOut.of(outcome, samples.get(outcome.id or 0))
-                for outcome in market.outcomes
+                OutcomeOut.of(outcome, samples.get(outcome.id or 0)) for outcome in market.outcomes
             ],
         )
 

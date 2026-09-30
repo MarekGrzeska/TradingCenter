@@ -54,7 +54,7 @@ async def create_group(conn: Conn, name: str) -> tuple[Group, bool]:
         conn,
         f"""
         INSERT INTO observation_groups (name) VALUES ($1)
-        ON CONFLICT (({_name_key('name')})) DO UPDATE SET name = observation_groups.name
+        ON CONFLICT (({_name_key("name")})) DO UPDATE SET name = observation_groups.name
         RETURNING id, name, (xmax = 0) AS created
         """,
         group_names.clean(name),
@@ -107,7 +107,10 @@ async def delete_group(conn: Conn, group_id: int, *, move_to: int | None = None)
         if locked is None:
             return False
         if move_to is not None:
-            if await conn.fetchval("SELECT 1 FROM observation_groups WHERE id = $1", move_to) is None:
+            if (
+                await conn.fetchval("SELECT 1 FROM observation_groups WHERE id = $1", move_to)
+                is None
+            ):
                 raise NoSuchGroup(move_to)
             await conn.execute(
                 "UPDATE tracked_events SET group_id = $2 WHERE group_id = $1", group_id, move_to
@@ -130,9 +133,7 @@ async def tracked_event_ref(conn: Conn, provider_event_id: str) -> asyncpg.Recor
     )
 
 
-async def upsert_event(
-    conn: Conn, event: Event, *, group_id: int | None = None
-) -> int:
+async def upsert_event(conn: Conn, event: Event, *, group_id: int | None = None) -> int:
     """The event with its whole structure, in one transaction — all of it or none. Markets and outcomes
     are upserted rather than replaced: replacing them would cascade away the history being refreshed.
 
@@ -371,7 +372,6 @@ async def sampleable_outcomes(conn: Conn) -> list[tuple[int, str, int]]:
     return [(row["id"], row["token_id"], row["event_id"]) for row in rows]
 
 
-
 async def record_samples(conn: Conn, samples: list[Sample]) -> int:
     """Upsert on `(outcome_id, observed_at)`: the sampler and a backfill meet in the same minute
     regularly. The later write wins only on the columns it carries, so a backfill erases no last trade."""
@@ -404,9 +404,7 @@ async def record_samples(conn: Conn, samples: list[Sample]) -> int:
     return len(samples)
 
 
-async def history(
-    conn: Conn, outcome_id: int, *, since: datetime, until: datetime
-) -> list[Sample]:
+async def history(conn: Conn, outcome_id: int, *, since: datetime, until: datetime) -> list[Sample]:
     """One outcome's series, oldest first — the order every chart and every window
     computation reads it in."""
     rows = await conn.fetch(
@@ -495,7 +493,6 @@ async def sample_at_or_before(conn: Conn, outcome_id: int, moment: datetime) -> 
     )
 
 
-
 async def record_collected(
     conn: Conn, outcome_id: int, starts_at: datetime, ends_at: datetime
 ) -> None:
@@ -538,8 +535,7 @@ async def record_collected_many(
 
 async def collected_ranges(conn: Conn, outcome_id: int) -> list[CollectedRange]:
     rows = await conn.fetch(
-        "SELECT starts_at, ends_at FROM collected_ranges WHERE outcome_id = $1 "
-        "ORDER BY starts_at",
+        "SELECT starts_at, ends_at FROM collected_ranges WHERE outcome_id = $1 ORDER BY starts_at",
         outcome_id,
     )
     return [CollectedRange(starts_at=row["starts_at"], ends_at=row["ends_at"]) for row in rows]
@@ -590,10 +586,7 @@ async def note_oldest_available(conn: Conn, outcome_id: int, moment: datetime) -
 async def clear_oldest_available(conn: Conn, outcome_id: int) -> None:
     """Lifts the boundary, for the one act that means "check that again": somebody asking for data older
     than it. The provider's history deepens over time."""
-    await conn.execute(
-        "UPDATE outcomes SET oldest_available_at = NULL WHERE id = $1", outcome_id
-    )
-
+    await conn.execute("UPDATE outcomes SET oldest_available_at = NULL WHERE id = $1", outcome_id)
 
 
 async def delete_history(conn: Conn, event_id: int) -> tuple[int, int]:
@@ -638,7 +631,6 @@ async def delete_history(conn: Conn, event_id: int) -> tuple[int, int]:
             event_id,
         )
     return int(samples or 0), int(ranges or 0)
-
 
 
 async def sampleable_events(conn: Conn) -> list[tuple[int, str]]:

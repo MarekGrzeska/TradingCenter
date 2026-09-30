@@ -83,8 +83,8 @@ def _tool_call_from_row(row: asyncpg.Record) -> ToolCall:
     data = dict(row)
     # asyncpg hands JSONB back as text unless a codec is registered; parsing here keeps
     # that decision in the one place that reads the column.
-    data["arguments"] = json.loads(data["arguments"]) if isinstance(data["arguments"], str) else (
-        data["arguments"]
+    data["arguments"] = (
+        json.loads(data["arguments"]) if isinstance(data["arguments"], str) else (data["arguments"])
     )
     return ToolCall(**data)
 

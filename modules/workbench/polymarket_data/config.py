@@ -28,7 +28,9 @@ class Settings(BaseSettings):
 
     # How this module names itself to the provider. Not politeness: the edge selects on this header
     # and refuses some defaults — `Python-urllib/3.12` gets `403 error code: 1010` on both surfaces.
-    provider_user_agent: str = "tradingcenter-polymarket-data/0.1 (+https://github.com/MarekGrzeska)"
+    provider_user_agent: str = (
+        "tradingcenter-polymarket-data/0.1 (+https://github.com/MarekGrzeska)"
+    )
 
     # `database_user` selects between the two connection modes and is the only switch: set means
     # identity mode over TLS with no credential in the URL, unset means the URL as given, on loopback.

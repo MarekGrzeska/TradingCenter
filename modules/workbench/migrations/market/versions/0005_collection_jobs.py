@@ -100,7 +100,9 @@ def upgrade() -> None:
         sa.Column("finished_at", sa.TIMESTAMP(timezone=True), nullable=True),
         sa.CheckConstraint("chunk_end >= chunk_start", name="collection_job_chunks_not_inverted"),
         sa.CheckConstraint("attempt > 0", name="collection_job_chunks_attempt_positive"),
-        sa.CheckConstraint(_in_list("state", CHUNK_STATES), name="collection_job_chunks_state_known"),
+        sa.CheckConstraint(
+            _in_list("state", CHUNK_STATES), name="collection_job_chunks_state_known"
+        ),
         sa.CheckConstraint(
             _in_list("resolution", RESOLUTIONS), name="collection_job_chunks_resolution_known"
         ),
