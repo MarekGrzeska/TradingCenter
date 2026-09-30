@@ -134,6 +134,8 @@ class StateOut(BaseModel):
 
 
 DelayUnmeasured = Literal["no_publish_time", "found_there", "publish_time_in_future"]
+BodyStatus = Literal["pending", "fetched", "failed", "not_applicable"]
+BodyOrigin = Literal["feed", "api", "page"]
 
 
 class NewsItemOut(BaseModel):
@@ -147,8 +149,18 @@ class NewsItemOut(BaseModel):
         description="the lead as text, empty where the feed gave none worth showing"
     )
     content: str = Field(
-        description="the body as text where the feed carries more than a lead, paragraphs kept; empty "
-        "where it does not — the screen then has only `summary` and the link to the source"
+        description="the whole article as text, paragraphs kept, where the feed, the source's API or its page "
+        "gave it; empty otherwise — the screen then has only `summary` and the link to the source"
+    )
+    body_status: BodyStatus = Field(
+        description="pending: the article is still to be fetched; fetched: `content` is it; failed: it could "
+        "not be had; not_applicable: this source has no way to give it"
+    )
+    body_source: BodyOrigin | None = Field(
+        description="where `content` came from; null unless fetched"
+    )
+    body_reason: str | None = Field(
+        description="why there is no article, for failed and not_applicable; null otherwise"
     )
     url: str | None = None
     published_at: datetime | None = Field(

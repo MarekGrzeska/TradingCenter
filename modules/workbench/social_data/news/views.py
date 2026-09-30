@@ -29,6 +29,9 @@ def item_out(item: NewsItem, *, retention: timedelta) -> NewsItemOut:
         title=item.title,
         summary=item.summary,
         content=item.content,
+        body_status=item.body_status,  # type: ignore[arg-type]
+        body_source=item.body_source,  # type: ignore[arg-type]
+        body_reason=item.body_reason,
         url=item.url,
         published_at=item.published_at,
         first_seen_at=item.first_seen_at,

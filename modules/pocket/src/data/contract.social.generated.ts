@@ -228,8 +228,24 @@ export interface components {
          */
         NewsItemOut: {
             /**
+             * Body Reason
+             * @description why there is no article, for failed and not_applicable; null otherwise
+             */
+            body_reason: string | null;
+            /**
+             * Body Source
+             * @description where `content` came from; null unless fetched
+             */
+            body_source: ("feed" | "api" | "page") | null;
+            /**
+             * Body Status
+             * @description pending: the article is still to be fetched; fetched: `content` is it; failed: it could not be had; not_applicable: this source has no way to give it
+             * @enum {string}
+             */
+            body_status: "pending" | "fetched" | "failed" | "not_applicable";
+            /**
              * Content
-             * @description the body as text where the feed carries more than a lead, paragraphs kept; empty where it does not — the screen then has only `summary` and the link to the source
+             * @description the whole article as text, paragraphs kept, where the feed, the source's API or its page gave it; empty otherwise — the screen then has only `summary` and the link to the source
              */
             content: string;
             /**

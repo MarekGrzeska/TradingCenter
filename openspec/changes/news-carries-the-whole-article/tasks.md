@@ -21,8 +21,8 @@
 
 ## 4. Kontrakt
 
-- [ ] 4.1 `NewsItemOut`: `body_status`, `body_source`, `body_reason`; test, że stan dociera na drut
-- [ ] 4.2 `contract-sync`: terminal i pocket
+- [x] 4.1 `NewsItemOut`: `body_status`, `body_source`, `body_reason`; test, że stan dociera na drut
+- [x] 4.2 `contract-sync`: terminal i pocket
 
 ## 5. Infrastruktura
 

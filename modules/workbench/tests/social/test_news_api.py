@@ -188,3 +188,30 @@ async def test_the_body_reaches_the_wire_and_is_empty_not_missing_where_the_feed
 
     assert by_id["full"]["content"] == "the whole piece"
     assert by_id["short"]["content"] == ""
+
+
+async def test_the_state_of_the_body_reaches_the_wire(api, pool):
+    await collected(pool, [feed_item("a", published_at=published(5))])
+    async with pool.acquire() as conn:
+        await store.record_body(conn, SOURCE, "a", text="whole\n\narticle", origin="page")
+        await store.insert_items(
+            conn,
+            SOURCE,
+            [feed_item("b", published_at=published(6))],
+            seen_at=datetime.now(UTC),
+            previous_fetch_at=None,
+        )
+        await store.record_body_failure(
+            conn, SOURCE, "b", reason="refused: HTTP 403", final=True, retry_at=None
+        )
+
+    items = {
+        i["external_id"]: i for i in (await api.get("/news", params={"hours": 6})).json()["items"]
+    }
+
+    assert (items["a"]["body_status"], items["a"]["body_source"], items["a"]["body_reason"]) == (
+        "fetched",
+        "page",
+        None,
+    )
+    assert (items["b"]["body_status"], items["b"]["body_reason"]) == ("failed", "refused: HTTP 403")
