@@ -190,7 +190,7 @@ async def test_the_loop_collects_by_itself_without_anybody_asking(pool):
 async def test_serving_runs_both_loops_and_publishes_each_beat_under_its_own_name(
     migrated_url, monkeypatch
 ):
-    """The one place the second heartbeat is wired: `serving`, with nothing reaching outward."""
+    """The one place the heartbeats are wired: `serving`, with nothing reaching outward."""
     import httpx as httpx_module
 
     from social_data import app as social_app
@@ -212,7 +212,7 @@ async def test_serving_runs_both_loops_and_publishes_each_beat_under_its_own_nam
         async with httpx_module.AsyncClient(transport=transport, base_url="http://tests") as client:
             health = (await client.get("/health")).json()
 
-    assert set(health["loops"]) == {"collect", "news"}
+    assert set(health["loops"]) == {"collect", "news", "news-body"}
     assert health["loops"]["news"]["expected_seconds"] == settings.news_tick_seconds
 
 

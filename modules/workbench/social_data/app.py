@@ -23,6 +23,7 @@ from . import alerts, enrichment, mcp_app
 from .caller_access import RECORD, CallerAccess
 from .config import Settings
 from .ingest import Ingest
+from .news.body_loop import BodyLoop
 from .news.collector import NewsCollector
 from .news.fetch import FeedClient
 from .news.sources import SOURCES as NEWS_SOURCES
@@ -87,6 +88,7 @@ async def serving(app: FastAPI, settings: Settings, telegram: httpx.AsyncClient 
         heartbeats = Heartbeats(
             LoopHeartbeat("collect", expected_seconds=settings.collect_interval_seconds),
             LoopHeartbeat("news", expected_seconds=settings.news_tick_seconds),
+            LoopHeartbeat("news-body", expected_seconds=settings.news_tick_seconds),
         )
         app.state.heartbeats = heartbeats
         liveness.register_metrics("social_data", heartbeats)
@@ -110,9 +112,27 @@ async def serving(app: FastAPI, settings: Settings, telegram: httpx.AsyncClient 
             tick_seconds=settings.news_tick_seconds,
             retention=timedelta(days=settings.news_retention_days),
             heartbeat=heartbeats["news"],
+            guardian_key=settings.guardian_api_key,
         )
         app.state.news = news_collector
         await news_collector.start()
+
+        # Its own client: a page is fetched from a declared host or not at all, and never through a redirect the
+        # feed client would follow without asking.
+        body_loop = BodyLoop(
+            pool,
+            httpx.AsyncClient(
+                timeout=httpx.Timeout(settings.provider_timeout_seconds, connect=10.0),
+                headers={"User-Agent": settings.provider_user_agent},
+                follow_redirects=False,
+            ),
+            NEWS_SOURCES,
+            tick_seconds=settings.news_tick_seconds,
+            guardian_key=settings.guardian_api_key,
+            heartbeat=heartbeats["news-body"],
+        )
+        app.state.news_body = body_loop
+        await body_loop.start()
 
         # The tool surface's session manager: a mounted application's lifespan is never run, so the
         # task group has to be started here or every tool call fails.
@@ -121,6 +141,8 @@ async def serving(app: FastAPI, settings: Settings, telegram: httpx.AsyncClient 
             try:
                 yield
             finally:
+                await body_loop.stop()
+                await body_loop.close()
                 await news_collector.stop()
                 await ingest.stop()
 

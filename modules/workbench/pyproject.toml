@@ -58,6 +58,9 @@ dependencies = [
     # means talking to @BotFather, which only a *user account* may; imported inside the method that uses it, so a
     # deployment with no account session never loads it.
     "telethon>=1.44.0",
+    # The whole article out of a publisher's page (`social_data/news/page.py`). It parses HTML, not XML, so the entity
+    # expansion `defusedxml` guards the feeds against does not apply.
+    "trafilatura>=2.2.0",
 ]
 
 # Not a packaged library — uv only manages the venv and deps, no build step.

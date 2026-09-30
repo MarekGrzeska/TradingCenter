@@ -13,11 +13,11 @@
 
 ## 3. Pobieranie treści
 
-- [ ] 3.1 Sprawdzenie adresu: https, host z listy `Page(hosts)`, port 443, bez danych logowania; przekierowanie sprawdzane tą samą regułą, najwyżej jedno; strumień do 2 MB; testy jednostkowe odmowy (obcy host, http, przekierowanie poza źródło, userinfo)
-- [ ] 3.2 Ekstraktor `trafilatura` w wątku; odrzucenie wyciągu krótszego niż lead albo < 400 znaków; akapity zachowane; testy na zapisanych stronach (artykuł Iran International, strona przejściowa IRNA, strona `/photo/` Tehran Times) w `tests/social/fixtures/pages/`
-- [ ] 3.3 Klient Guardian API: ścieżka z `guid`, stały host, `show-fields=bodyText`; brak klucza i nierozwiązane `@Microsoft.KeyVault(` jako brak klucza z powodem; klucz nigdy w logu ani w `body_reason`; testy na atrapie HTTP
-- [ ] 3.4 Pętla `news-body`: takt 30 s, najwyżej 6 na przebieg, sekwencyjnie per host z odstępem 5 s, własny heartbeat; porażka nie przerywa przebiegu; testy pętli i test, że `serving` wydaje trzy heartbeaty
-- [ ] 3.5 `trafilatura` w `pyproject.toml` i `uv.lock`; `SOCIAL_GUARDIAN_API_KEY` w `config.py` i `.env.example`
+- [x] 3.1 Sprawdzenie adresu: https, host z listy `Page(hosts)`, port 443, bez danych logowania; przekierowanie sprawdzane tą samą regułą, najwyżej jedno; strumień do 2 MB; testy jednostkowe odmowy (obcy host, http, przekierowanie poza źródło, userinfo)
+- [x] 3.2 Ekstraktor `trafilatura` w wątku; odrzucenie wyciągu krótszego niż lead albo < 400 znaków; akapity zachowane; testy na zapisanych stronach (artykuł Iran International, strona przejściowa IRNA, strona `/photo/` Tehran Times) w `tests/social/fixtures/pages/`
+- [x] 3.3 Klient Guardian API: ścieżka z `guid`, stały host, `show-fields=bodyText`; brak klucza i nierozwiązane `@Microsoft.KeyVault(` jako brak klucza z powodem; klucz nigdy w logu ani w `body_reason`; testy na atrapie HTTP
+- [x] 3.4 Pętla `news-body`: takt 30 s, najwyżej 6 na przebieg, sekwencyjnie per host z odstępem 5 s, własny heartbeat; porażka nie przerywa przebiegu; testy pętli i test, że `serving` wydaje trzy heartbeaty
+- [x] 3.5 `trafilatura` w `pyproject.toml` i `uv.lock`; `SOCIAL_GUARDIAN_API_KEY` w `config.py` i `.env.example`
 
 ## 4. Kontrakt
 

@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     # delay is bounded by its interval plus this — which is why it is seconds and not the posts' minutes.
     news_tick_seconds: int = 30
 
+    # The Guardian's Open Platform key, for the whole article of its headlines. Its *absence* is a working
+    # configuration: they keep the lead the feed carries and say why. An unresolved Key Vault reference counts as absent.
+    guardian_api_key: str | None = None
+
     # How long a headline lives unless the operator kept it. News is a stream to pick from, not an archive.
     news_retention_days: int = 28
 
