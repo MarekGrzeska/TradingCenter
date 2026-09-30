@@ -35,8 +35,8 @@
 
 ## 7. Zamknięcie
 
-- [ ] 7.1 `social_data/README.md`: wyłączanie źródeł, skąd treść, reguła hostów, klucz Guardiana i pułapka nierozwiązanego sekretu
-- [ ] 7.2 Workbench: `uv run pytest`, `ruff check .`, `pyright`; terminal i pocket: testy, `tsc`, `eslint`, `contract:check`; `terraform validate`
-- [ ] 7.3 `openspec validate news-carries-the-whole-article --strict`
+- [x] 7.1 `social_data/README.md`: wyłączanie źródeł, skąd treść, reguła hostów, klucz Guardiana i pułapka nierozwiązanego sekretu
+- [x] 7.2 Workbench: `uv run pytest`, `ruff check .`, `pyright`; terminal i pocket: testy, `tsc`, `eslint`, `contract:check`; `terraform validate`
+- [x] 7.3 `openspec validate news-carries-the-whole-article --strict`
 - [ ] 7.4 Po wdrożeniu: 6 źródeł w zestawieniu; ile newsów Iran International, Tehran Times, Middle East Eye i Guardiana ma `fetched`, a ile `failed` i z jakim powodem — wpisane do `review.md`
 - [ ] 7.5 `review.md`

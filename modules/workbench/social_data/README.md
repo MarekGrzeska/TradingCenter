@@ -62,8 +62,8 @@ its own yet; a separate secret is one entry and one edit the day that matters.
 Headlines from free RSS feeds, kept apart from the posts (`news_items`, `news_sources`): a post is read by a
 model and may be announced, a headline is neither yet. **Nothing reads them but a screen.**
 
-`news/sources.py` is the whole list — 15 feeds today, Iran and the Middle East first. **Adding one is a line
-there**, reviewed like any change; nothing decides at runtime what is fetched. A short loop
+`news/sources.py` is the whole list — 15 feeds today, 6 of them enabled. **Adding one is a line there**, reviewed
+like any change; nothing decides at runtime what is fetched. A short loop
 (`SOCIAL_NEWS_TICK_SECONDS`, 30) fetches whichever feeds have passed their own interval, four at a time,
 conditionally where the feed sends validators. A feed that refuses, times out or changes shape is *that feed's*
 state; the pass completes and the heartbeat `news` beats, under the existing `loop_passes_late` alert.
@@ -78,14 +78,29 @@ none is ever zero. `GET /news/sources` gives each feed's median and p90 of both 
 `{source, external_id, keep}` exempts a headline; letting it go puts it back under the sweep. The pair is in the
 body because a feed's identifier is usually a URL, and the caller record matches path segments as `[^/]+`.
 
-**The body is what the feed carries, and no more.** `content` holds the article where a feed sends one (Axios in full, the
-Guardian and Middle East Eye about 700 characters, the rest only a lead) with its paragraphs, and is empty otherwise —
-`summary` stays the short lead. The screens open a headline in place and say when it is only a lead. Fetching article
-pages for more is a separate decision: it is scraping, with paywalls, Cloudflare and terms that forbid it.
-`GET /news?minutes=` asks for windows as short as five minutes.
+**A source can be disabled** (`enabled=False`): it is not fetched, not declared, not in `/news/sources`, and its headlines
+are not answered by `/news` or the kept list — while what was collected stays until retention. Enabling it again is that
+one flag. Today off: Al Jazeera (terms forbid automated collection), BBC and NYT (same, or a paywall), the three Google
+News searches (the link leads to a consent page, not the publisher) and IRNA (its article page is an interstitial that
+redirects by script — a bot check, not one we cross).
 
-Al Jazeera is read through its published RSS only: its terms forbid automated collection and its live blog is not
-in the feed, so it is not fetched. Dropping it is deleting one line.
+**Where the whole article comes from is declared per source** (`body=`), and nothing else is tried: `Feed` (Axios sends it
+in the RSS), `GuardianApi` (the official API, `show-fields=bodyText`), `Page(hosts)` (the article page: Iran International,
+Tehran Times, Middle East Eye — whose feed links are live-blog entries, so short by nature). A separate loop, `news-body`
+(own heartbeat, 30 s), fills stored headlines once, newest first, at most 6 a pass and 2 per source, 5 s apart on one host.
+Two failures defer (5 min, 30 min) and the third settles the headline as `failed`; a refusal, a link off the source or a
+page that is not an article settles it at once. `body_status` is `pending` · `fetched` · `failed` · `not_applicable`,
+with `body_source` (`feed`/`api`/`page`) and `body_reason`, and the screens say which. At start, rows stored before this
+state existed or older than three days that cannot be filled are settled `not_applicable`.
+
+**A page is asked only at a host the source declares**, over https, port 443, no credentials in the URL, one redirect
+at most and checked by the same rule, 2 MB at most — the link comes from someone else's document. The extract
+(`trafilatura`) is refused when shorter than the lead or under 400 characters, which is what an interstitial or a photo
+page gives. **The Guardian's key is `SOCIAL_GUARDIAN_API_KEY`**; absent, its headlines keep the lead and say so. The trap:
+App Service does not turn a Key Vault reference to a secret that does not exist into an empty value — it hands over the
+literal `@Microsoft.KeyVault(...)`, which is read as no key. The key never reaches a log or a stored reason.
+
+`summary` stays the short lead. `GET /news?minutes=` asks for windows as short as five minutes.
 
 ## Four tools, none of which write
 
