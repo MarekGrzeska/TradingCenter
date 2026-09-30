@@ -33,7 +33,7 @@ async def http():
 class TestRefusalsAreToldApart:
     @respx.mock
     async def test_a_404_is_an_answer_not_a_failure(self, http) -> None:
-        """"The provider has no such event" tells the operator something; "the provider
+        """ "The provider has no such event" tells the operator something; "the provider
         refused" tells this module to try again. They must not read alike."""
         route = respx.get(f"{GAMMA}/events/slug/nope").mock(
             return_value=httpx.Response(404, json={"error": "slug not found"})
@@ -123,9 +123,7 @@ class TestReads:
             return_value=httpx.Response(200, json={"history": [{"t": 100, "p": "0.5"}]})
         )
 
-        points = await make_client(http).price_history(
-            "tok", since=_moment(0), until=_moment(3600)
-        )
+        points = await make_client(http).price_history("tok", since=_moment(0), until=_moment(3600))
 
         assert points == [(100, Decimal("0.5"))]
         request = route.calls.last.request

@@ -25,7 +25,6 @@ from .fakes import (
 pytestmark = pytest.mark.db
 
 
-
 async def test_a_pair_can_be_taken_on_over_the_contract(api, pool) -> None:
     response = await api.post("/pairs", json={"symbol": "US100", "resolution": "MINUTE"})
 
@@ -256,7 +255,6 @@ async def test_reading_deletions_with_none_recorded_is_an_empty_list(api) -> Non
     assert response.json() == []
 
 
-
 async def test_going_over_the_ceiling_is_refused_with_the_reason(app, api, pool) -> None:
     app.state.settings = Settings(
         database_url="postgresql://h:5432/d?sslmode=require",
@@ -348,7 +346,9 @@ async def test_asset_classes_are_the_gateways_own_list(api) -> None:
 async def test_a_gateway_refusal_on_the_catalogue_is_not_an_empty_result(app, api) -> None:
     """An odmowa — the gateway's 401 for a missing or wrong caller key, or any other refusal — must be
     distinguishable from an honest empty search, never silently turned into one."""
-    app.state.instruments = FakeInstruments(error=GatewayRefused(401, "missing or invalid caller key"))
+    app.state.instruments = FakeInstruments(
+        error=GatewayRefused(401, "missing or invalid caller key")
+    )
 
     response = await api.get("/instruments/search", params={"q": "gold"})
 
@@ -357,10 +357,10 @@ async def test_a_gateway_refusal_on_the_catalogue_is_not_an_empty_result(app, ap
 
 
 async def test_a_gateway_refusal_on_asset_classes_is_reported_not_hidden(app, api) -> None:
-    app.state.instruments = FakeInstruments(error=GatewayRefused(401, "missing or invalid caller key"))
+    app.state.instruments = FakeInstruments(
+        error=GatewayRefused(401, "missing or invalid caller key")
+    )
 
     response = await api.get("/asset-classes")
 
     assert response.status_code == 502
-
-

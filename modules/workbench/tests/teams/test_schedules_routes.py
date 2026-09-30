@@ -77,7 +77,9 @@ def _definition(*, tools: list[str] | None = None) -> dict:
     }
 
 
-def _team(client: TestClient, *, headers: dict = OWNER, tools: list[str] | None = None) -> tuple[int, int]:
+def _team(
+    client: TestClient, *, headers: dict = OWNER, tools: list[str] | None = None
+) -> tuple[int, int]:
     created = client.post(
         "/teams",
         json={"name": "morning desk", "description": "", "definition": _definition(tools=tools)},
@@ -105,13 +107,14 @@ def _trigger_body(revision_id: int, *, tool_name: str = "read_indicators") -> di
     }
 
 
-
 def test_a_schedule_is_created_with_a_next_fire_computed_from_the_cron_expression(
     client: TestClient,
 ) -> None:
     team_id, revision_id = _team(client)
 
-    response = client.post(f"/teams/{team_id}/schedules", json=_schedule_body(revision_id), headers=OWNER)
+    response = client.post(
+        f"/teams/{team_id}/schedules", json=_schedule_body(revision_id), headers=OWNER
+    )
 
     assert response.status_code == 201, response.text
     body = response.json()
@@ -320,7 +323,9 @@ def test_a_schedule_must_name_its_timing_exactly_once(client: TestClient) -> Non
     neither = {"revision_mode": "pinned", "pinned_revision_id": revision_id}
 
     assert client.post(f"/teams/{team_id}/schedules", json=both, headers=OWNER).status_code == 422
-    assert client.post(f"/teams/{team_id}/schedules", json=neither, headers=OWNER).status_code == 422
+    assert (
+        client.post(f"/teams/{team_id}/schedules", json=neither, headers=OWNER).status_code == 422
+    )
 
 
 def test_next_fires_are_previewed_for_a_draft_nobody_saved(client: TestClient) -> None:
@@ -382,7 +387,6 @@ def test_a_fire_that_started_nothing_shows_up_in_the_schedules_history(
     assert rows[0]["outcome"] == "skipped"
     assert rows[0]["run_id"] is None
     assert rows[0]["reason"] == "the previous run is still working"
-
 
 
 def test_a_trigger_with_no_tool_server_configured_is_refused(client: TestClient) -> None:
@@ -551,7 +555,6 @@ def test_an_acknowledgement_field_from_an_older_terminal_is_ignored(
     assert "unattended_ack" not in response.json()
 
 
-
 def test_a_deleted_schedule_is_gone_from_the_catalogue(client: TestClient) -> None:
     team_id, revision_id = _team(client)
     schedule_id = client.post(
@@ -632,5 +635,3 @@ def test_a_deleted_trigger_is_gone_with_its_history(
             assert started.delete(f"/triggers/{trigger_id}", headers=STRANGER).status_code == 404
             assert started.delete(f"/triggers/{trigger_id}", headers=OWNER).status_code == 204
             assert started.get(f"/triggers/{trigger_id}", headers=OWNER).status_code == 404
-
-

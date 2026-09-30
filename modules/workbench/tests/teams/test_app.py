@@ -29,7 +29,7 @@ def _env(workbench_env: None, migrated_url: str, monkeypatch: pytest.MonkeyPatch
 
 
 def test_the_module_starts_with_no_tool_server_configured() -> None:
-    """"Moduł startuje bez serwera narzędzi": no tool-server URL is set, so this is the state a fresh
+    """ "Moduł startuje bez serwera narzędzi": no tool-server URL is set, so this is the state a fresh
     deployment is in before the operator's apply — a supported state, not a broken one."""
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200
@@ -55,7 +55,9 @@ def test_a_schema_the_image_was_not_built_for_refuses_to_start(
 ) -> None:
     # The wiring, not the comparison — `test_schema_version.py` owns the comparison.
     # What this proves is that a mismatch reaches the lifespan and stops it.
-    monkeypatch.setattr(schema_version, "expected_heads", lambda _migrations: {"9999_from_a_newer_image"})
+    monkeypatch.setattr(
+        schema_version, "expected_heads", lambda _migrations: {"9999_from_a_newer_image"}
+    )
 
     with pytest.raises(SchemaMismatch), TestClient(app):
         pass  # pragma: no cover - the lifespan raises before the body runs

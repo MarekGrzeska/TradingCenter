@@ -34,11 +34,13 @@ class FakeBotApi:
     async def get_me(self, token: str) -> dict[str, Any]:
         if isinstance(self._me, Exception):
             raise self._me
-        return self._me or {"id": int(token.split(":")[0]), "username": "afakebot", "first_name": "A"}
+        return self._me or {
+            "id": int(token.split(":")[0]),
+            "username": "afakebot",
+            "first_name": "A",
+        }
 
-    async def get_updates(
-        self, token: str, *, offset: int, timeout: int
-    ) -> list[dict[str, Any]]:
+    async def get_updates(self, token: str, *, offset: int, timeout: int) -> list[dict[str, Any]]:
         self.update_calls.append((token, offset))
         return self._updates.pop(0) if self._updates else []
 
@@ -59,7 +61,9 @@ class FakeCreatorBot:
     """@BotFather from a script. What it says is the whole interface: the module reads a token out of
     a sentence, so a test's lever is the sentence."""
 
-    def __init__(self, *, reply: str | Exception = "", on_delete: str | Exception = "Done!") -> None:
+    def __init__(
+        self, *, reply: str | Exception = "", on_delete: str | Exception = "Done!"
+    ) -> None:
         self._reply = reply
         self._on_delete = on_delete
         self.created: list[tuple[str, str]] = []

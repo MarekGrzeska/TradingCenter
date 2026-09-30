@@ -75,14 +75,21 @@ async def _run_it(
     return run["id"]
 
 
-async def _trace(pool: asyncpg.Pool, run_id: int) -> tuple[dict, list[dict], list[dict], list[dict]]:
+async def _trace(
+    pool: asyncpg.Pool, run_id: int
+) -> tuple[dict, list[dict], list[dict], list[dict]]:
     async with pool.acquire() as conn:
         run = await store.get_run(conn, run_id=run_id, owner_principal=OWNER)
         steps = await store.get_run_steps(conn, run_id=run_id)
         calls = await store.get_run_tool_calls(conn, run_id=run_id)
         usage = await conn.fetch("SELECT * FROM usage WHERE run_id = $1 ORDER BY id", run_id)
     assert run is not None
-    return dict(run), [dict(row) for row in steps], [dict(row) for row in calls], [dict(row) for row in usage]
+    return (
+        dict(run),
+        [dict(row) for row in steps],
+        [dict(row) for row in calls],
+        [dict(row) for row in usage],
+    )
 
 
 async def test_a_finished_run_carries_every_agents_work(pool: asyncpg.Pool) -> None:
@@ -180,9 +187,7 @@ async def test_a_tool_call_is_written_as_it_resolves(pool: asyncpg.Pool) -> None
 
         async def list_tools(self) -> list[ToolDescriptor]:
             return [
-                ToolDescriptor(
-                    name="get_last_price", description="the last price", input_schema={}
-                )
+                ToolDescriptor(name="get_last_price", description="the last price", input_schema={})
             ]
 
         async def call(self, name: str, arguments: dict):

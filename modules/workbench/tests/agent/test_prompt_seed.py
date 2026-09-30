@@ -153,8 +153,5 @@ def test_the_migration_that_added_source_states_the_versions_it_backfills() -> N
     ).read_text(encoding="utf-8")
 
     assert '_SEEDED_VERSIONS = ("v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11")' in migration
-    code = "\n".join(
-        line for line in migration.splitlines() if not line.lstrip().startswith("#")
-    )
+    code = "\n".join(line for line in migration.splitlines() if not line.lstrip().startswith("#"))
     assert "_SEED_VERSION" not in code, "the backfill must not read the seeds' own constants"
-

@@ -38,7 +38,9 @@ def _register_value_tool(mcp: FastMCP, box: list[float]) -> None:
     """A tool whose answer a test moves between calls — `box` is shared by reference,
     the way an operator's own instrument would move between two checks."""
 
-    @mcp.tool(name="read_value", description="A controllable numeric reading, for testing triggers.")
+    @mcp.tool(
+        name="read_value", description="A controllable numeric reading, for testing triggers."
+    )
     def read_value() -> _ValueOut:
         return _ValueOut(value=box[0])
 
@@ -65,14 +67,20 @@ def _register_refusing_tool(mcp: FastMCP) -> None:
 
 def _definition() -> TeamDefinition:
     return TeamDefinition(
-        agents=[AgentDefinition(key="scout", role="scout", prompt="read the market", model_id=MODEL_ID)]
+        agents=[
+            AgentDefinition(key="scout", role="scout", prompt="read the market", model_id=MODEL_ID)
+        ]
     )
 
 
 async def _team_and_revision(pool: asyncpg.Pool) -> tuple[int, int]:
     async with pool.acquire() as conn:
         team, revision = await store.create_team(
-            conn, owner_principal=OWNER, name="morning desk", description="", definition=_definition()
+            conn,
+            owner_principal=OWNER,
+            name="morning desk",
+            description="",
+            definition=_definition(),
         )
     return team["id"], revision["id"]
 
@@ -120,19 +128,27 @@ def _clock(pool: asyncpg.Pool, *, provider, settings) -> Clock:
 
 async def _fires(pool: asyncpg.Pool, *, trigger_id: int) -> list[asyncpg.Record]:
     async with pool.acquire() as conn:
-        return await store.list_fires_for_trigger(conn, trigger_id=trigger_id, owner_principal=OWNER)
+        return await store.list_fires_for_trigger(
+            conn, trigger_id=trigger_id, owner_principal=OWNER
+        )
 
 
-async def _make_due_again(pool: asyncpg.Pool, trigger_id: int, *, clear_cooldown: bool = False) -> None:
+async def _make_due_again(
+    pool: asyncpg.Pool, trigger_id: int, *, clear_cooldown: bool = False
+) -> None:
     """`claim_trigger_for_check` already moved `next_check_at` forward — this is a test
     standing in for time actually passing, not something a route or the clock offers."""
     async with pool.acquire() as conn:
         if clear_cooldown:
             await conn.execute(
-                "UPDATE triggers SET next_check_at = $1, last_fired_at = NULL WHERE id = $2", PAST, trigger_id
+                "UPDATE triggers SET next_check_at = $1, last_fired_at = NULL WHERE id = $2",
+                PAST,
+                trigger_id,
             )
         else:
-            await conn.execute("UPDATE triggers SET next_check_at = $1 WHERE id = $2", PAST, trigger_id)
+            await conn.execute(
+                "UPDATE triggers SET next_check_at = $1 WHERE id = $2", PAST, trigger_id
+            )
 
 
 async def test_a_condition_below_threshold_does_not_fire_or_cost_tokens(pool: asyncpg.Pool) -> None:
@@ -161,7 +177,9 @@ async def test_a_condition_crossing_the_threshold_fires_exactly_once(pool: async
         settings = settings_for(url)
         team_id, revision_id = await _team_and_revision(pool)
         trigger = await _trigger(pool, team_id=team_id, revision_id=revision_id, threshold="70")
-        clock = _clock(pool, provider=ScriptedProvider(default=says("the trend is up")), settings=settings)
+        clock = _clock(
+            pool, provider=ScriptedProvider(default=says("the trend is up")), settings=settings
+        )
 
         await clock.tick()
         assert await _fires(pool, trigger_id=trigger["id"]) == []
@@ -185,7 +203,9 @@ async def test_a_condition_crossing_the_threshold_fires_exactly_once(pool: async
         assert len(await _fires(pool, trigger_id=trigger["id"])) == 1
 
 
-async def test_a_setup_counted_by_the_strategy_platform_wakes_the_team_once(pool: asyncpg.Pool) -> None:
+async def test_a_setup_counted_by_the_strategy_platform_wakes_the_team_once(
+    pool: asyncpg.Pool,
+) -> None:
     """specs/teams-triggers, "Decyzja platformy strategii jest źródłem warunku": the tool is found by name
     on whichever source announces it, so what differs from the test above is which server carries it here
     and which name the trigger calls. In the process it is a local source; a stand-in server is the same road."""
@@ -203,7 +223,9 @@ async def test_a_setup_counted_by_the_strategy_platform_wakes_the_team_once(pool
             comparison="gte",
             threshold="1",
         )
-        clock = _clock(pool, provider=ScriptedProvider(default=says("a setup is standing")), settings=settings)
+        clock = _clock(
+            pool, provider=ScriptedProvider(default=says("a setup is standing")), settings=settings
+        )
 
         await clock.tick()
         assert await _fires(pool, trigger_id=trigger["id"]) == []
@@ -249,7 +271,9 @@ async def test_a_flapping_condition_within_cooldown_is_suppressed(pool: asyncpg.
         assert newest["run_id"] is None
 
 
-async def test_a_trigger_with_no_tool_server_is_recorded_as_unavailable_not_false(pool: asyncpg.Pool) -> None:
+async def test_a_trigger_with_no_tool_server_is_recorded_as_unavailable_not_false(
+    pool: asyncpg.Pool,
+) -> None:
     settings = settings_for(None)
     team_id, revision_id = await _team_and_revision(pool)
     trigger = await _trigger(pool, team_id=team_id, revision_id=revision_id)
@@ -274,7 +298,11 @@ async def test_a_refused_tool_call_is_recorded_with_its_own_reason(pool: asyncpg
         settings = settings_for(url)
         team_id, revision_id = await _team_and_revision(pool)
         trigger = await _trigger(
-            pool, team_id=team_id, revision_id=revision_id, tool_name="always_refuses", field_path="value"
+            pool,
+            team_id=team_id,
+            revision_id=revision_id,
+            tool_name="always_refuses",
+            field_path="value",
         )
         clock = _clock(pool, provider=ScriptedProvider(default=says("done")), settings=settings)
 
@@ -297,7 +325,9 @@ async def test_a_previous_trigger_run_still_working_is_skipped(pool: asyncpg.Poo
             stuck_run, _ = await store.create_run(
                 conn, team_revision_id=revision_id, owner_principal=OWNER, agent_keys=["scout"]
             )
-            await store.record_fire(conn, trigger_id=trigger["id"], outcome="started", run_id=stuck_run["id"])
+            await store.record_fire(
+                conn, trigger_id=trigger["id"], outcome="started", run_id=stuck_run["id"]
+            )
 
         clock = _clock(pool, provider=ScriptedProvider(default=says("done")), settings=settings)
         await clock.tick()
@@ -352,11 +382,16 @@ async def test_three_consecutive_failed_runs_disable_the_trigger(pool: asyncpg.P
                     trigger["id"],
                 )
             await _check_directly(
-                pool, trigger["id"], provider=ScriptedProvider(default=breaks("provider is down")), settings=settings
+                pool,
+                trigger["id"],
+                provider=ScriptedProvider(default=breaks("provider is down")),
+                settings=settings,
             )
 
         async with pool.acquire() as conn:
-            disabled = await store.get_trigger(conn, trigger_id=trigger["id"], owner_principal=OWNER)
+            disabled = await store.get_trigger(
+                conn, trigger_id=trigger["id"], owner_principal=OWNER
+            )
     assert disabled is not None
     assert disabled["enabled"] is False
     assert "3" in disabled["disabled_reason"]
@@ -371,13 +406,20 @@ async def test_a_completed_trigger_run_resets_the_failure_streak(pool: asyncpg.P
 
         async with pool.acquire() as conn:
             await conn.execute(
-                "UPDATE triggers SET last_result = false, next_check_at = $1 WHERE id = $2", PAST, trigger["id"]
+                "UPDATE triggers SET last_result = false, next_check_at = $1 WHERE id = $2",
+                PAST,
+                trigger["id"],
             )
         await _check_directly(
-            pool, trigger["id"], provider=ScriptedProvider(default=breaks("provider is down")), settings=settings
+            pool,
+            trigger["id"],
+            provider=ScriptedProvider(default=breaks("provider is down")),
+            settings=settings,
         )
         async with pool.acquire() as conn:
-            after_failure = await store.get_trigger(conn, trigger_id=trigger["id"], owner_principal=OWNER)
+            after_failure = await store.get_trigger(
+                conn, trigger_id=trigger["id"], owner_principal=OWNER
+            )
         assert after_failure is not None
         assert after_failure["consecutive_failures"] == 1
 
@@ -387,10 +429,14 @@ async def test_a_completed_trigger_run_resets_the_failure_streak(pool: asyncpg.P
                 PAST,
                 trigger["id"],
             )
-        await _check_directly(pool, trigger["id"], provider=ScriptedProvider(default=says("done")), settings=settings)
+        await _check_directly(
+            pool, trigger["id"], provider=ScriptedProvider(default=says("done")), settings=settings
+        )
 
         async with pool.acquire() as conn:
-            after_success = await store.get_trigger(conn, trigger_id=trigger["id"], owner_principal=OWNER)
+            after_success = await store.get_trigger(
+                conn, trigger_id=trigger["id"], owner_principal=OWNER
+            )
     assert after_success is not None
     assert after_success["consecutive_failures"] == 0
     assert after_success["enabled"] is True

@@ -32,9 +32,7 @@ def _tool() -> DrawOnChartTool:
         pytest.param(
             {
                 "symbol": "US100",
-                "add": [
-                    {**A_ZONE, "from": "2026-01-05T09:00:00Z", "to": "2026-01-03T09:00:00Z"}
-                ],
+                "add": [{**A_ZONE, "from": "2026-01-05T09:00:00Z", "to": "2026-01-03T09:00:00Z"}],
             },
             ["ends before it starts"],
             # Not a `CHECK`, unlike every other shape rule: a zone's two moments are both optional, so the

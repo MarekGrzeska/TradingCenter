@@ -88,9 +88,7 @@ class FakeArchive:
             state=FormingState.NOT_TRACKED, resolution=None, candle=None, market_open=None
         )
     )
-    coverage: Coverage = field(
-        default_factory=lambda: Coverage(ranges=[], earliest_reachable=None)
-    )
+    coverage: Coverage = field(default_factory=lambda: Coverage(ranges=[], earliest_reachable=None))
     pairs: list[TrackedPairStatus] = field(default_factory=list)
     computed: IndicatorsOut | None = None
     # For the tool that computes more than once per call: `levels_near_price` surveys the

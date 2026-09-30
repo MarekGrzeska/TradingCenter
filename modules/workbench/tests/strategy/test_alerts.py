@@ -84,9 +84,7 @@ class TestWhichDecisionIsWorthSaying:
         assert is_new_setup(_trade("long"), previous) is True
 
 
-def _recorded(
-    decision: Decision, *, notified_at: datetime | None = BAR
-) -> store.RecordedDecision:
+def _recorded(decision: Decision, *, notified_at: datetime | None = BAR) -> store.RecordedDecision:
     """A decision as it was written down. Announced by default, because that is the ordinary state
     of the one before this — the interesting case is the other one, and it says so."""
     return store.RecordedDecision(

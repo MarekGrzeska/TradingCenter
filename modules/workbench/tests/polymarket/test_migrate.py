@@ -109,11 +109,14 @@ async def test_the_chain_comes_back_down_and_up_again(empty_database_url: str) -
 
     conn = await asyncpg.connect(asyncpg_dsn(empty_database_url))
     try:
-        assert await conn.fetchval(
-            "SELECT count(*) FROM information_schema.tables "
-            "WHERE table_name IN ('price_samples', 'outcomes', 'markets', "
-            "'tracked_events', 'observation_groups', 'collected_ranges')"
-        ) == 0
+        assert (
+            await conn.fetchval(
+                "SELECT count(*) FROM information_schema.tables "
+                "WHERE table_name IN ('price_samples', 'outcomes', 'markets', "
+                "'tracked_events', 'observation_groups', 'collected_ranges')"
+            )
+            == 0
+        )
     finally:
         await conn.close()
 
@@ -182,12 +185,15 @@ async def test_0003_takes_the_stopped_observations_and_leaves_the_rest(
         # The cascade is what makes this one act rather than four, so the sample of the
         # stopped one has to be gone too — and the kept one's has to still be there.
         assert await conn.fetchval("SELECT count(*) FROM price_samples") == 1
-        assert await conn.fetchval(
-            """
+        assert (
+            await conn.fetchval(
+                """
             SELECT count(*) FROM information_schema.columns
             WHERE table_name = 'tracked_events' AND column_name = 'tracking_ended_at'
             """
-        ) == 0
+            )
+            == 0
+        )
     finally:
         await conn.close()
 
@@ -206,8 +212,12 @@ async def test_duplicate_spellings_are_merged_into_the_oldest_before_the_index(
 
     conn = await asyncpg.connect(asyncpg_dsn(empty_database_url))
     try:
-        oldest = await conn.fetchval("INSERT INTO observation_groups (name) VALUES ('Crypto') RETURNING id")
-        twin = await conn.fetchval("INSERT INTO observation_groups (name) VALUES (E' crypto\t') RETURNING id")
+        oldest = await conn.fetchval(
+            "INSERT INTO observation_groups (name) VALUES ('Crypto') RETURNING id"
+        )
+        twin = await conn.fetchval(
+            "INSERT INTO observation_groups (name) VALUES (E' crypto\t') RETURNING id"
+        )
         await conn.execute(
             "INSERT INTO tracked_events (provider_event_id, slug, title, group_id) "
             "VALUES ('e-1', 'e-1', 'one', $1), ('e-2', 'e-2', 'two', $2)",
@@ -218,7 +228,10 @@ async def test_duplicate_spellings_are_merged_into_the_oldest_before_the_index(
         await asyncio.to_thread(command.upgrade, config, "head")
 
         assert await conn.fetch("SELECT id, name FROM observation_groups") == [(oldest, "Crypto")]
-        assert await conn.fetchval("SELECT count(*) FROM tracked_events WHERE group_id = $1", oldest) == 2
+        assert (
+            await conn.fetchval("SELECT count(*) FROM tracked_events WHERE group_id = $1", oldest)
+            == 2
+        )
         with pytest.raises(asyncpg.UniqueViolationError):
             await conn.execute("INSERT INTO observation_groups (name) VALUES ('CRYPTO')")
     finally:
@@ -226,7 +239,9 @@ async def test_duplicate_spellings_are_merged_into_the_oldest_before_the_index(
 
 
 @pytest.mark.db
-async def test_0007_merges_the_ranges_that_touch_and_keeps_the_gaps(empty_database_url: str) -> None:
+async def test_0007_merges_the_ranges_that_touch_and_keeps_the_gaps(
+    empty_database_url: str,
+) -> None:
     """Rewrites every range production ever wrote, once, so walked rather than trusted: a gap it closed
     would read as collected for ever, and backfill would never go back to it."""
     from alembic import command
@@ -265,7 +280,8 @@ async def test_0007_merges_the_ranges_that_touch_and_keeps_the_gaps(empty_databa
             (second, t0, t0 + minute),  # another outcome's, touching nothing of the first's
         ]
         await conn.executemany(
-            "INSERT INTO collected_ranges (outcome_id, starts_at, ends_at) VALUES ($1, $2, $3)", ranges
+            "INSERT INTO collected_ranges (outcome_id, starts_at, ends_at) VALUES ($1, $2, $3)",
+            ranges,
         )
 
         await asyncio.to_thread(command.upgrade, config, "head")

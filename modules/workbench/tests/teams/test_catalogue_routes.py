@@ -223,9 +223,7 @@ def test_a_tool_no_server_announces_is_refused_naming_the_agent(client: TestClie
     body = {
         "name": "tooled",
         "description": "",
-        "definition": _definition(
-            agents=[_agent("scout", tools=["get_candles"]), _agent("judge")]
-        ),
+        "definition": _definition(agents=[_agent("scout", tools=["get_candles"]), _agent("judge")]),
     }
 
     response = client.post("/teams", json=body, headers=OWNER)

@@ -28,7 +28,6 @@ def at(minutes: int) -> datetime:
     return MOMENT + timedelta(minutes=minutes)
 
 
-
 async def test_a_recorded_range_reads_back(db: asyncpg.Connection) -> None:
     await record_coverage(db, *PAIR, at(0), at(60))
 
@@ -64,7 +63,6 @@ async def test_a_naive_bound_is_refused(db: asyncpg.Connection) -> None:
     # Stored as an instant, so a wall clock with no zone is not a coverage bound.
     with pytest.raises(ValueError, match="naive"):
         await record_coverage(db, *PAIR, datetime(2026, 8, 7, 12, 0), at(60))  # noqa: DTZ001
-
 
 
 async def test_two_overlapping_fills_become_one_range(db: asyncpg.Connection) -> None:
@@ -140,7 +138,6 @@ async def test_recording_returns_the_range_as_it_now_stands(db: asyncpg.Connecti
     merged = await record_coverage(db, *PAIR, at(30), at(90))
 
     assert (merged.range_start, merged.range_end) == (at(0), at(90))
-
 
 
 async def test_the_end_of_provider_history_is_remembered(db: asyncpg.Connection) -> None:
@@ -237,7 +234,6 @@ async def test_a_pair_keeps_one_boundary_after_merging(db: asyncpg.Connection) -
     assert covered[0].history_ended is True
 
 
-
 async def test_a_moment_inside_coverage_is_covered(db: asyncpg.Connection) -> None:
     await record_coverage(db, *PAIR, at(0), at(60))
 
@@ -280,6 +276,7 @@ async def test_the_two_absences_are_told_apart(db: asyncpg.Connection) -> None:
 
     """4.6, stated in one place. In the candle table a Saturday at 3am and an afternoon when ingest was
     down are the same nothing, and coverage is what separates them."""
+
 
 async def test_a_gap_between_two_ranges_is_not_collected(db: asyncpg.Connection) -> None:
     # Surrounded on both sides and still nobody looked. Merging must not have papered

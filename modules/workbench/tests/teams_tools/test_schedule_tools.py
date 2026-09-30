@@ -95,9 +95,7 @@ async def test_saving_a_schedule_warns_that_the_clock_may_be_off(server) -> None
     respx.get(f"{BASE}/teams/1/revisions/latest").mock(
         return_value=httpx.Response(200, json=_REVISION)
     )
-    respx.post(f"{BASE}/teams/1/schedules").mock(
-        return_value=httpx.Response(201, json=_schedule())
-    )
+    respx.post(f"{BASE}/teams/1/schedules").mock(return_value=httpx.Response(201, json=_schedule()))
 
     _content, structured = await mcp.call_tool(
         "schedule_team", {"team_id": 1, "cron_expression": "0 7 * * 1-5"}
@@ -159,7 +157,14 @@ async def test_trigger_team_sends_the_condition_teams_expects(server) -> None:
 async def test_list_schedules_shows_fires_that_started_nothing_and_why(server) -> None:
     mcp, teams = server
     respx.get(f"{BASE}/teams/1/schedules").mock(
-        return_value=httpx.Response(200, json=[_schedule(enabled=False, disabled_reason="3 kolejne przebiegi zakończone niepowodzeniem")])
+        return_value=httpx.Response(
+            200,
+            json=[
+                _schedule(
+                    enabled=False, disabled_reason="3 kolejne przebiegi zakończone niepowodzeniem"
+                )
+            ],
+        )
     )
     respx.get(f"{BASE}/teams/1/triggers").mock(return_value=httpx.Response(200, json=[]))
     respx.get(f"{BASE}/schedules/11/fires").mock(
@@ -188,7 +193,6 @@ async def test_list_schedules_shows_fires_that_started_nothing_and_why(server) -
     assert row["recent_fires"][0]["outcome"] == "skipped"
     assert "daily cost limit" in row["recent_fires"][0]["reason"]
     await teams.aclose()
-
 
 
 async def test_the_published_set_covers_the_whole_life_of_a_schedule(server) -> None:
@@ -292,9 +296,7 @@ async def test_a_zero_cooldown_travels_instead_of_being_swallowed(server) -> Non
     answered with a success naming it. Whether zero is allowed is teams' question, not this module's."""
     mcp, teams = server
     respx.get(f"{BASE}/triggers/21").mock(return_value=httpx.Response(200, json=_trigger()))
-    saved = respx.put(f"{BASE}/triggers/21").mock(
-        return_value=httpx.Response(200, json=_trigger())
-    )
+    saved = respx.put(f"{BASE}/triggers/21").mock(return_value=httpx.Response(200, json=_trigger()))
 
     await mcp.call_tool("edit_trigger", {"trigger_id": 21, "cooldown_seconds": 0})
 
@@ -308,9 +310,7 @@ async def test_a_zero_poll_interval_travels_too(server) -> None:
     """Same shape, same `or`, one field over."""
     mcp, teams = server
     respx.get(f"{BASE}/triggers/21").mock(return_value=httpx.Response(200, json=_trigger()))
-    saved = respx.put(f"{BASE}/triggers/21").mock(
-        return_value=httpx.Response(200, json=_trigger())
-    )
+    saved = respx.put(f"{BASE}/triggers/21").mock(return_value=httpx.Response(200, json=_trigger()))
 
     await mcp.call_tool("edit_trigger", {"trigger_id": 21, "poll_interval_seconds": 0})
 

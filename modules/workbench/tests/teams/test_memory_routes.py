@@ -133,9 +133,7 @@ async def test_somebody_elses_memory_reads_like_a_team_that_is_not_there(
     assert client.get(f"/teams/{team_id}/memory", headers=STRANGER).status_code == 404
 
 
-async def test_the_operator_deletes_one_entry(
-    client: TestClient, db: asyncpg.Connection
-) -> None:
+async def test_the_operator_deletes_one_entry(client: TestClient, db: asyncpg.Connection) -> None:
     team_id = _team(client)
     await _remember(db, team_id, "keep me")
     doomed = await _remember(db, team_id, "delete me")
@@ -170,9 +168,7 @@ async def test_there_is_no_route_that_writes_a_memory_entry(client: TestClient) 
     (specs/teams-memory, "Wpis powstaje decyzją agenta")."""
     team_id = _team(client)
 
-    response = client.post(
-        f"/teams/{team_id}/memory", json={"content": "by hand"}, headers=OWNER
-    )
+    response = client.post(f"/teams/{team_id}/memory", json={"content": "by hand"}, headers=OWNER)
 
     assert response.status_code == 405
 

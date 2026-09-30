@@ -81,9 +81,7 @@ async def test_a_focus_only_call_needs_no_archive(db, pool) -> None:
     # there is no tool server to check a symbol or an indicator against.
     session = await _session(db)
 
-    outcome = await ChartTool(pool, None).call(
-        {"focus": {"last_bars": 20}}, session_id=session.id
-    )
+    outcome = await ChartTool(pool, None).call({"focus": {"last_bars": 20}}, session_id=session.id)
 
     assert outcome.kind is ToolOutcomeKind.OK
 
@@ -150,7 +148,9 @@ async def test_an_equal_range_is_refused(db, pool) -> None:
 @pytest.mark.parametrize("field", ["bars", "last_bars"])
 async def test_a_bar_count_below_the_floor_names_the_bounds(db, pool, field) -> None:
     session = await _session(db)
-    focus = {"last_bars": 5} if field == "last_bars" else {"around": "2026-01-03T00:00:00Z", "bars": 5}
+    focus = (
+        {"last_bars": 5} if field == "last_bars" else {"around": "2026-01-03T00:00:00Z", "bars": 5}
+    )
 
     outcome = await _tool(pool).call({"focus": focus}, session_id=session.id)
 

@@ -32,8 +32,6 @@ TABLES = (
 )
 
 
-
-
 @pytest.fixture(scope="session")
 def postgres_url() -> Iterator[str]:
     """A URL to an empty PostgreSQL, alive for the session and gone afterwards."""

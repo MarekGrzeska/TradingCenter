@@ -101,7 +101,5 @@ class TestTimeProfile:
 
     def test_an_empty_series_answers_empty(self):
         entry = get("time_profile")
-        empty = Series(
-            open=np.array([]), high=np.array([]), low=np.array([]), close=np.array([])
-        )
+        empty = Series(open=np.array([]), high=np.array([]), low=np.array([]), close=np.array([]))
         assert fn_of(entry, TimeProfile)(empty, [], _PARAMS) == []

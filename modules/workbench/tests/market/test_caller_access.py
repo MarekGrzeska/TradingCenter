@@ -61,9 +61,7 @@ def _wrap(require: bool = True):
 
 
 def _client(app) -> httpx.AsyncClient:
-    return httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://archive.test"
-    )
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://archive.test")
 
 
 def _as(application: str | None, person: str = "a-person-object-id") -> dict[str, str]:
@@ -93,7 +91,6 @@ def _principal_blob(application: str, claim: str = "azp") -> str:
     return base64.b64encode(json.dumps(blob).encode("utf-8")).decode("ascii")
 
 
-
 def test_the_caller_lists_are_parsed_from_one_setting_each() -> None:
     settings = _settings()
     assert settings.tool_caller_ids == {AGENT, TEAMS}
@@ -110,7 +107,6 @@ def test_blank_and_absent_lists_are_empty_rather_than_a_caller_named_nothing() -
     )
     assert settings.tool_caller_ids == frozenset()
     assert settings.rest_caller_ids == frozenset()
-
 
 
 TOOL_CALLER_MUST_NOT_REACH = [
@@ -212,7 +208,6 @@ async def test_local_work_needs_no_identity_and_no_list() -> None:
     assert reached == ["/mcp", "/pairs"]
 
 
-
 @pytest.mark.parametrize("path", ["/admin", "/candles/US100/forming/extra", "/pairs/US100/rows"])
 @pytest.mark.parametrize("caller", [AGENT, TERMINAL])
 async def test_a_path_outside_the_record_is_refused_not_passed(path: str, caller: str) -> None:
@@ -233,9 +228,10 @@ def test_every_published_route_is_in_the_record() -> None:
     from market_data.app import create_app
 
     published = set(create_app().openapi()["paths"])
-    unclassified = {path for path in published if surface_for(path.replace("{", "").replace("}", "")) is None}
+    unclassified = {
+        path for path in published if surface_for(path.replace("{", "").replace("}", "")) is None
+    }
     assert unclassified == set()
-
 
 
 def test_the_open_paths_are_exactly_these_two() -> None:
@@ -336,7 +332,6 @@ async def test_an_open_path_answers_before_the_settings_exist() -> None:
     assert reached == ["/ping"]
 
 
-
 async def test_a_person_in_the_id_header_is_not_the_caller() -> None:
     """The production failure of 19 August 2026, as a test: Easy Auth fills the id header with the
     signed-in person's object id, which no record of application identifiers can ever match."""
@@ -351,7 +346,9 @@ async def test_a_person_in_the_id_header_is_not_the_caller() -> None:
     assert reached == []
 
 
-@pytest.mark.parametrize("claim", ["azp", "appid", "http://schemas.microsoft.com/identity/claims/appid"])
+@pytest.mark.parametrize(
+    "claim", ["azp", "appid", "http://schemas.microsoft.com/identity/claims/appid"]
+)
 def test_the_calling_application_is_read_from_any_spelling_of_the_claim(claim: str) -> None:
     """`azp` in a v2 token, `appid` in a v1 one, and Easy Auth passes some claim types
     through in their long URI form. Three spellings, one fact."""
@@ -369,9 +366,7 @@ def test_a_blob_that_will_not_decode_names_nobody() -> None:
 
 def test_a_blob_carrying_only_a_person_names_nobody() -> None:
     """`oid` and `sub` name the person at the keyboard. This module admits programs."""
-    blob = base64.b64encode(
-        json.dumps({"claims": [{"typ": "oid", "val": "a-person"}]}).encode()
-    )
+    blob = base64.b64encode(json.dumps({"claims": [{"typ": "oid", "val": "a-person"}]}).encode())
 
     assert calling_application({b"x-ms-client-principal": blob}) is None
 

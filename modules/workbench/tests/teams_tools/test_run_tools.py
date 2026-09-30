@@ -58,7 +58,9 @@ async def test_the_daily_cost_limit_refuses_the_run_naming_its_number(server) ->
     respx.post(f"{BASE}/teams/1/runs").mock(
         return_value=httpx.Response(
             422,
-            json={"detail": "this team's daily cost limit is used up: 5.10 spent today of 5 allowed. No run was started."},
+            json={
+                "detail": "this team's daily cost limit is used up: 5.10 spent today of 5 allowed. No run was started."
+            },
         )
     )
 
@@ -81,14 +83,25 @@ async def test_read_run_gathers_the_trace_and_the_cost(server) -> None:
         return_value=httpx.Response(
             200,
             json=[
-                {"id": 1, "run_step_id": 1, "round_index": 0, "position": 0,
-                 "tool_name": "get_candles", "arguments": {}, "outcome": "ok",
-                 "result_text": "...", "duration_ms": 12, "created_at": "2026-08-17T00:00:00Z"}
+                {
+                    "id": 1,
+                    "run_step_id": 1,
+                    "round_index": 0,
+                    "position": 0,
+                    "tool_name": "get_candles",
+                    "arguments": {},
+                    "outcome": "ok",
+                    "result_text": "...",
+                    "duration_ms": 12,
+                    "created_at": "2026-08-17T00:00:00Z",
+                }
             ],
         )
     )
     respx.get(f"{BASE}/usage").mock(
-        return_value=httpx.Response(200, json={"total_cost": "0.42", "by_agent": [], "by_model": []})
+        return_value=httpx.Response(
+            200, json={"total_cost": "0.42", "by_agent": [], "by_model": []}
+        )
     )
 
     _content, structured = await mcp.call_tool("read_run", {"run_id": 5})
@@ -111,7 +124,9 @@ async def test_read_run_says_a_working_run_is_not_finished(server) -> None:
     )
     respx.get(f"{BASE}/runs/5/tool-calls").mock(return_value=httpx.Response(200, json=[]))
     respx.get(f"{BASE}/usage").mock(
-        return_value=httpx.Response(200, json={"total_cost": "0.10", "by_agent": [], "by_model": []})
+        return_value=httpx.Response(
+            200, json={"total_cost": "0.10", "by_agent": [], "by_model": []}
+        )
     )
 
     _content, structured = await mcp.call_tool("read_run", {"run_id": 5})
@@ -132,7 +147,9 @@ async def test_read_run_carries_the_reason_a_run_was_stopped(server) -> None:
     respx.get(f"{BASE}/runs/5/steps").mock(return_value=httpx.Response(200, json=[]))
     respx.get(f"{BASE}/runs/5/tool-calls").mock(return_value=httpx.Response(200, json=[]))
     respx.get(f"{BASE}/usage").mock(
-        return_value=httpx.Response(200, json={"total_cost": "5.00", "by_agent": [], "by_model": []})
+        return_value=httpx.Response(
+            200, json={"total_cost": "5.00", "by_agent": [], "by_model": []}
+        )
     )
 
     _content, structured = await mcp.call_tool("read_run", {"run_id": 5})

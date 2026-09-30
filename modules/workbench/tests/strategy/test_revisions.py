@@ -204,9 +204,7 @@ class TestWhatOneDecisionRemembers:
         assert recorded is not None
         assert recorded.strategy_revision_id is None
 
-    async def test_a_recorded_decision_is_re_decided_from_what_was_written_down(
-        self, pool
-    ) -> None:
+    async def test_a_recorded_decision_is_re_decided_from_what_was_written_down(self, pool) -> None:
         """The acceptance test of this whole change: the definition moves on afterwards, and the replay still lands
         on the decision that was recorded, because it reads the revision the decision names."""
         async with pool.acquire() as conn:

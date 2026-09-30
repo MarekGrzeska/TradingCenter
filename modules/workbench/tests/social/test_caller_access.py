@@ -48,9 +48,7 @@ async def unconfigured(app, pool, settings):
     """A fresh deployment: the requirement is on and the record is empty, which is every caller
     refused rather than every caller admitted."""
     app.state.pool = pool
-    app.state.settings = settings.model_copy(
-        update={"require_authenticated_principal": True}
-    )
+    app.state.settings = settings.model_copy(update={"require_authenticated_principal": True})
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://tests") as client:
         yield client

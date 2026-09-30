@@ -79,7 +79,7 @@ class TestOnlyLinesEntriesDeclareLines:
 
 
 class TestCatalogueBoundary:
-    """"Wskaźnik liczy się z jednej serii świec" and "Katalog mierzy, a nie orzeka" — checked once,
+    """ "Wskaźnik liczy się z jednej serii świec" and "Katalog mierzy, a nie orzeka" — checked once,
     across the whole catalogue, so a future entry cannot cross either line without this failing."""
 
     def test_no_entry_reads_volume(self):
@@ -94,7 +94,7 @@ class TestCatalogueBoundary:
 
 
 class TestStartIndependence:
-    """"Rozgrzewka jest wyliczona, jawna i niezależna od punktu startu" — the value for a given bar must
+    """ "Rozgrzewka jest wyliczona, jawna i niezależna od punktu startu" — the value for a given bar must
     not depend on how much history preceded the point a caller started reading from."""
 
     TAIL = 500

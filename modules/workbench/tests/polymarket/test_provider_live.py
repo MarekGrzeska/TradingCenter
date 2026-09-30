@@ -63,9 +63,7 @@ async def test_the_history_window_is_still_fifteen_days(client) -> None:
     token = next(iter(parsing.prices_from(payload)))
     now = datetime.now(UTC)
 
-    fifteen = await client.price_history(
-        token, since=now - timedelta(days=15), until=now
-    )
+    fifteen = await client.price_history(token, since=now - timedelta(days=15), until=now)
     assert isinstance(fifteen, list)
 
     with pytest.raises(provider.ProviderRefused, match="too long"):

@@ -32,7 +32,6 @@ def settings(**overrides) -> Settings:
     return Settings(**{**REQUIRED, **overrides}, _env_file=None)
 
 
-
 def test_a_missing_api_key_refuses_to_start() -> None:
     """Not optional, unlike the database's: OpenAI is not in Entra, so there is no
     ambient identity to fall back to when this is absent."""
@@ -50,7 +49,6 @@ def test_a_blank_api_key_is_a_missing_one_not_a_key_named_blank() -> None:
 
 def test_the_api_key_is_stripped() -> None:
     assert settings(openai_api_key="  sk-abc  ").openai_api_key == "sk-abc"
-
 
 
 def test_an_empty_catalogue_refuses_to_start() -> None:

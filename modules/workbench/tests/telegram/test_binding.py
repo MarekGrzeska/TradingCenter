@@ -73,9 +73,7 @@ class TestWhatComesBack:
         _, link = await binding.offer(db, name="operator", bot=bot)
         nonce = link.split("start=")[1]
 
-        bound = await binding.consume(
-            db, bot, [fakes.start_update(1, chat_id=4242, payload=nonce)]
-        )
+        bound = await binding.consume(db, bot, [fakes.start_update(1, chat_id=4242, payload=nonce)])
 
         assert bound == 1
         found = await store.destination_by_name(db, "operator")
@@ -111,9 +109,7 @@ class TestWhatComesBack:
         nonce = link.split("start=")[1]
         await binding.consume(db, bot, [fakes.start_update(1, chat_id=4242, payload=nonce)])
 
-        bound = await binding.consume(
-            db, bot, [fakes.start_update(2, chat_id=7777, payload=nonce)]
-        )
+        bound = await binding.consume(db, bot, [fakes.start_update(2, chat_id=7777, payload=nonce)])
 
         assert bound == 0
         found = await store.destination_by_name(db, "operator")

@@ -23,9 +23,10 @@ MOMENT = datetime(2026, 8, 7, 12, 0, tzinfo=UTC)
 LIMIT = 20
 
 
-async def _tracked(db: asyncpg.Connection, symbol: str = "US100", resolution: Resolution = Resolution.MINUTE):
+async def _tracked(
+    db: asyncpg.Connection, symbol: str = "US100", resolution: Resolution = Resolution.MINUTE
+):
     await track(db, symbol, resolution, LIMIT, collect_from=MOMENT - timedelta(days=3650))
-
 
 
 def test_a_window_narrower_than_the_ceiling_is_one_chunk() -> None:
@@ -65,7 +66,6 @@ def test_windows_run_newest_to_oldest() -> None:
     assert ends == sorted(ends, reverse=True)
 
 
-
 @pytest.mark.db
 async def test_a_future_request_is_refused(db: asyncpg.Connection) -> None:
     await _tracked(db)
@@ -78,7 +78,9 @@ async def test_a_pair_with_nothing_covered_plans_one_gap(db: asyncpg.Connection)
     await _tracked(db)
     requested_from = MOMENT - timedelta(days=5)
 
-    chunks, effective_from = await plan_chunks(db, "US100", Resolution.MINUTE, requested_from, MOMENT)
+    chunks, effective_from = await plan_chunks(
+        db, "US100", Resolution.MINUTE, requested_from, MOMENT
+    )
 
     assert effective_from == requested_from
     assert len(chunks) == 1
@@ -130,12 +132,13 @@ async def test_a_recorded_boundary_does_not_clip_a_deeper_request(
     )
 
     requested_from = MOMENT - timedelta(days=60)
-    chunks, effective_from = await plan_chunks(db, "US100", Resolution.MINUTE, requested_from, MOMENT)
+    chunks, effective_from = await plan_chunks(
+        db, "US100", Resolution.MINUTE, requested_from, MOMENT
+    )
 
     assert effective_from == requested_from
     assert chunks, "a deeper request must plan the work that measures the boundary again"
     assert min(chunk.chunk_start for chunk in chunks) == requested_from
-
 
 
 @pytest.mark.db
@@ -150,7 +153,9 @@ async def test_an_estimate_prices_every_pair_and_sums_them(db: asyncpg.Connectio
 
     assert len(result.pairs) == 2
     assert result.total_estimated_candles == sum(p.estimated_candles for p in result.pairs)
-    assert result.total_estimated_bytes == result.total_estimated_candles * ESTIMATED_BYTES_PER_CANDLE
+    assert (
+        result.total_estimated_bytes == result.total_estimated_candles * ESTIMATED_BYTES_PER_CANDLE
+    )
 
 
 @pytest.mark.db

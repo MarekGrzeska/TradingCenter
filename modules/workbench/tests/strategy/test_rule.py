@@ -55,9 +55,7 @@ class TestNamesItDeclares:
             rule(
                 setups=[
                     Setup(
-                        when=Compare(
-                            op=">", left=ParamRef(name="wobble"), right=Const(value=0)
-                        ),
+                        when=Compare(op=">", left=ParamRef(name="wobble"), right=Const(value=0)),
                         direction="long",
                         entry=Const(value=100.0),
                         stop=Const(value=99.0),
@@ -93,7 +91,9 @@ class TestNamesItDeclares:
             rule(
                 facts=[
                     RuleFact(
-                        key="ma", indicator="ema", resolution="HOUR",
+                        key="ma",
+                        indicator="ema",
+                        resolution="HOUR",
                         params={"period": "nonesuch"},
                     )
                 ]
@@ -176,8 +176,5 @@ class TestCeilings:
     def test_more_facts_than_the_ceiling_is_refused(self) -> None:
         with pytest.raises(ValidationError):
             rule(
-                facts=[
-                    RuleFact(key=f"f{n}", indicator="ema", resolution="HOUR")
-                    for n in range(40)
-                ]
+                facts=[RuleFact(key=f"f{n}", indicator="ema", resolution="HOUR") for n in range(40)]
             )

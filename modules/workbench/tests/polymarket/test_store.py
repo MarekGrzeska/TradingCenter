@@ -56,8 +56,14 @@ class TestStructure:
 
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.4"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.4"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
 
         # The provider adds a second market to the same event.
@@ -69,9 +75,10 @@ class TestStructure:
             ),
         )
 
-        assert await db.fetchval(
-            "SELECT count(*) FROM price_samples WHERE outcome_id = $1", yes_id
-        ) == 1
+        assert (
+            await db.fetchval("SELECT count(*) FROM price_samples WHERE outcome_id = $1", yes_id)
+            == 1
+        )
         [loaded] = await store.load_events(db, provider_event_id="e-1")
         assert len(loaded.markets) == 2
 
@@ -81,7 +88,9 @@ class TestStructure:
         a minute, each leaving a dead tuple behind."""
         kept = builders.binary_market("Will it?", provider_market_id="m-kept")
         renamed = builders.binary_market("Before?", provider_market_id="m-renamed")
-        await store.upsert_event(db, builders.event(markets=(kept, renamed), provider_event_id="e-1"))
+        await store.upsert_event(
+            db, builders.event(markets=(kept, renamed), provider_event_id="e-1")
+        )
         versions = "SELECT provider_market_id, xmin::text FROM markets ORDER BY 1"
         outcome_versions = "SELECT token_id, xmin::text FROM outcomes ORDER BY 1"
         markets_before = dict(await db.fetch(versions))
@@ -104,8 +113,14 @@ class TestStructure:
         [yes_id, _] = await outcome_ids(db, event_id)
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.9"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.9"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
 
         assert await store.mark_resolved(db, "m-3", "Yes")
@@ -115,7 +130,6 @@ class TestStructure:
         # And the event stays on the list, marked, rather than disappearing from it.
         [loaded] = await store.load_events(db)
         assert loaded.resolved
-
 
     @pytest.mark.db
     async def test_a_market_the_payload_names_twice_is_written_once(self, db) -> None:
@@ -144,8 +158,14 @@ class TestRemovingAnObservation:
         [yes_id, _] = await outcome_ids(db, event_id)
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.4"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.4"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
         await store.record_collected(db, yes_id, NOON, NOON + timedelta(hours=1))
 
@@ -167,8 +187,14 @@ class TestRemovingAnObservation:
         [yes_id, _] = await outcome_ids(db, event_id)
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.6"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.6"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
         await store.remove_event(db, "e-2")
 
@@ -189,14 +215,27 @@ class TestSamples:
 
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.5"),
-                    last_trade=Decimal("0.49"), source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.5"),
+                    last_trade=Decimal("0.49"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
         # A backfill carries a midpoint and no last trade.
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.52"),
-                    source=Surface.CLOB)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.52"),
+                    source=Surface.CLOB,
+                )
+            ],
         )
 
         [sample] = await store.history(db, yes_id, since=NOON, until=NOON)
@@ -212,8 +251,12 @@ class TestSamples:
         await store.record_samples(
             db,
             [
-                Sample(outcome_id=yes_id, observed_at=NOON + timedelta(minutes=n),
-                       midpoint=Decimal("0.5"), source=Surface.GAMMA)
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON + timedelta(minutes=n),
+                    midpoint=Decimal("0.5"),
+                    source=Surface.GAMMA,
+                )
                 for n in (3, 1, 2)
             ],
         )
@@ -244,13 +287,18 @@ class TestSamples:
         await store.record_samples(
             db,
             [
-                Sample(outcome_id=i, observed_at=NOON - timedelta(minutes=5),
-                       midpoint=Decimal("0.1"), source=Surface.GAMMA)
+                Sample(
+                    outcome_id=i,
+                    observed_at=NOON - timedelta(minutes=5),
+                    midpoint=Decimal("0.1"),
+                    source=Surface.GAMMA,
+                )
                 for i in ids
             ]
             + [
-                Sample(outcome_id=i, observed_at=NOON, midpoint=Decimal("0.2"),
-                       source=Surface.GAMMA)
+                Sample(
+                    outcome_id=i, observed_at=NOON, midpoint=Decimal("0.2"), source=Surface.GAMMA
+                )
                 for i in ids
             ],
         )
@@ -270,15 +318,20 @@ class TestSamples:
         [yes_id, _] = await outcome_ids(db, event_id)
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.3"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.3"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
 
         assert await store.remove_event(db, "e-4")
 
         assert await store.latest_samples(db) == {}
         assert await store.history(db, yes_id, since=NOON, until=NOON) == []
-
 
     @pytest.mark.db
     async def test_where_a_catch_up_starts_is_read_for_the_whole_event_at_once(self, db) -> None:
@@ -291,12 +344,21 @@ class TestSamples:
         await store.record_samples(
             db,
             [
-                Sample(outcome_id=x_id, observed_at=NOON - timedelta(hours=1),
-                       midpoint=Decimal("0.1"), source=Surface.GAMMA),
-                Sample(outcome_id=x_id, observed_at=NOON, midpoint=Decimal("0.2"),
-                       source=Surface.GAMMA),
-                Sample(outcome_id=y_id, observed_at=NOON - timedelta(hours=2),
-                       midpoint=Decimal("0.3"), source=Surface.GAMMA),
+                Sample(
+                    outcome_id=x_id,
+                    observed_at=NOON - timedelta(hours=1),
+                    midpoint=Decimal("0.1"),
+                    source=Surface.GAMMA,
+                ),
+                Sample(
+                    outcome_id=x_id, observed_at=NOON, midpoint=Decimal("0.2"), source=Surface.GAMMA
+                ),
+                Sample(
+                    outcome_id=y_id,
+                    observed_at=NOON - timedelta(hours=2),
+                    midpoint=Decimal("0.3"),
+                    source=Surface.GAMMA,
+                ),
             ],
         )
 
@@ -314,8 +376,14 @@ class TestSamples:
         [yes_id, _] = await outcome_ids(db, event_id)
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.9"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.9"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
 
         assert await store.newest_sample_at(db, event_id) == {}
@@ -372,10 +440,10 @@ class TestWhatWasActuallyCollected:
 
         await store.clear_oldest_available(db, yes_id)
 
-        assert await db.fetchval(
-            "SELECT oldest_available_at FROM outcomes WHERE id = $1", yes_id
-        ) is None
-
+        assert (
+            await db.fetchval("SELECT oldest_available_at FROM outcomes WHERE id = $1", yes_id)
+            is None
+        )
 
     @pytest.mark.db
     async def test_one_window_over_many_outcomes_merges_each_on_its_own(self, db) -> None:
@@ -425,8 +493,9 @@ class TestDeletion:
         await store.record_samples(
             db,
             [
-                Sample(outcome_id=i, observed_at=NOON, midpoint=Decimal("0.5"),
-                       source=Surface.GAMMA)
+                Sample(
+                    outcome_id=i, observed_at=NOON, midpoint=Decimal("0.5"), source=Surface.GAMMA
+                )
                 for i in (yes_id, no_id)
             ],
         )
@@ -461,8 +530,14 @@ class TestGroups:
         [yes_id, _] = await outcome_ids(db, event_id)
         await store.record_samples(
             db,
-            [Sample(outcome_id=yes_id, observed_at=NOON, midpoint=Decimal("0.5"),
-                    source=Surface.GAMMA)],
+            [
+                Sample(
+                    outcome_id=yes_id,
+                    observed_at=NOON,
+                    midpoint=Decimal("0.5"),
+                    source=Surface.GAMMA,
+                )
+            ],
         )
 
         assert await store.delete_group(db, group.id)
@@ -515,8 +590,7 @@ class TestTheCeiling:
         await store.upsert_event(db, builders.event(provider_event_id="e-b"))
 
         with pytest.raises(tracking.LimitReached, match="the operator's to do"):
-            await tracking.track(db, builders.event(provider_event_id="e-c"),
-                                 max_tracked_events=2)
+            await tracking.track(db, builders.event(provider_event_id="e-c"), max_tracked_events=2)
 
         assert await store.count_tracked(db) == 2
 

@@ -55,12 +55,19 @@ def _agent(key: str, model_id: str = MODEL_ID) -> dict:
     }
 
 
-def _team(client: TestClient, agents: list[dict], edges: list[dict] | None = None, limits: dict | None = None) -> int:
+def _team(
+    client: TestClient,
+    agents: list[dict],
+    edges: list[dict] | None = None,
+    limits: dict | None = None,
+) -> int:
     definition: dict = {"agents": agents, "edges": edges or []}
     if limits is not None:
         definition["limits"] = limits
     response = client.post(
-        "/teams", json={"name": "a team", "description": "", "definition": definition}, headers=OWNER
+        "/teams",
+        json={"name": "a team", "description": "", "definition": definition},
+        headers=OWNER,
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]

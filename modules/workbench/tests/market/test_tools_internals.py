@@ -74,7 +74,6 @@ def test_truncate_over_limit_names_what_it_drops() -> None:
     assert dropped == 20
 
 
-
 def test_no_gaps_is_silent() -> None:
     assert uncovered_sentence([]) is None
 

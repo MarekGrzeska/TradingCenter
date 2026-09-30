@@ -38,7 +38,6 @@ def minute(offset: int, **overrides) -> Candle:
     )
 
 
-
 @pytest.mark.parametrize(
     ("resolution", "minutes"),
     [
@@ -103,7 +102,6 @@ def test_the_four_hour_boundary_is_utc_midnight() -> None:
         start = MIDNIGHT + timedelta(hours=hour)
         assert bucket_start(start, Resolution.HOUR_4) == start
         assert bucket_start(start + timedelta(minutes=239), Resolution.HOUR_4) == start
-
 
 
 @pytest.mark.db
@@ -189,7 +187,6 @@ async def test_a_derived_candle_keeps_the_price_side(db: asyncpg.Connection) -> 
     assert (await read_derived(db, "US100", Resolution.MINUTE_5))[0].price_side is PriceSide.BID
 
 
-
 @pytest.mark.db
 async def test_a_full_period_says_it_is_complete(db: asyncpg.Connection) -> None:
     await write_candles(db, [minute(m) for m in range(5)])
@@ -227,7 +224,6 @@ async def test_a_period_completes_when_its_remaining_minutes_arrive(
     [derived] = await read_derived(db, "US100", Resolution.MINUTE_5)
     assert derived.complete is True
     assert derived.close == minute(4).close
-
 
 
 @pytest.mark.db
@@ -300,7 +296,9 @@ async def test_a_refresh_leaves_neighbouring_periods_alone(db: asyncpg.Connectio
     await refresh(db, "US100", Resolution.MINUTE_5, MIDNIGHT, MIDNIGHT + timedelta(minutes=9))
     assert len(await read_derived(db, "US100", Resolution.MINUTE_5)) == 2
 
-    await db.execute("DELETE FROM candles WHERE period_start >= $1", MIDNIGHT + timedelta(minutes=5))
+    await db.execute(
+        "DELETE FROM candles WHERE period_start >= $1", MIDNIGHT + timedelta(minutes=5)
+    )
     await refresh(db, "US100", Resolution.MINUTE_5, MIDNIGHT, MIDNIGHT)
 
     # The second period's minutes are gone but its window was not refreshed, so its
@@ -312,7 +310,6 @@ async def test_a_refresh_leaves_neighbouring_periods_alone(db: asyncpg.Connectio
 async def test_a_window_that_ends_before_it_starts_is_refused(db: asyncpg.Connection) -> None:
     with pytest.raises(ValueError, match="cannot end before"):
         await refresh(db, "US100", Resolution.MINUTE_5, MIDNIGHT + timedelta(minutes=5), MIDNIGHT)
-
 
 
 @pytest.mark.db

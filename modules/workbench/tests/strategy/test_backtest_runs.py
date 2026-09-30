@@ -52,9 +52,9 @@ class TestKeepingAReport:
         await a_run(db, strategy_id="one")
         await a_run(db, strategy_id="two")
 
-        assert [row.strategy_id for row in await store.list_backtest_runs(db, strategy_id="two")] == [
-            "two"
-        ]
+        assert [
+            row.strategy_id for row in await store.list_backtest_runs(db, strategy_id="two")
+        ] == ["two"]
 
 
 class TestARunChangesNothingElse:

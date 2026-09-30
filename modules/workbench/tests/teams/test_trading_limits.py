@@ -14,7 +14,6 @@ from teams.runner.trading import OrderTooLarge, RunOrderLimitReached, TradeGuard
 AN_ORDER = {"symbol": "GOLD", "direction": "BUY", "size": 1}
 
 
-
 def test_a_definition_with_no_trading_limits_is_valid() -> None:
     definition = TeamDefinition(
         agents=[
@@ -51,7 +50,6 @@ def test_an_enormous_limit_is_taken_at_face_value() -> None:
     assert guard.placed == 0
 
 
-
 def test_only_the_size_limit_set_leaves_the_counts_unbounded() -> None:
     guard = TradeGuard(TradingLimits(max_order_size="2"))
 
@@ -74,7 +72,6 @@ def test_only_the_run_count_set_leaves_the_size_unbounded() -> None:
 
     with pytest.raises(RunOrderLimitReached):
         guard.check({"size": "1"})
-
 
 
 def test_the_run_count_is_reached_at_the_limit_not_past_it() -> None:
@@ -115,7 +112,6 @@ def test_an_oversized_order_does_not_count_against_the_run() -> None:
     assert guard.placed == 0
 
 
-
 def test_a_size_that_is_not_a_number_is_left_to_the_tool_server() -> None:
     """`trading-mcp` owns what a valid argument looks like. An unreadable size is neither zero nor enormous:
     the limit has nothing to compare, and the call goes where it will be refused properly."""
@@ -135,7 +131,6 @@ def test_a_call_with_no_size_still_counts_against_the_run() -> None:
 
     with pytest.raises(RunOrderLimitReached):
         guard.check({"position_id": "p2"})
-
 
 
 def test_a_zero_count_is_refused_rather_than_read_as_none_allowed() -> None:

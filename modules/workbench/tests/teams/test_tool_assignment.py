@@ -251,7 +251,6 @@ async def test_an_unknown_agent_key_is_a_programming_error() -> None:
         plan.for_agent("nobody")
 
 
-
 async def test_an_unreachable_second_server_does_not_stop_a_team_that_never_needed_it() -> None:
     """specs/teams-tool-access, "Nieosiągalny jest tylko serwer, z którego nikt nic nie
     ma": the team's only assigned tool comes from the server that answers."""
@@ -341,9 +340,7 @@ async def test_tools_from_both_servers_resolve_to_the_server_that_announced_them
             # the trading-mcp stand-in and place_order only on the second one.
             from teams.tools import ToolOutcomeKind
 
-            first = await plan.call(
-                "read_indicators", {"symbol": "US100"}, agent_key="trader"
-            )
+            first = await plan.call("read_indicators", {"symbol": "US100"}, agent_key="trader")
             second = await plan.call("place_order", {}, agent_key="trader")
             assert first.kind is ToolOutcomeKind.OK
             assert second.kind is ToolOutcomeKind.OK

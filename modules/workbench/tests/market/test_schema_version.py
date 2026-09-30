@@ -17,7 +17,7 @@ class FakeConnection:
 
     async def fetch(self, query: str) -> list[dict[str, str]]:
         if self._versions is None:
-            raise asyncpg.UndefinedTableError("relation \"alembic_version\" does not exist")
+            raise asyncpg.UndefinedTableError('relation "alembic_version" does not exist')
         return [{"version_num": version} for version in self._versions]
 
 

@@ -75,7 +75,9 @@ async def test_a_run_that_reaches_its_limit_stops_and_says_so(pool: asyncpg.Pool
 
     async with pool.acquire() as conn:
         run = await store.get_run(conn, run_id=run_id, owner_principal=OWNER)
-        steps = {row["agent_key"]: dict(row) for row in await store.get_run_steps(conn, run_id=run_id)}
+        steps = {
+            row["agent_key"]: dict(row) for row in await store.get_run_steps(conn, run_id=run_id)
+        }
         rows = await conn.fetch("SELECT * FROM usage WHERE run_id = $1", run_id)
 
     assert run is not None

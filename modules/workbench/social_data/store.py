@@ -266,9 +266,7 @@ async def record_collection_success(conn: Conn, source: str, *, at: datetime) ->
     )
 
 
-async def record_collection_failure(
-    conn: Conn, source: str, *, at: datetime, reason: str
-) -> None:
+async def record_collection_failure(conn: Conn, source: str, *, at: datetime, reason: str) -> None:
     """`last_success_at` is deliberately untouched: a failed pass moves nothing forward, and a screen
     reading it has to keep saying how long ago the archive last heard anything."""
     await conn.execute(

@@ -132,29 +132,35 @@ DEEP = NOW - timedelta(days=3650)
 
 
 def test_a_pair_that_has_nothing_reaches_back_the_default() -> None:
-    assert bars_to_close_gap(Resolution.MINUTE, None, NOW, default_bars=5_000, collect_from=DEEP) == 5_000
+    assert (
+        bars_to_close_gap(Resolution.MINUTE, None, NOW, default_bars=5_000, collect_from=DEEP)
+        == 5_000
+    )
 
 
 def test_a_current_pair_asks_for_nothing() -> None:
     # The newest closed candle is always up to one period old, because the current period has not
     # finished. Treating that as a gap would send a request every period, forever.
     latest = NOW - timedelta(minutes=1)
-    assert bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=5_000, collect_from=DEEP) == 0
+    assert (
+        bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=5_000, collect_from=DEEP)
+        == 0
+    )
 
 
 def test_a_pair_one_period_behind_asks_for_nothing() -> None:
     latest = NOW - timedelta(minutes=1, seconds=59)
-    assert bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=5_000, collect_from=DEEP) == 0
+    assert (
+        bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=5_000, collect_from=DEEP)
+        == 0
+    )
 
 
 def test_the_arithmetic_holds_because_the_running_period_is_never_stored() -> None:
     """The provider does have the current period, and for a while the archive stored it — which put
     `latest_candle` inside the running period, so the gap read as zero and the fill stopped asking."""
     assert (
-        bars_to_close_gap(
-            Resolution.DAY, NOW, NOW, default_bars=5_000, collect_from=DEEP
-        )
-        == 0
+        bars_to_close_gap(Resolution.DAY, NOW, NOW, default_bars=5_000, collect_from=DEEP) == 0
     ), "a period that has only just started is not a gap"
     assert (
         bars_to_close_gap(
@@ -168,13 +174,20 @@ def test_a_pair_behind_by_a_break_asks_for_what_it_missed() -> None:
     latest = NOW - timedelta(minutes=30)
     # Twenty-nine missing periods plus a little overlap, so the seam is covered twice
     # rather than nearly.
-    assert bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=5_000, collect_from=DEEP) == 31
+    assert (
+        bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=5_000, collect_from=DEEP)
+        == 31
+    )
 
 
 def test_the_gap_is_measured_in_the_pair_s_own_periods() -> None:
     latest = NOW - timedelta(hours=5)
-    assert bars_to_close_gap(Resolution.HOUR, latest, NOW, default_bars=5_000, collect_from=DEEP) == 6
-    assert bars_to_close_gap(Resolution.DAY, latest, NOW, default_bars=5_000, collect_from=DEEP) == 0
+    assert (
+        bars_to_close_gap(Resolution.HOUR, latest, NOW, default_bars=5_000, collect_from=DEEP) == 6
+    )
+    assert (
+        bars_to_close_gap(Resolution.DAY, latest, NOW, default_bars=5_000, collect_from=DEEP) == 0
+    )
 
 
 def test_a_request_is_never_larger_than_the_gateway_accepts() -> None:
@@ -184,8 +197,10 @@ def test_a_request_is_never_larger_than_the_gateway_accepts() -> None:
         == 50_000
     )
     latest = NOW - timedelta(days=365)
-    assert bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=100, collect_from=DEEP) == 50_000
-
+    assert (
+        bars_to_close_gap(Resolution.MINUTE, latest, NOW, default_bars=100, collect_from=DEEP)
+        == 50_000
+    )
 
 
 def test_a_pair_with_nothing_collected_does_not_reach_past_collect_from() -> None:
@@ -193,7 +208,9 @@ def test_a_pair_with_nothing_collected_does_not_reach_past_collect_from() -> Non
     # collect_from is not the binding constraint — the next one is where the clamp bites.
     collect_from = NOW - timedelta(days=10)
     assert (
-        bars_to_close_gap(Resolution.MINUTE, None, NOW, default_bars=5_000, collect_from=collect_from)
+        bars_to_close_gap(
+            Resolution.MINUTE, None, NOW, default_bars=5_000, collect_from=collect_from
+        )
         == 5_000
     )
 
@@ -213,10 +230,11 @@ def test_a_pair_with_no_explicit_collect_from_is_unaffected() -> None:
     # so the clamp is a no-op, matching behaviour before this change existed.
     collect_from = NOW - timedelta(minutes=5_000)
     assert (
-        bars_to_close_gap(Resolution.MINUTE, None, NOW, default_bars=5_000, collect_from=collect_from)
+        bars_to_close_gap(
+            Resolution.MINUTE, None, NOW, default_bars=5_000, collect_from=collect_from
+        )
         == 5_000
     )
-
 
 
 @pytest.mark.db
@@ -227,9 +245,7 @@ async def test_a_start_after_a_break_fetches_the_missing_stretch(pool) -> None:
         await write_candles(conn, [minute_candle(30)])
     history = FakeHistory([minute_candle(m) for m in range(1, 30)])
 
-    outcome = await fill_gap(
-        pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW
-    )
+    outcome = await fill_gap(pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW)
 
     assert len(history.calls) == 1
     assert outcome.written == 29
@@ -245,9 +261,7 @@ async def test_a_start_without_a_break_sends_no_request(pool) -> None:
         await write_candles(conn, [minute_candle(1)])
     history = FakeHistory([minute_candle(m) for m in range(1, 30)])
 
-    outcome = await fill_gap(
-        pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW
-    )
+    outcome = await fill_gap(pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW)
 
     assert history.calls == []
     assert outcome.requested == 0
@@ -299,9 +313,7 @@ async def test_the_end_of_provider_history_is_recorded_as_a_boundary(pool) -> No
     await _tracked(pool)
     history = FakeHistory([minute_candle(m) for m in range(1, 5)], history_ended=True)
 
-    outcome = await fill_gap(
-        pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW
-    )
+    outcome = await fill_gap(pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW)
 
     assert outcome.history_ended is True
     async with pool.acquire() as conn:
@@ -333,7 +345,6 @@ async def test_an_empty_answer_verifies_nothing(pool) -> None:
         assert await read_coverage(conn, "US100", Resolution.MINUTE) == []
 
 
-
 @pytest.mark.db
 async def test_a_failed_fill_names_its_reason_and_does_not_raise(pool) -> None:
     # One pair's failure is not a reason to stop collecting the others, so it comes back as an
@@ -341,9 +352,7 @@ async def test_a_failed_fill_names_its_reason_and_does_not_raise(pool) -> None:
     await _tracked(pool, "NOPE", Resolution.MINUTE)
     history = FakeHistory(error=GatewayRefused(404, "unknown symbol 'NOPE'"))
 
-    outcome = await fill_gap(
-        pool, history, "NOPE", Resolution.MINUTE, default_bars=5_000, now=NOW
-    )
+    outcome = await fill_gap(pool, history, "NOPE", Resolution.MINUTE, default_bars=5_000, now=NOW)
 
     assert outcome.failure is not None
     assert "unknown symbol" in outcome.failure
@@ -355,9 +364,7 @@ async def test_an_unreachable_gateway_is_reported_not_raised(pool) -> None:
     await _tracked(pool)
     history = FakeHistory(error=GatewayUnreachable("connection refused"))
 
-    outcome = await fill_gap(
-        pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW
-    )
+    outcome = await fill_gap(pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW)
 
     assert outcome.failure is not None
 
@@ -369,15 +376,12 @@ async def test_a_gateway_refusal_records_no_coverage(pool) -> None:
     await _tracked(pool)
     history = FakeHistory(error=GatewayRefused(401, "missing or invalid caller key"))
 
-    outcome = await fill_gap(
-        pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW
-    )
+    outcome = await fill_gap(pool, history, "US100", Resolution.MINUTE, default_bars=5_000, now=NOW)
 
     assert outcome.covered_from is None
     assert outcome.covered_to is None
     async with pool.acquire() as conn:
         assert await read_coverage(conn, "US100", Resolution.MINUTE) == []
-
 
 
 @pytest.mark.db
@@ -469,8 +473,7 @@ async def test_a_rollup_is_never_built_from_a_minute_still_running(pool) -> None
     await _tracked(pool)
     bucket = NOW.replace(minute=(NOW.minute // 5) * 5, second=0, microsecond=0)
     minutes = [
-        minute_candle(int((NOW - bucket).total_seconds() // 60) - offset)
-        for offset in range(3)
+        minute_candle(int((NOW - bucket).total_seconds() // 60) - offset) for offset in range(3)
     ]
     minutes[-1] = minutes[-1].model_copy(update={"forming": True})
     history = FakeHistory(minutes)
@@ -483,7 +486,9 @@ async def test_a_rollup_is_never_built_from_a_minute_still_running(pool) -> None
     assert all(c.period_start != minutes[-1].period_start for c in stored)
     for candle in derived:
         assert candle.minutes_present == sum(
-            1 for c in stored if bucket_start(c.period_start, Resolution.MINUTE_5) == candle.period_start
+            1
+            for c in stored
+            if bucket_start(c.period_start, Resolution.MINUTE_5) == candle.period_start
         )
         assert candle.complete is False
 
@@ -516,7 +521,6 @@ def test_an_outcome_reads_as_a_sentence() -> None:
         symbol="US100", resolution=Resolution.MINUTE, requested=100, failure="the gateway refused"
     )
     assert "failed" in failed.describe()
-
 
 
 @pytest.mark.db
@@ -618,7 +622,6 @@ async def test_deciding_not_to_fetch_never_waits_for_the_budget(pool) -> None:
     )
 
     assert outcome.requested == 0
-
 
 
 @pytest.mark.db
@@ -882,7 +885,6 @@ def test_without_a_supplied_limiter_ingest_builds_its_own() -> None:
     assert isinstance(ingest._limiter, asyncio.Semaphore)
 
 
-
 @pytest.mark.db
 async def test_every_tracked_pair_is_collected_from_a_cold_start(pool) -> None:
     """7.4."""
@@ -996,7 +998,6 @@ async def _never_ending_feed(url, symbol, resolution, api_key):
             yield  # pragma: no cover
 
     yield messages()
-
 
 
 @pytest.mark.db
@@ -1152,7 +1153,9 @@ async def test_a_revival_outlasts_a_database_that_is_briefly_gone(supervisor_clo
 
     await ingest._revive("US100", Resolution.HOUR)
 
-    assert started == [("US100", Resolution.HOUR)], "an unreadable list is not the answer 'untracked'"
+    assert started == [("US100", Resolution.HOUR)], (
+        "an unreadable list is not the answer 'untracked'"
+    )
 
 
 async def test_a_revival_that_cannot_read_the_list_hands_the_pair_on_instead_of_spinning(

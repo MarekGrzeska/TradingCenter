@@ -45,7 +45,10 @@ async def test_a_reading_reaches_the_wire_with_the_model_that_produced_it(api, p
     [answered] = (await api.get("/posts", params={"hours": 24})).json()["posts"]
 
     assert (answered["impact_score"], answered["analysed_model"]) == (9, "an-analyst")
-    assert (answered["translated_content"], answered["translated_model"]) == ("CŁA.", "a-translator")
+    assert (answered["translated_content"], answered["translated_model"]) == (
+        "CŁA.",
+        "a-translator",
+    )
     assert answered["topics"] == ["tariffs"]
 
 

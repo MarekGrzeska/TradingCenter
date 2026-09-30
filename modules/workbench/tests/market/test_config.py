@@ -17,7 +17,6 @@ def settings(**overrides) -> Settings:
     return Settings(**{**REQUIRED, **overrides}, _env_file=None)
 
 
-
 @pytest.mark.parametrize(
     "url",
     [

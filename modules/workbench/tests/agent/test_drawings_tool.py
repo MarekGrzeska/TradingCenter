@@ -65,7 +65,6 @@ def _read(pool) -> ListChartDrawingsTool:
     return ListChartDrawingsTool(pool)
 
 
-
 async def test_two_levels_in_one_call_both_land(db, pool) -> None:
     session = await _session(db)
 
@@ -74,7 +73,12 @@ async def test_two_levels_in_one_call_both_land(db, pool) -> None:
             "symbol": "US100",
             "add": [
                 {"kind": "level", "price": 21500.0, "label": "resistance"},
-                {"kind": "level", "price": 21000.0, "label": "support", "color": "--color-drawing-2"},
+                {
+                    "kind": "level",
+                    "price": 21000.0,
+                    "label": "support",
+                    "color": "--color-drawing-2",
+                },
             ],
         },
         session_id=session.id,
@@ -134,7 +138,7 @@ async def test_adding_does_not_remove_what_is_already_there(db, pool) -> None:
 
 
 async def test_a_removal_and_an_addition_travel_together(db, pool) -> None:
-    """"Move the resistance ten points up" is one call, not two — the chart never shows
+    """ "Move the resistance ten points up" is one call, not two — the chart never shows
     the instrument without its level in between (design.md, "Dwa narzędzia")."""
     session = await _session(db)
     [old] = await store.add_drawings(
@@ -153,7 +157,6 @@ async def test_a_removal_and_an_addition_travel_together(db, pool) -> None:
     assert outcome.kind is ToolOutcomeKind.OK
     [standing] = await store.list_drawings(db, symbol="US100")
     assert standing.geometry.price == 21510.0  # pyright: ignore[reportAttributeAccessIssue]
-
 
 
 async def test_a_symbol_the_archive_does_not_collect_is_refused_with_the_ones_it_does(
@@ -257,7 +260,6 @@ async def test_an_id_belonging_to_another_instrument_is_not_removable(db, pool) 
     assert len(await store.list_drawings(db, symbol="GOLD")) == 1
 
 
-
 async def test_the_read_carries_ids_shapes_and_labels(db, pool) -> None:
     session = await _session(db)
     written = await store.add_drawings(
@@ -311,12 +313,13 @@ async def test_read_then_remove_uses_the_same_id(db, pool) -> None:
 
     read = json.loads((await _read(pool).call({"symbol": "US100"})).text)
     first_id = read["drawings"][0]["id"]
-    outcome = await _draw(pool).call({"symbol": "US100", "remove": [first_id]}, session_id=session.id)
+    outcome = await _draw(pool).call(
+        {"symbol": "US100", "remove": [first_id]}, session_id=session.id
+    )
 
     assert outcome.kind is ToolOutcomeKind.OK
     remaining = await store.list_drawings(db, symbol="US100")
     assert [d.id for d in remaining] == [read["drawings"][1]["id"]]
-
 
 
 async def test_hiding_takes_a_drawing_off_the_chart_and_keeps_it(db, pool) -> None:
@@ -329,7 +332,9 @@ async def test_hiding_takes_a_drawing_off_the_chart_and_keeps_it(db, pool) -> No
         geometries=[ChartLevel(price=21500.0, label="weekly high")],
     )
 
-    outcome = await _draw(pool).call({"symbol": "US100", "hide": [standing.id]}, session_id=session.id)
+    outcome = await _draw(pool).call(
+        {"symbol": "US100", "hide": [standing.id]}, session_id=session.id
+    )
 
     assert outcome.kind is ToolOutcomeKind.OK
     [after] = await store.list_drawings(db, symbol="US100")
@@ -349,7 +354,9 @@ async def test_showing_gives_back_the_same_drawing(db, pool) -> None:
     )
     await _draw(pool).call({"symbol": "US100", "hide": [standing.id]}, session_id=session.id)
 
-    outcome = await _draw(pool).call({"symbol": "US100", "show": [standing.id]}, session_id=session.id)
+    outcome = await _draw(pool).call(
+        {"symbol": "US100", "show": [standing.id]}, session_id=session.id
+    )
 
     assert outcome.kind is ToolOutcomeKind.OK
     [after] = await store.list_drawings(db, symbol="US100")
@@ -397,7 +404,7 @@ async def test_hiding_does_not_touch_what_it_was_not_told_to(db, pool) -> None:
 
 
 async def test_hiding_and_drawing_travel_together(db, pool) -> None:
-    """"Hide the old resistance and put up the new one" is one move, not two — the reason hiding went into
+    """ "Hide the old resistance and put up the new one" is one move, not two — the reason hiding went into
     this tool rather than beside it."""
     session = await _session(db)
     [old] = await store.add_drawings(

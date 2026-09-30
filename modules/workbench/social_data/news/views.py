@@ -9,7 +9,7 @@ from tc_runtime.db import Conn
 from ..contract import NewsItemOut, NewsOut, NewsSourceOut, NewsSourcesOut
 from . import latency, store
 from .models import NewsItem, SourceFigures, SourceRow
-from .sources import SOURCES, NewsSource
+from .sources import ENABLED, ENABLED_IDS, NewsSource
 
 FIGURES_WINDOW = timedelta(hours=24)
 STALE_AFTER_INTERVALS = 6
@@ -64,11 +64,17 @@ async def news(
     retention: timedelta,
 ) -> NewsOut:
     if kept_only:
-        found = await store.kept_items(conn, limit=limit + 1)
+        found = await store.kept_items(conn, enabled=ENABLED_IDS, limit=limit + 1)
     else:
         assert start is not None and end is not None
         found = await store.items_in_window(
-            conn, start=start, end=end, sources=sources, text=text, limit=limit + 1
+            conn,
+            start=start,
+            end=end,
+            sources=sources,
+            enabled=ENABLED_IDS,
+            text=text,
+            limit=limit + 1,
         )
     shown = found[:limit]
     return NewsOut(
@@ -83,12 +89,15 @@ async def news(
 async def sources_state(
     conn: Conn, *, now: datetime, tick_seconds: int, retention_days: int
 ) -> NewsSourcesOut:
-    rows = {row.source: row for row in await store.source_rows(conn)}
+    rows = {row.source: row for row in await store.source_rows(conn, ENABLED_IDS)}
     day = await store.source_figures(
-        conn, now - FIGURES_WINDOW, tolerance_seconds=latency.CLOCK_TOLERANCE.total_seconds()
+        conn,
+        now - FIGURES_WINDOW,
+        tolerance_seconds=latency.CLOCK_TOLERANCE.total_seconds(),
+        enabled=ENABLED_IDS,
     )
     answered = []
-    for source in SOURCES:
+    for source in ENABLED:
         row = rows.get(source.id)
         figures = day.get(source.id) or NO_FIGURES
         answered.append(

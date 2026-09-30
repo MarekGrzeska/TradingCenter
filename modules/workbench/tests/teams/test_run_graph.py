@@ -86,9 +86,7 @@ async def test_agents_without_a_dependency_between_them_work_at_the_same_time() 
 
 async def test_an_agent_is_given_nothing_from_an_agent_it_does_not_depend_on() -> None:
     """specs/teams-runs, "Rola nie sąsiadująca z inną"."""
-    definition = a_team(
-        ["scout", "loner", "judge"], [("scout", "judge"), ("loner", "judge")]
-    )
+    definition = a_team(["scout", "loner", "judge"], [("scout", "judge"), ("loner", "judge")])
     recorder = Recorder()
     await compile_team(definition, recorder).ainvoke({"outputs": {}})
 

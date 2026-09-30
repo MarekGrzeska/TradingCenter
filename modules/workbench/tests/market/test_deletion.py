@@ -53,7 +53,6 @@ def plan(
     return ChunkPlan(**values)
 
 
-
 async def test_deleting_a_pair_with_candles_records_the_count_and_range(
     db: asyncpg.Connection,
 ) -> None:
@@ -118,7 +117,6 @@ async def test_a_deletion_survives_a_fresh_connection(migrated_url: str) -> None
     assert [d.symbol for d in deletions] == ["US100"]
 
 
-
 async def test_deleting_removes_candles_and_coverage(db: asyncpg.Connection) -> None:
     await track(db, "US100", Resolution.MINUTE, LIMIT)
     await write_candles(db, [candle()])
@@ -178,7 +176,6 @@ async def test_a_period_that_was_covered_before_deletion_reads_as_not_collected(
     )
 
 
-
 async def test_closing_for_deletion_untracks_the_pair(db: asyncpg.Connection) -> None:
     await track(db, "US100", Resolution.MINUTE, LIMIT)
 
@@ -218,7 +215,6 @@ async def test_closing_for_deletion_does_not_touch_a_chunk_already_running(
 
     reread = await read_job(db, job.id)
     assert [c.state for c in reread.chunks] == [ChunkState.RUNNING]
-
 
 
 async def test_a_pair_re_added_after_deletion_has_no_leftover_coverage(

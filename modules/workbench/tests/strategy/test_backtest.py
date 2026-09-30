@@ -133,10 +133,10 @@ class TestSlicing:
             facts=Facts(
                 symbol="US100",
                 as_of=times[4],
-                candles=tuple(
-                    Candle(time=t, open=100, high=101, low=99, close=100) for t in times
-                ),
-                values={"z": FactValue(key="z", resolution="HOUR", times=tuple(times), zones=(zone,))},
+                candles=tuple(Candle(time=t, open=100, high=101, low=99, close=100) for t in times),
+                values={
+                    "z": FactValue(key="z", resolution="HOUR", times=tuple(times), zones=(zone,))
+                },
             )
         )
 
@@ -154,10 +154,10 @@ class TestSlicing:
             facts=Facts(
                 symbol="US100",
                 as_of=times[4],
-                candles=tuple(
-                    Candle(time=t, open=100, high=101, low=99, close=100) for t in times
-                ),
-                values={"z": FactValue(key="z", resolution="HOUR", times=tuple(times), zones=(zone,))},
+                candles=tuple(Candle(time=t, open=100, high=101, low=99, close=100) for t in times),
+                values={
+                    "z": FactValue(key="z", resolution="HOUR", times=tuple(times), zones=(zone,))
+                },
             )
         )
 
@@ -169,9 +169,7 @@ class TestSlicing:
             facts=Facts(
                 symbol="US100",
                 as_of=times[4],
-                candles=tuple(
-                    Candle(time=t, open=100, high=101, low=99, close=100) for t in times
-                ),
+                candles=tuple(Candle(time=t, open=100, high=101, low=99, close=100) for t in times),
                 values={
                     "m": FactValue(
                         key="m",
@@ -199,7 +197,9 @@ class TestResolvingASetup:
 
     def _bars(self, *ohlc: tuple[float, float]) -> list[Candle]:
         return [
-            Candle(time=START + timedelta(hours=index + 1), open=100, high=high, low=low, close=high)
+            Candle(
+                time=START + timedelta(hours=index + 1), open=100, high=high, low=low, close=high
+            )
             for index, (high, low) in enumerate(ohlc)
         ]
 
@@ -342,7 +342,11 @@ class TestAttribution:
                         direction="long", entry=100.0, stop=99.0, target=102.0, features={"a": 1.0}
                     ),
                     opened_at=START,
-                    following=[Candle(time=START + timedelta(hours=1), open=100, high=103, low=100, close=102)],
+                    following=[
+                        Candle(
+                            time=START + timedelta(hours=1), open=100, high=103, low=100, close=102
+                        )
+                    ],
                     costs=FREE,
                 )
             ]
@@ -358,7 +362,13 @@ class TestTheDailyLossBudget:
             Decision.trade(direction="long", entry=100.0, stop=99.0, target=103.0),
             opened_at=datetime(2026, 8, day, 10, tzinfo=UTC),
             following=[
-                Candle(time=datetime(2026, 8, day, 11, tzinfo=UTC), open=100, high=100.5, low=98.0, close=99.0)
+                Candle(
+                    time=datetime(2026, 8, day, 11, tzinfo=UTC),
+                    open=100,
+                    high=100.5,
+                    low=98.0,
+                    close=99.0,
+                )
             ],
             costs=FREE,
         )

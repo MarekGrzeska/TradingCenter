@@ -102,9 +102,7 @@ class TestWritingOne:
         async with pool.acquire() as conn:
             assert await conn.fetchval("SELECT count(*) FROM strategy_definitions") == 0
 
-    async def test_a_second_definition_under_the_same_id_is_refused(
-        self, api_with_archive
-    ) -> None:
+    async def test_a_second_definition_under_the_same_id_is_refused(self, api_with_archive) -> None:
         await write(api_with_archive)
 
         response = await write(api_with_archive)
@@ -150,9 +148,7 @@ class TestRevisions:
 
         assert first.json()["definition"]["facts"][0]["params"]["period"] == 20
 
-    async def test_a_revision_of_a_definition_nobody_wrote_is_a_404(
-        self, api_with_archive
-    ) -> None:
+    async def test_a_revision_of_a_definition_nobody_wrote_is_a_404(self, api_with_archive) -> None:
         response = await api_with_archive.post(
             "/definitions/nothing_here/revisions", json={"definition": a_rule()}
         )
@@ -187,17 +183,13 @@ class TestRenaming:
         assert renamed.json()["latest_version"] == 1
 
     async def test_renaming_something_nobody_wrote_is_a_404(self, api_with_archive) -> None:
-        response = await api_with_archive.patch(
-            "/definitions/nothing_here", json={"name": "x"}
-        )
+        response = await api_with_archive.patch("/definitions/nothing_here", json={"name": "x"})
 
         assert response.status_code == 404
 
     async def test_an_empty_title_is_refused(self, api_with_archive) -> None:
         await write(api_with_archive)
 
-        response = await api_with_archive.patch(
-            "/definitions/above_the_average", json={"name": ""}
-        )
+        response = await api_with_archive.patch("/definitions/above_the_average", json={"name": ""})
 
         assert response.status_code == 422

@@ -27,7 +27,9 @@ NOW = datetime(2026, 8, 7, 12, 0, tzinfo=UTC)
 LIMIT = 20
 
 
-def plan(symbol: str = "US100", resolution: Resolution = Resolution.MINUTE, **overrides) -> ChunkPlan:
+def plan(
+    symbol: str = "US100", resolution: Resolution = Resolution.MINUTE, **overrides
+) -> ChunkPlan:
     values = {
         "symbol": symbol,
         "resolution": resolution,
@@ -127,11 +129,12 @@ async def _settled(pool, job_id: int, timeout: float = SETTLE_TIMEOUT):
         await asyncio.sleep(0.01)
 
 
-
 async def test_a_successful_chunk_writes_candles_and_settles_done(pool) -> None:
     await _tracked(pool)
     async with pool.acquire() as conn:
-        job = await create_job(conn, NOW, [plan(chunk_start=NOW - timedelta(hours=1), chunk_end=NOW)])
+        job = await create_job(
+            conn, NOW, [plan(chunk_start=NOW - timedelta(hours=1), chunk_end=NOW)]
+        )
         chunk = await claim_pending_chunk(conn)
 
     history = FakeHistory([minute_candle(1), minute_candle(2)], requests=1)
@@ -208,7 +211,10 @@ async def test_a_chunk_stores_nothing_older_than_its_own_window(pool) -> None:
         stored = await read_candles(conn, "US100", Resolution.MINUTE)
         reread = await read_job(conn, chunk.job_id)
 
-    assert [c.period_start for c in stored] == [NOW - timedelta(minutes=30), NOW - timedelta(minutes=1)]
+    assert [c.period_start for c in stored] == [
+        NOW - timedelta(minutes=30),
+        NOW - timedelta(minutes=1),
+    ]
     # And the count the job reports is what it actually kept, not what arrived.
     assert reread.chunks[0].candles_written == 2
 
@@ -264,15 +270,12 @@ async def test_the_full_window_is_recorded_as_covered_not_only_where_candles_lan
 
     # Only one candle, in the middle of the window — the market was thin, not the
     # window unverified.
-    await execute_chunk(
-        pool, FakeHistory([minute_candle(30)]), chunk, asyncio.Semaphore(1)
-    )
+    await execute_chunk(pool, FakeHistory([minute_candle(30)]), chunk, asyncio.Semaphore(1))
 
     async with pool.acquire() as conn:
         [coverage] = await read_coverage(conn, "US100", Resolution.MINUTE)
     assert coverage.range_start == chunk_start
     assert coverage.range_end == chunk_end
-
 
 
 async def test_a_refusal_settles_the_chunk_as_failed_with_the_reason(pool) -> None:
@@ -316,7 +319,6 @@ async def test_a_failed_chunk_does_not_raise_out_of_execute_chunk(pool) -> None:
     await execute_chunk(
         pool, FakeHistory(error=GatewayUnreachable("no answer")), chunk, asyncio.Semaphore(1)
     )  # must not raise
-
 
 
 async def test_history_ended_bulk_skips_older_pending_chunks_of_the_same_pair(pool) -> None:
@@ -397,8 +399,12 @@ async def test_a_chunk_that_brought_back_nothing_records_no_boundary(pool) -> No
 async def test_a_pair_untouched_by_the_boundary_is_not_skipped(pool) -> None:
     await _tracked(pool, "US100", Resolution.MINUTE)
     await _tracked(pool, "US100", Resolution.HOUR)
-    minute_chunk = plan(resolution=Resolution.MINUTE, chunk_start=NOW - timedelta(days=1), chunk_end=NOW)
-    hour_chunk = plan(resolution=Resolution.HOUR, chunk_start=NOW - timedelta(days=400), chunk_end=NOW)
+    minute_chunk = plan(
+        resolution=Resolution.MINUTE, chunk_start=NOW - timedelta(days=1), chunk_end=NOW
+    )
+    hour_chunk = plan(
+        resolution=Resolution.HOUR, chunk_start=NOW - timedelta(days=400), chunk_end=NOW
+    )
     async with pool.acquire() as conn:
         await create_job(conn, NOW, [minute_chunk, hour_chunk])
         claimed = await claim_pending_chunk(conn)
@@ -413,11 +419,12 @@ async def test_a_pair_untouched_by_the_boundary_is_not_skipped(pool) -> None:
     assert remaining["state"] == "pending"
 
 
-
 async def test_the_runner_claims_and_settles_a_pending_chunk(pool) -> None:
     await _tracked(pool)
     async with pool.acquire() as conn:
-        job = await create_job(conn, NOW, [plan(chunk_start=NOW - timedelta(hours=1), chunk_end=NOW)])
+        job = await create_job(
+            conn, NOW, [plan(chunk_start=NOW - timedelta(hours=1), chunk_end=NOW)]
+        )
 
     runner = JobRunner(pool, FakeHistory([minute_candle(1)]), limiter=asyncio.Semaphore(1))
     await runner.start()
@@ -529,7 +536,6 @@ async def test_a_worker_keeps_going_after_one_chunk_raises(pool) -> None:
     assert states == {ChunkState.FAILED, ChunkState.DONE}
 
 
-
 class _FlakyPool:
     """A pool that refuses to hand out a connection until told to stop — the failure the loop was blind
     to: not the gateway, not the chunk, but the database underneath `claim_pending_chunk`."""
@@ -613,7 +619,6 @@ async def test_a_worker_stopped_while_waiting_out_a_failure_ends_quietly(pool, c
     assert "died" not in caplog.text
     assert "returned" not in caplog.text
     assert all(worker.done() for worker in runner._workers) or runner._workers == []
-
 
 
 async def test_a_worker_that_dies_says_so(caplog) -> None:

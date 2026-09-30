@@ -84,14 +84,16 @@ async def test_no_tool_can_remove_a_single_collected_price(tool_server, pool) ->
         await store.record_samples(
             conn,
             [
-                Sample(outcome_id=outcome_id, observed_at=datetime.now(UTC),
-                       midpoint=Decimal("0.5"), source=Surface.GAMMA)
+                Sample(
+                    outcome_id=outcome_id,
+                    observed_at=datetime.now(UTC),
+                    midpoint=Decimal("0.5"),
+                    source=Surface.GAMMA,
+                )
                 for outcome_id, _, _ in outcomes
             ],
         )
-        await store.record_collected(
-            conn, outcomes[0][0], datetime.now(UTC), datetime.now(UTC)
-        )
+        await store.record_collected(conn, outcomes[0][0], datetime.now(UTC), datetime.now(UTC))
         before = (
             await conn.fetchval("SELECT count(*) FROM price_samples"),
             await conn.fetchval("SELECT count(*) FROM collected_ranges"),
@@ -136,9 +138,7 @@ async def test_every_price_field_says_it_is_a_probability(tool_server) -> None:
 
 async def test_the_surface_stays_under_its_ceiling(tool_server) -> None:
     tools = await tool_server.list_tools()
-    measured = len(
-        json.dumps([tool.model_dump(mode="json", exclude_none=True) for tool in tools])
-    )
+    measured = len(json.dumps([tool.model_dump(mode="json", exclude_none=True) for tool in tools]))
     assert measured <= SURFACE_CEILING_CHARS, (
         f"the tool surface is {measured} characters, above the {SURFACE_CEILING_CHARS} "
         "ceiling. Shorten a description, drop a field, or raise the ceiling on purpose."

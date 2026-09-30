@@ -163,9 +163,7 @@ async def test_a_revision_on_a_withdrawn_model_keeps_its_runs(db: asyncpg.Connec
         check_runnable(definition, model_ids={CHEAP})
     assert "scout" in str(err.value) and DEAR in str(err.value)
 
-    kept = await store.get_revision(
-        db, team_id=team["id"], owner_principal="operator-1", version=1
-    )
+    kept = await store.get_revision(db, team_id=team["id"], owner_principal="operator-1", version=1)
     assert kept is not None
     assert TeamRevisionOut.from_row(dict(kept)).definition == definition
     assert await db.fetchval("SELECT count(*) FROM runs WHERE id = $1", run_id) == 1

@@ -50,7 +50,9 @@ async def reader():
 @respx.mock
 async def test_a_history_read_comes_back_as_closed_bid_candles(reader: GatewayHistory) -> None:
     respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")]))
+        return_value=httpx.Response(
+            200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")])
+        )
     )
 
     page = await reader.history("US100", Resolution.MINUTE, 1000)
@@ -69,9 +71,7 @@ async def test_a_history_read_comes_back_as_closed_bid_candles(reader: GatewayHi
 
 @respx.mock
 async def test_the_request_asks_for_what_it_was_told_to(reader: GatewayHistory) -> None:
-    route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([]))
-    )
+    route = respx.get(HISTORY_URL).mock(return_value=httpx.Response(200, json=gateway_history([])))
 
     await reader.history("US100", Resolution.HOUR_4, 5000)
 
@@ -151,9 +151,7 @@ async def test_a_page_mixing_zoned_and_unzoned_timestamps_is_still_in_time_order
 
 @respx.mock
 async def test_an_empty_history_is_not_an_error(reader: GatewayHistory) -> None:
-    respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([]))
-    )
+    respx.get(HISTORY_URL).mock(return_value=httpx.Response(200, json=gateway_history([])))
     assert (await reader.history("US100", Resolution.MINUTE, 1000)).candles == []
 
 
@@ -161,18 +159,14 @@ async def test_an_empty_history_is_not_an_error(reader: GatewayHistory) -> None:
 async def test_a_missing_edge_survives_the_crossing(reader: GatewayHistory) -> None:
     candle = gateway_candle("2026-08-07T12:00:00Z")
     candle["close"] = None
-    respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([candle]))
-    )
+    respx.get(HISTORY_URL).mock(return_value=httpx.Response(200, json=gateway_history([candle])))
 
     assert (await reader.history("US100", Resolution.MINUTE, 1000)).candles[0].close is None
 
 
 @respx.mock
 async def test_a_before_moment_is_sent_as_an_anchor(reader: GatewayHistory) -> None:
-    route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([]))
-    )
+    route = respx.get(HISTORY_URL).mock(return_value=httpx.Response(200, json=gateway_history([])))
     anchor = datetime(2024, 1, 15, tzinfo=UTC)
 
     await reader.history("US100", Resolution.MINUTE, 1000, before=anchor)
@@ -183,14 +177,11 @@ async def test_a_before_moment_is_sent_as_an_anchor(reader: GatewayHistory) -> N
 
 @respx.mock
 async def test_no_before_moment_omits_the_anchor(reader: GatewayHistory) -> None:
-    route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([]))
-    )
+    route = respx.get(HISTORY_URL).mock(return_value=httpx.Response(200, json=gateway_history([])))
 
     await reader.history("US100", Resolution.MINUTE, 1000)
 
     assert "before" not in route.calls.last.request.url.params
-
 
 
 @respx.mock
@@ -243,11 +234,12 @@ async def test_a_candle_with_no_timestamp_is_not_silently_stored(reader: Gateway
         await reader.history("US100", Resolution.MINUTE, 1000)
 
 
-
 @respx.mock
 async def test_the_shared_client_carries_the_caller_key_on_every_request() -> None:
     route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")]))
+        return_value=httpx.Response(
+            200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")])
+        )
     )
 
     async with http_client("the-caller-key") as client:
@@ -270,7 +262,6 @@ async def test_a_401_from_the_gateway_is_a_refusal_not_an_empty_history(
         await reader.history("US100", Resolution.MINUTE, 1000)
 
     assert err.value.status_code == 401
-
 
 
 class _FakeToken:
@@ -301,7 +292,9 @@ async def test_a_module_with_an_identity_carries_a_token_beside_the_key(monkeypa
     credential = _FakeCredential()
     monkeypatch.setattr("market_data.gateway._http.DefaultAzureCredential", lambda: credential)
     route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")]))
+        return_value=httpx.Response(
+            200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")])
+        )
     )
 
     async with http_client("the-caller-key", "api://gateway/.default") as client:
@@ -318,7 +311,9 @@ async def test_without_a_scope_the_key_is_the_whole_credential() -> None:
     # Local work: no directory, nothing to ask for a token, and that is a supported
     # configuration rather than a degraded one.
     route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")]))
+        return_value=httpx.Response(
+            200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")])
+        )
     )
 
     async with http_client("the-caller-key") as client:
@@ -337,7 +332,9 @@ async def test_a_token_that_cannot_be_had_leaves_the_key_to_do_the_work(monkeypa
         "market_data.gateway._http.DefaultAzureCredential", lambda: _FakeCredential(None)
     )
     route = respx.get(HISTORY_URL).mock(
-        return_value=httpx.Response(200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")]))
+        return_value=httpx.Response(
+            200, json=gateway_history([gateway_candle("2026-08-07T12:00:00Z")])
+        )
     )
 
     async with http_client("the-caller-key", "api://gateway/.default") as client:

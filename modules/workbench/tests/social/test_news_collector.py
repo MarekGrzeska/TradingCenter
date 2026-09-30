@@ -67,10 +67,11 @@ async def read_all(pool):
             start=NOON - timedelta(days=60),
             end=NOON + timedelta(days=60),
             sources=None,
+            enabled=["good", "dead"],
             text=None,
             limit=100,
         )
-        return items, {row.source: row for row in await store.source_rows(conn)}
+        return items, {row.source: row for row in await store.source_rows(conn, ["good", "dead"])}
 
 
 async def test_a_feed_that_refuses_costs_only_itself(pool):
@@ -213,3 +214,23 @@ async def test_serving_runs_both_loops_and_publishes_each_beat_under_its_own_nam
 
     assert set(health["loops"]) == {"collect", "news"}
     assert health["loops"]["news"]["expected_seconds"] == settings.news_tick_seconds
+
+
+async def test_a_disabled_source_is_neither_fetched_nor_declared(pool):
+    off = NewsSource("off", "Off", "https://off.example/rss", 120, enabled=False)
+    asked = []
+
+    def record(request):
+        asked.append(request.url.host)
+        return httpx.Response(200, content=FEED)
+
+    loop = collector(pool, Clock(), record, GOOD, off)
+    await loop.start()
+    try:
+        await loop.tick()
+    finally:
+        await loop.stop()
+
+    async with pool.acquire() as conn:
+        declared_ids = {row.source for row in await store.source_rows(conn, ["good", "off"])}
+    assert set(asked) == {"good.example"} and declared_ids == {"good"}

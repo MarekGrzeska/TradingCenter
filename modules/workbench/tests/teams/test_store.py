@@ -95,9 +95,7 @@ async def test_a_team_belonging_to_someone_else_reads_as_missing(db: asyncpg.Con
     assert await store.get_team(db, team_id=team["id"] + 1000, owner_principal=OWNER) is None
     assert await store.list_teams(db, owner_principal=STRANGER) == []
     assert (
-        await store.get_revision(
-            db, team_id=team["id"], owner_principal=STRANGER, version=1
-        )
+        await store.get_revision(db, team_id=team["id"], owner_principal=STRANGER, version=1)
         is None
     )
 

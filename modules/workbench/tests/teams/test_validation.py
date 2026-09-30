@@ -18,7 +18,9 @@ from teams.validation import (
 MODELS = ("gpt-6-luna", "gpt-6-mini")
 
 
-def _agent(key: str, *, model_id: str = "gpt-6-luna", tools: list[str] | None = None) -> AgentDefinition:
+def _agent(
+    key: str, *, model_id: str = "gpt-6-luna", tools: list[str] | None = None
+) -> AgentDefinition:
     return AgentDefinition(
         key=key,
         role=f"the {key}",
@@ -28,8 +30,12 @@ def _agent(key: str, *, model_id: str = "gpt-6-luna", tools: list[str] | None = 
     )
 
 
-def snapshot(*names: str, from_: str = "second-mcp", unreachable: list[str] | None = None) -> AnnouncedSnapshot:
-    return AnnouncedSnapshot(by_name={name: [from_] for name in names}, unreachable=unreachable or [])
+def snapshot(
+    *names: str, from_: str = "second-mcp", unreachable: list[str] | None = None
+) -> AnnouncedSnapshot:
+    return AnnouncedSnapshot(
+        by_name={name: [from_] for name in names}, unreachable=unreachable or []
+    )
 
 
 def test_a_definition_naming_known_models_and_announced_tools_passes() -> None:
@@ -38,7 +44,9 @@ def test_a_definition_naming_known_models_and_announced_tools_passes() -> None:
 
 
 def test_a_model_outside_the_catalogue_is_refused_naming_the_agent_and_the_model() -> None:
-    definition = TeamDefinition(agents=[_agent("scout"), _agent("judge", model_id="gpt-9-imaginary")])
+    definition = TeamDefinition(
+        agents=[_agent("scout"), _agent("judge", model_id="gpt-9-imaginary")]
+    )
 
     with pytest.raises(DefinitionRefused) as err:
         check_definition(definition, model_ids=MODELS, announced=snapshot())

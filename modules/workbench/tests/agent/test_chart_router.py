@@ -111,7 +111,11 @@ async def test_a_consumer_coming_back_gets_everything_it_missed_as_one(db) -> No
         focus=None,
     )
     last = await store.record_chart_command(
-        db, session_id=session.id, symbol="GOLD", resolution=None, indicators=None,
+        db,
+        session_id=session.id,
+        symbol="GOLD",
+        resolution=None,
+        indicators=None,
         focus=None,
     )
 

@@ -108,19 +108,21 @@ async def record_failure(conn: Conn, source: str, *, at: datetime, reason: str) 
     )
 
 
-async def source_rows(conn: Conn) -> list[SourceRow]:
+async def source_rows(conn: Conn, enabled: Sequence[str]) -> list[SourceRow]:
     rows = await conn.fetch(
         """
         SELECT source, last_attempt_at, last_success_at, last_failure_at, last_failure,
                newest_published_at
         FROM news_sources
-        """
+        WHERE source = ANY($1)
+        """,
+        list(enabled),
     )
     return [SourceRow(**dict(row)) for row in rows]
 
 
 async def source_figures(
-    conn: Conn, since: datetime, *, tolerance_seconds: float
+    conn: Conn, since: datetime, *, tolerance_seconds: float, enabled: Sequence[str]
 ) -> dict[str, SourceFigures]:
     """Each feed's day, computed where the rows are. The definition of a measured delay is `latency.delay`'s,
     written out here once more — and held to it by a test that runs both over the same headlines."""
@@ -136,7 +138,7 @@ async def source_figures(
                      GREATEST(0, extract(epoch FROM first_seen_at - published_at))
                    ) AS lower
             FROM news_items
-            WHERE first_seen_at >= $1
+            WHERE first_seen_at >= $1 AND source = ANY($3)
         )
         SELECT source,
                count(*) AS items,
@@ -150,6 +152,7 @@ async def source_figures(
         """,
         since,
         tolerance_seconds,
+        list(enabled),
     )
     return {
         row["source"]: SourceFigures(**{k: v for k, v in dict(row).items() if k != "source"})
@@ -163,6 +166,7 @@ async def items_in_window(
     start: datetime,
     end: datetime,
     sources: Sequence[str] | None,
+    enabled: Sequence[str],
     text: str | None,
     limit: int,
 ) -> list[NewsItem]:
@@ -172,6 +176,7 @@ async def items_in_window(
         SELECT {_ITEM_COLUMNS}
         FROM news_items
         WHERE {_ORDER} >= $1 AND {_ORDER} <= $2
+          AND source = ANY($6)
           AND ($3::text[] IS NULL OR source = ANY($3))
           AND ($4::text IS NULL OR strpos(lower(title || ' ' || summary), lower($4)) > 0)
         ORDER BY {_ORDER} DESC, id DESC
@@ -182,20 +187,22 @@ async def items_in_window(
         list(sources) if sources else None,
         text,
         limit,
+        list(enabled),
     )
     return [_item(row) for row in rows]
 
 
-async def kept_items(conn: Conn, *, limit: int) -> list[NewsItem]:
+async def kept_items(conn: Conn, *, enabled: Sequence[str], limit: int) -> list[NewsItem]:
     rows = await conn.fetch(
         f"""
         SELECT {_ITEM_COLUMNS}
         FROM news_items
-        WHERE kept_at IS NOT NULL
+        WHERE kept_at IS NOT NULL AND source = ANY($2)
         ORDER BY {_ORDER} DESC, id DESC
         LIMIT $1
         """,
         limit,
+        list(enabled),
     )
     return [_item(row) for row in rows]
 

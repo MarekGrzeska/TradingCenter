@@ -315,7 +315,6 @@ def test_a_strangers_stream_is_refused(client: TestClient) -> None:
         assert stream.status_code == 404
 
 
-
 @pytest.fixture
 def trading_client(db: asyncpg.Connection, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """The app against a stand-in announcing one *write* tool. A real announcing server rather than an

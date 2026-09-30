@@ -69,7 +69,11 @@ async def test_indicators_survive_the_round_trip(db) -> None:
 async def test_nothing_newer_than_the_cursor_is_nothing(db) -> None:
     session = await _session(db)
     written = await store.record_chart_command(
-        db, session_id=session.id, symbol="US100", resolution=None, indicators=None,
+        db,
+        session_id=session.id,
+        symbol="US100",
+        resolution=None,
+        indicators=None,
         focus=None,
     )
 
@@ -99,7 +103,11 @@ async def test_missed_commands_fold_into_one_answer(db) -> None:
         focus=None,
     )
     last = await store.record_chart_command(
-        db, session_id=session.id, symbol="GOLD", resolution=None, indicators=None,
+        db,
+        session_id=session.id,
+        symbol="GOLD",
+        resolution=None,
+        indicators=None,
         focus=None,
     )
 
@@ -164,7 +172,11 @@ async def test_drawing_none_is_a_command_of_its_own(db) -> None:
         focus=None,
     )
     await store.record_chart_command(
-        db, session_id=session.id, symbol=None, resolution=None, indicators=[],
+        db,
+        session_id=session.id,
+        symbol=None,
+        resolution=None,
+        indicators=[],
         focus=None,
     )
 

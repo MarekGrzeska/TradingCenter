@@ -48,7 +48,6 @@ QUOTE_FRAME = {
 }
 
 
-
 def test_the_subscription_is_the_query_string() -> None:
     url = stream_url("ws://gateway.test:8010/ws/stream", "US100", Resolution.MINUTE_5)
     assert url == "ws://gateway.test:8010/ws/stream?symbol=US100&resolution=MINUTE_5"
@@ -57,7 +56,6 @@ def test_the_subscription_is_the_query_string() -> None:
 def test_a_trailing_slash_does_not_make_a_second_path() -> None:
     url = stream_url("ws://gateway.test:8010/ws/stream/", "GOLD", Resolution.HOUR)
     assert url.startswith("ws://gateway.test:8010/ws/stream?")
-
 
 
 def test_a_candle_frame_becomes_a_candle() -> None:
@@ -106,9 +104,7 @@ def test_the_quote_reader_still_reads_a_quote() -> None:
     assert (message.bid, message.ask) == (100.4, 100.6)
 
 
-@pytest.mark.parametrize(
-    "state", ["connecting", "connected", "reconnecting", "closed"]
-)
+@pytest.mark.parametrize("state", ["connecting", "connected", "reconnecting", "closed"])
 def test_every_feed_state_is_recognised(state: str) -> None:
     message = read_message(json.dumps({"kind": "status", "state": state}))
     assert isinstance(message, FeedStatus)
@@ -120,7 +116,6 @@ def test_an_error_frame_is_read_not_raised() -> None:
     message = read_message(json.dumps({"kind": "error", "message": "upstream dropped"}))
     assert isinstance(message, FeedFailure)
     assert message.message == "upstream dropped"
-
 
 
 def test_a_kind_this_module_does_not_consume_is_ignored() -> None:
@@ -151,7 +146,6 @@ def test_a_candle_frame_missing_a_field_is_drift_not_silence() -> None:
 def test_a_status_frame_with_an_unknown_state_is_drift() -> None:
     with pytest.raises(UnreadablePayload, match="status"):
         read_message(json.dumps({"kind": "status", "state": "havoc"}))
-
 
 
 @pytest.fixture
@@ -240,9 +234,10 @@ def test_the_second_line_of_defence_fires_after_the_first() -> None:
 
 async def test_a_gateway_that_is_not_listening_is_named_as_unreachable() -> None:
     with pytest.raises(GatewayUnreachable, match="US100"):
-        async with subscribe("ws://127.0.0.1:1/ws/stream", "US100", Resolution.MINUTE_5, "test-key"):
+        async with subscribe(
+            "ws://127.0.0.1:1/ws/stream", "US100", Resolution.MINUTE_5, "test-key"
+        ):
             pass
-
 
 
 @pytest.fixture

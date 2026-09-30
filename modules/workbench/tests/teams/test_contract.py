@@ -37,7 +37,6 @@ def _now() -> datetime:
     return datetime(2026, 8, 16, tzinfo=UTC)
 
 
-
 def test_a_complete_agent_builds() -> None:
     agent = AgentDefinition.model_validate(_agent("analyst", tools=["get_candles"]))
     assert agent.key == "analyst"
@@ -55,12 +54,10 @@ def test_a_blank_tool_name_refuses() -> None:
         AgentDefinition.model_validate(_agent("analyst", tools=["  "]))
 
 
-
 def test_edge_accepts_the_wire_name_from() -> None:
     edge = TeamEdge.model_validate({"from": "analyst", "to": "trader"})
     assert edge.from_ == "analyst"
     assert edge.to == "trader"
-
 
 
 def test_a_limit_round_trips_as_a_normalised_string() -> None:
@@ -126,14 +123,10 @@ def test_a_definition_that_is_not_a_dag_refuses(edges, agents, message) -> None:
         # works in parallel, by design.
         pytest.param([], ["a", "b", "c"], id="several independent agents with no edges"),
         # A fan-in, not a cycle: two analysts both feeding one trader.
-        pytest.param(
-            [("h1", "trader"), ("d1", "trader")], ["h1", "d1", "trader"], id="a diamond"
-        ),
+        pytest.param([("h1", "trader"), ("d1", "trader")], ["h1", "d1", "trader"], id="a diamond"),
         # Neither b nor d is isolated — each touches one edge — even though the two pairs
         # never connect to each other. Nothing in the spec forbids this shape.
-        pytest.param(
-            [("a", "b"), ("c", "d")], ["a", "b", "c", "d"], id="two disconnected pairs"
-        ),
+        pytest.param([("a", "b"), ("c", "d")], ["a", "b", "c", "d"], id="two disconnected pairs"),
     ],
 )
 def test_a_definition_that_is_a_dag_builds(edges, agents) -> None:
@@ -152,7 +145,6 @@ def test_limits_default_when_omitted() -> None:
     definition = TeamDefinition.model_validate({"agents": [_agent("solo")]})
     assert definition.limits.run_limit is None
     assert definition.limits.daily_limit is None
-
 
 
 def test_create_team_requires_a_name() -> None:

@@ -72,14 +72,10 @@ class TestRefusals:
     async def test_the_tool_caller_cannot_delete_collected_history(self, guarded) -> None:
         """The pair that matters in this module. The tool caller writes by design, so the boundary is not
         "may it write" but "may it reach the one act nobody can undo"."""
-        response = await guarded.delete(
-            "/events/e-1/history", headers=principal_header(WORKBENCH)
-        )
+        response = await guarded.delete("/events/e-1/history", headers=principal_header(WORKBENCH))
         assert response.status_code == 403
 
-    async def test_the_tool_caller_cannot_reach_the_rest_contract_at_all(
-        self, guarded
-    ) -> None:
+    async def test_the_tool_caller_cannot_reach_the_rest_contract_at_all(self, guarded) -> None:
         assert (
             await guarded.get("/events", headers=principal_header(WORKBENCH))
         ).status_code == 403
@@ -89,13 +85,9 @@ class TestRefusals:
         assert response.status_code == 403
 
     async def test_an_identity_the_record_does_not_name_is_refused(self, guarded) -> None:
-        assert (
-            await guarded.get("/events", headers=principal_header(STRANGER))
-        ).status_code == 403
+        assert (await guarded.get("/events", headers=principal_header(STRANGER))).status_code == 403
 
-    async def test_a_path_outside_the_record_is_refused_rather_than_passed(
-        self, guarded
-    ) -> None:
+    async def test_a_path_outside_the_record_is_refused_rather_than_passed(self, guarded) -> None:
         response = await guarded.get("/not-a-route", headers=principal_header(TERMINAL))
         assert response.status_code == 403
         assert "not open to any caller" in response.json()["detail"]
@@ -106,9 +98,7 @@ class TestRefusals:
         from . import fakes
 
         app.state.pool = pool
-        app.state.settings = settings.model_copy(
-            update={"require_authenticated_principal": True}
-        )
+        app.state.settings = settings.model_copy(update={"require_authenticated_principal": True})
         app.state.provider = fakes.FakeProvider()
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://tests") as client:
@@ -130,6 +120,4 @@ class TestWhatStaysOpen:
         assert response.json()["service"] == "polymarket-data"
 
     async def test_the_rest_caller_reaches_the_contract(self, guarded) -> None:
-        assert (
-            await guarded.get("/events", headers=principal_header(TERMINAL))
-        ).status_code == 200
+        assert (await guarded.get("/events", headers=principal_header(TERMINAL))).status_code == 200

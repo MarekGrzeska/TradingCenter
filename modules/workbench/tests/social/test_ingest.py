@@ -27,13 +27,18 @@ def at(moment: datetime):
 
 def test_a_window_names_every_date_it_touches():
     start = datetime(2026, 8, 30, 23, 50, tzinfo=UTC)
-    assert dates_touched(start, start + timedelta(hours=1)) == [date(2026, 8, 30), date(2026, 8, 31)]
+    assert dates_touched(start, start + timedelta(hours=1)) == [
+        date(2026, 8, 30),
+        date(2026, 8, 31),
+    ]
     assert dates_touched(start, start + timedelta(minutes=5)) == [date(2026, 8, 30)]
 
 
 async def test_a_pass_asks_the_source_for_both_dates_a_window_crosses(pool):
     source = FakeSource(name=TRUTH_SOCIAL)
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
 
     await ingest.collect(source)
 
@@ -43,7 +48,9 @@ async def test_a_pass_asks_the_source_for_both_dates_a_window_crosses(pool):
 async def test_a_post_published_before_midnight_is_collected(pool):
     late = raw_post("late", published_at=datetime(2026, 8, 30, 23, 50, tzinfo=UTC))
     source = FakeSource(by_day={date(2026, 8, 30): [late], date(2026, 8, 31): []})
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
 
     result = await ingest.collect(source)
 
@@ -59,7 +66,9 @@ async def test_a_post_outside_the_window_is_not_collected(pool):
             raw_post("outside", published_at=JUST_BEFORE_MIDNIGHT - timedelta(days=3)),
         ]
     )
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
 
     await ingest.collect(source)
 
@@ -70,7 +79,9 @@ async def test_a_post_outside_the_window_is_not_collected(pool):
 
 async def test_a_second_pass_over_the_same_posts_inserts_nothing(pool):
     source = FakeSource([raw_post("a", published_at=JUST_BEFORE_MIDNIGHT)])
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
 
     first = await ingest.collect(source)
     second = await ingest.collect(source)
@@ -80,7 +91,9 @@ async def test_a_second_pass_over_the_same_posts_inserts_nothing(pool):
 
 async def test_a_quiet_day_still_moves_the_moment_of_the_last_collection(pool):
     source = FakeSource([])
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
     await ingest.start()
     await ingest.stop()
 
@@ -94,7 +107,9 @@ async def test_a_quiet_day_still_moves_the_moment_of_the_last_collection(pool):
 
 async def test_a_source_that_will_not_answer_leaves_the_archive_and_the_moment_alone(pool):
     answering = FakeSource([raw_post("a", published_at=JUST_BEFORE_MIDNIGHT)])
-    ingest = Ingest(pool, [answering], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [answering], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
     await ingest.start()
     await ingest.stop()
     await ingest.collect(answering)
@@ -104,9 +119,12 @@ async def test_a_source_that_will_not_answer_leaves_the_archive_and_the_moment_a
 
     assert result.failure == "the feed did not answer"
     async with pool.acquire() as conn:
-        assert await store.count_in_window(
-            conn, start=JUST_BEFORE_MIDNIGHT - timedelta(days=1), end=JUST_BEFORE_MIDNIGHT
-        ) == 1
+        assert (
+            await store.count_in_window(
+                conn, start=JUST_BEFORE_MIDNIGHT - timedelta(days=1), end=JUST_BEFORE_MIDNIGHT
+            )
+            == 1
+        )
         [state] = await store.collection_states(conn)
     assert state.last_success_at == JUST_BEFORE_MIDNIGHT
     assert state.consecutive_failures == 1
@@ -115,7 +133,9 @@ async def test_a_source_that_will_not_answer_leaves_the_archive_and_the_moment_a
 
 async def test_the_moment_collection_started_is_written_at_start_and_never_moved(pool):
     source = FakeSource([])
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
 
     await ingest.start()
     await ingest.stop()
@@ -134,7 +154,9 @@ async def test_nothing_earlier_than_the_window_is_ever_asked_for(pool):
     """No backfill: the archive starts where it started, and a pass never reaches further back
     than its own window however empty the database is."""
     source = FakeSource([])
-    ingest = Ingest(pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT))
+    ingest = Ingest(
+        pool, [source], interval_seconds=60, window_hours=24, clock=at(JUST_BEFORE_MIDNIGHT)
+    )
 
     await ingest.collect(source)
 
@@ -176,9 +198,12 @@ async def test_a_read_never_adds_to_the_archive(pool, api):
 
     assert source.asked == source.asked[:asked_before]
     async with pool.acquire() as conn:
-        assert await store.count_in_window(
-            conn, start=JUST_BEFORE_MIDNIGHT - timedelta(days=1), end=JUST_BEFORE_MIDNIGHT
-        ) == 1
+        assert (
+            await store.count_in_window(
+                conn, start=JUST_BEFORE_MIDNIGHT - timedelta(days=1), end=JUST_BEFORE_MIDNIGHT
+            )
+            == 1
+        )
 
 
 async def test_the_loop_collects_without_anybody_asking(pool):

@@ -26,7 +26,9 @@ _ENV = {
 
 
 @pytest.fixture
-def _env(workbench_env: None, db: asyncpg.Connection, migrated_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def _env(
+    workbench_env: None, db: asyncpg.Connection, migrated_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Neither URL here on purpose — `conftest`'s `_no_developer_env` is what keeps both unset, on a machine
     # with an `.env` as much as in CI.
     for key, value in _ENV.items():

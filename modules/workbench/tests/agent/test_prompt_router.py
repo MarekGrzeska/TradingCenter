@@ -60,9 +60,7 @@ def test_prompt_routes_refuse_an_unauthenticated_request(monkeypatch: pytest.Mon
     monkeypatch.setenv("REQUIRE_AUTHENTICATED_PRINCIPAL", "true")
     with TestClient(app) as client:
         get_response = client.get("/prompt")
-        put_response = client.put(
-            "/prompt", json={"with_tools": "a", "without_tools": "b"}
-        )
+        put_response = client.put("/prompt", json={"with_tools": "a", "without_tools": "b"})
 
     assert get_response.status_code == 401
     assert put_response.status_code == 401

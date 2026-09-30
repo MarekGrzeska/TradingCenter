@@ -96,10 +96,13 @@ async def test_the_account_trace_migration_comes_back_down_over_a_row_it_forbids
         await asyncio.to_thread(command.downgrade, config, "0010")
 
         assert await conn.fetchval("SELECT count(*) FROM tool_calls") == 0
-        assert await conn.fetchval(
-            "SELECT is_nullable FROM information_schema.columns "
-            "WHERE table_name = 'tool_calls' AND column_name = 'message_id'"
-        ) == "NO"
+        assert (
+            await conn.fetchval(
+                "SELECT is_nullable FROM information_schema.columns "
+                "WHERE table_name = 'tool_calls' AND column_name = 'message_id'"
+            )
+            == "NO"
+        )
 
         # And back up again, because a downgrade nobody can reverse is a one-way door.
         await asyncio.to_thread(command.upgrade, config, "head")
@@ -187,10 +190,13 @@ async def test_the_prompt_source_migration_backfills_a_collision_the_way_it_clai
 
         # And back down, because a downgrade nobody can reverse is a one-way door.
         await asyncio.to_thread(command.downgrade, config, "0012")
-        assert await conn.fetchval(
-            "SELECT count(*) FROM information_schema.columns "
-            "WHERE table_name = 'prompt_revisions' AND column_name = 'source'"
-        ) == 0
+        assert (
+            await conn.fetchval(
+                "SELECT count(*) FROM information_schema.columns "
+                "WHERE table_name = 'prompt_revisions' AND column_name = 'source'"
+            )
+            == 0
+        )
         await asyncio.to_thread(command.upgrade, config, "head")
         assert await applied_heads(conn) == expected_heads(MIGRATIONS)
     finally:

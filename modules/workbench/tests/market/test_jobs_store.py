@@ -34,7 +34,9 @@ MOMENT = datetime(2026, 8, 7, 12, 0, tzinfo=UTC)
 LIMIT = 20
 
 
-def plan(symbol: str = "US100", resolution: Resolution = Resolution.MINUTE, **overrides) -> ChunkPlan:
+def plan(
+    symbol: str = "US100", resolution: Resolution = Resolution.MINUTE, **overrides
+) -> ChunkPlan:
     values = {
         "symbol": symbol,
         "resolution": resolution,
@@ -59,9 +61,10 @@ def _candle(period_start: datetime, symbol: str = "US100") -> Candle:
     )
 
 
-async def _tracked(db: asyncpg.Connection, symbol: str = "US100", resolution: Resolution = Resolution.MINUTE):
+async def _tracked(
+    db: asyncpg.Connection, symbol: str = "US100", resolution: Resolution = Resolution.MINUTE
+):
     await track(db, symbol, resolution, LIMIT)
-
 
 
 def test_a_job_with_no_chunks_succeeded_trivially() -> None:
@@ -76,7 +79,9 @@ def test_any_open_chunk_means_the_job_is_running() -> None:
 
 
 def test_all_done_is_succeeded() -> None:
-    assert derive_status([ChunkState.DONE, ChunkState.DONE, ChunkState.SKIPPED]) is JobStatus.SUCCEEDED
+    assert (
+        derive_status([ChunkState.DONE, ChunkState.DONE, ChunkState.SKIPPED]) is JobStatus.SUCCEEDED
+    )
 
 
 def test_a_mix_of_done_and_failed_is_partial() -> None:
@@ -93,7 +98,6 @@ def test_all_failed_with_nothing_settled_is_failed() -> None:
 
 def test_all_interrupted_with_nothing_settled_is_interrupted() -> None:
     assert derive_status([ChunkState.INTERRUPTED, ChunkState.INTERRUPTED]) is JobStatus.INTERRUPTED
-
 
 
 @pytest.mark.db
@@ -132,7 +136,6 @@ async def test_reading_an_unknown_job_is_none(db: asyncpg.Connection) -> None:
     assert await read_job(db, 999_999) is None
 
 
-
 @pytest.mark.db
 async def test_claiming_marks_a_chunk_running(db: asyncpg.Connection) -> None:
     await _tracked(db)
@@ -153,7 +156,14 @@ async def test_claiming_with_nothing_pending_is_none(db: asyncpg.Connection) -> 
 @pytest.mark.db
 async def test_claimed_chunks_are_not_claimed_twice(db: asyncpg.Connection) -> None:
     await _tracked(db)
-    await create_job(db, MOMENT, [plan(), plan(chunk_start=MOMENT - timedelta(days=2), chunk_end=MOMENT - timedelta(days=1))])
+    await create_job(
+        db,
+        MOMENT,
+        [
+            plan(),
+            plan(chunk_start=MOMENT - timedelta(days=2), chunk_end=MOMENT - timedelta(days=1)),
+        ],
+    )
 
     first = await claim_pending_chunk(db)
     second = await claim_pending_chunk(db)
@@ -221,7 +231,6 @@ async def test_a_partial_job_names_the_pair_still_running(db: asyncpg.Connection
     assert reread.running_pair == (running.symbol, running.resolution)
 
 
-
 @pytest.mark.db
 async def test_startup_interrupts_a_running_chunk(db: asyncpg.Connection) -> None:
     await _tracked(db)
@@ -263,7 +272,6 @@ async def test_settled_chunks_are_untouched_by_a_restart(db: asyncpg.Connection)
 
     reread = await read_job(db, job.id)
     assert reread.chunks[0].state is ChunkState.DONE
-
 
 
 @pytest.mark.db
@@ -317,7 +325,6 @@ async def test_retrying_an_unknown_job_is_refused(db: asyncpg.Connection) -> Non
         await retry_job(db, 999_999)
 
 
-
 @pytest.mark.db
 async def test_skipping_only_touches_pending_chunks_at_or_before_the_boundary(
     db: asyncpg.Connection,
@@ -357,7 +364,6 @@ async def test_skipping_does_not_touch_a_chunk_already_running(db: asyncpg.Conne
     reread = await read_job(db, job.id)
     assert reread.chunks[0].id == claimed.id
     assert reread.chunks[0].state is ChunkState.RUNNING
-
 
 
 @pytest.mark.db
@@ -419,7 +425,6 @@ async def test_a_job_spanning_two_pairs_reads_whole_through_read_job(
     whole = await read_job(db, created.id)
 
     assert len(whole.chunks) == 2
-
 
 
 @pytest.mark.db
@@ -489,7 +494,6 @@ async def test_a_stalled_job_reports_the_same_moment_on_every_read(
     assert first == second
 
 
-
 @pytest.mark.db
 async def test_deleting_a_settled_job_takes_its_chunks_with_it(db: asyncpg.Connection) -> None:
     await _tracked(db)
@@ -500,9 +504,7 @@ async def test_deleting_a_settled_job_takes_its_chunks_with_it(db: asyncpg.Conne
     await delete_job(db, job.id)
 
     assert await read_job(db, job.id) is None
-    left = await db.fetchval(
-        "SELECT count(*) FROM collection_job_chunks WHERE job_id = $1", job.id
-    )
+    left = await db.fetchval("SELECT count(*) FROM collection_job_chunks WHERE job_id = $1", job.id)
     assert left == 0
 
 

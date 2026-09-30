@@ -168,7 +168,12 @@ class TestDecisions:
             )
 
         assert await store.count_pending_setups(db, "baseline_ma_cross") == 2
-        assert await store.count_pending_setups(db, "baseline_ma_cross", since=BAR + timedelta(hours=2)) == 1
+        assert (
+            await store.count_pending_setups(
+                db, "baseline_ma_cross", since=BAR + timedelta(hours=2)
+            )
+            == 1
+        )
 
 
 class TestReplay:

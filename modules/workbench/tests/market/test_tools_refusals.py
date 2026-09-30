@@ -62,16 +62,13 @@ async def test_a_reversed_range_is_refused_by_every_tool_that_takes_one(
     assert "Swap the two bounds" in str(refused.value)
 
 
-async def test_too_large_a_series_is_refused_with_what_to_do_instead(
-    tool_server, archive
-) -> None:
+async def test_too_large_a_series_is_refused_with_what_to_do_instead(tool_server, archive) -> None:
     archive.with_series(series(2500))
 
     with pytest.raises(ToolError) as refused:
         await tool_server.call_tool("get_candles", {"symbol": "US100"})
 
     assert "coarser resolution" in str(refused.value)
-
 
 
 async def test_reason_one_nobody_tracks_the_pair(tool_server, archive) -> None:

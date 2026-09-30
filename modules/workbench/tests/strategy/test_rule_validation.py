@@ -77,9 +77,7 @@ def test_a_parameter_the_indicator_does_not_take_is_refused_and_the_real_ones_na
         check(
             rule(
                 facts=[
-                    RuleFact(
-                        key="ma", indicator="ema", resolution="HOUR", params={"lenght": 20}
-                    )
+                    RuleFact(key="ma", indicator="ema", resolution="HOUR", params={"lenght": 20})
                 ]
             ),
             CATALOGUE,
@@ -130,9 +128,7 @@ def test_a_tunable_inside_the_indicators_range_passes() -> None:
     check(
         rule(
             facts=[
-                RuleFact(
-                    key="ma", indicator="ema", resolution="HOUR", params={"period": "window"}
-                )
+                RuleFact(key="ma", indicator="ema", resolution="HOUR", params={"period": "window"})
             ],
             params=[RuleParam(name="window", type="int", default=20, min=2, max=200)],
         ),

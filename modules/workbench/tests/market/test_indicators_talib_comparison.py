@@ -31,7 +31,9 @@ def _series():
 SERIES, OPEN, HIGH, LOW, CLOSE = _series()
 
 
-def _assert_tail_matches(ours: np.ndarray, theirs: np.ndarray, label: str, tol: float = 1e-6) -> None:
+def _assert_tail_matches(
+    ours: np.ndarray, theirs: np.ndarray, label: str, tol: float = 1e-6
+) -> None:
     a = np.asarray(ours[-TAIL:], dtype=np.float64)
     b = np.asarray(theirs[-TAIL:], dtype=np.float64)
     assert not np.any(np.isnan(a)), f"{label}: our tail has NaN — warmup should have settled by now"
@@ -86,7 +88,9 @@ class TestAgainstTalib:
         _assert_tail_matches(r["rsi"], talib.RSI(CLOSE, 14), "rsi")
 
     def test_macd(self):
-        r = fn_of(get("macd"), Lines)(SERIES, {"fast_period": 12, "slow_period": 26, "signal_period": 9})
+        r = fn_of(get("macd"), Lines)(
+            SERIES, {"fast_period": 12, "slow_period": 26, "signal_period": 9}
+        )
         macd, signal, hist = talib.MACD(CLOSE, 12, 26, 9)
         _assert_tail_matches(r["macd"], macd, "macd.macd")
         _assert_tail_matches(r["signal"], signal, "macd.signal")
@@ -95,7 +99,14 @@ class TestAgainstTalib:
     def test_stoch(self):
         r = fn_of(get("stoch"), Lines)(SERIES, {"k_period": 14, "k_smooth": 3, "d_period": 3})
         k, d = talib.STOCH(
-            HIGH, LOW, CLOSE, fastk_period=14, slowk_period=3, slowk_matype=0, slowd_period=3, slowd_matype=0
+            HIGH,
+            LOW,
+            CLOSE,
+            fastk_period=14,
+            slowk_period=3,
+            slowk_matype=0,
+            slowd_period=3,
+            slowd_matype=0,
         )
         _assert_tail_matches(r["k"], k, "stoch.k")
         _assert_tail_matches(r["d"], d, "stoch.d")

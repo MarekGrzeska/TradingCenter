@@ -42,7 +42,7 @@ class NewsCollector:
     ) -> None:
         self._pool = pool
         self._client = client
-        self._sources = tuple(sources)
+        self._sources = tuple(source for source in sources if source.enabled)
         self._tick = tick_seconds
         self._retention = retention
         self._clock = clock

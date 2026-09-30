@@ -151,8 +151,11 @@ async def test_the_minute_series_is_dense_enough_to_derive_from(
         "too sparse for a derived candle to mean much"
     )
 
-    whole = sum(1 for count in Counter(bucket_start(s, Resolution.HOUR_4) for s in starts).values()
-                if count == 240)
+    whole = sum(
+        1
+        for count in Counter(bucket_start(s, Resolution.HOUR_4) for s in starts).values()
+        if count == 240
+    )
     assert whole >= 1, (
         f"no four-hour period of {symbol} held all 240 of its minutes, so `complete` is a "
         "mark nothing ever earns"

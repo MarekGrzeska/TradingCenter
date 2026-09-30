@@ -172,7 +172,7 @@ async def test_error_result_carries_the_archives_own_reason(tool_server, archive
 
 
 async def test_unknown_indicator_is_refused_with_a_hint(tool_server) -> None:
-    """"FVG" is a name the catalogue publishes — as an alias of `range_gap`, not as an id. Named rather
+    """ "FVG" is a name the catalogue publishes — as an alias of `range_gap`, not as an id. Named rather
     than substituted: a model asking for one indicator and silently getting another is worse."""
     with pytest.raises(ToolError, match="range_gap"):
         await tool_server.call_tool(

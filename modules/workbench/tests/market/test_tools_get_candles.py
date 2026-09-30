@@ -40,9 +40,7 @@ async def test_series_far_above_ceiling_is_refused_with_guidance(tool_server, ar
         await tool_server.call_tool("get_candles", {"symbol": "US100"})
 
 
-async def test_a_years_daily_window_stays_within_a_character_budget(
-    tool_server, archive
-) -> None:
+async def test_a_years_daily_window_stays_within_a_character_budget(tool_server, archive) -> None:
     """DAY candles over roughly a year — aggregation must keep the reply well under a budget small
     enough that a model reading it is reading a summary, not a re-serialized archive."""
     archive.with_series(series(365, start=datetime(2025, 1, 1, tzinfo=UTC)))
@@ -119,9 +117,7 @@ async def test_a_backwards_window_is_refused_rather_than_answered_empty(
         )
 
 
-async def test_an_unknown_resolution_is_refused_naming_the_known_ones(
-    tool_server, archive
-) -> None:
+async def test_an_unknown_resolution_is_refused_naming_the_known_ones(tool_server, archive) -> None:
     """The other refusal that used to be the archive's: FastAPI rejected a resolution outside the enum
     before the handler ran. In-process the string reaches the tool, so the tool names the ones that exist."""
     with pytest.raises(ToolError) as err:

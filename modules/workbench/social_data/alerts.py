@@ -41,7 +41,6 @@ class GatewayUnreachable(Exception):
     """The gateway did not answer at all."""
 
 
-
 class Gateway:
     """The one route this module calls on telegram-gateway. It does not read the gateway's other
     routes: creating a bot and binding a destination are the operator's, through their own screen.

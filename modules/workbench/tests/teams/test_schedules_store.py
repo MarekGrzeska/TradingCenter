@@ -25,7 +25,9 @@ FUTURE = datetime.now(UTC) + timedelta(hours=1)
 
 def _definition() -> TeamDefinition:
     return TeamDefinition(
-        agents=[AgentDefinition(key="scout", role="scout", prompt="read the chart", model_id="luna")],
+        agents=[
+            AgentDefinition(key="scout", role="scout", prompt="read the chart", model_id="luna")
+        ],
     )
 
 
@@ -86,14 +88,17 @@ async def _trigger(
     )
 
 
-
 async def test_a_schedule_belongs_to_its_owner(db: asyncpg.Connection) -> None:
     schedule = await _schedule(db)
 
-    assert await store.get_schedule(db, schedule_id=schedule["id"], owner_principal=OWNER) is not None
+    assert (
+        await store.get_schedule(db, schedule_id=schedule["id"], owner_principal=OWNER) is not None
+    )
     # specs/teams-schedules, "Harmonogram cudzego operatora": indistinguishable from one
     # that does not exist.
-    assert await store.get_schedule(db, schedule_id=schedule["id"], owner_principal=STRANGER) is None
+    assert (
+        await store.get_schedule(db, schedule_id=schedule["id"], owner_principal=STRANGER) is None
+    )
 
 
 async def test_a_stranger_cannot_list_or_update_or_toggle_somebody_elses_schedule(
@@ -101,9 +106,12 @@ async def test_a_stranger_cannot_list_or_update_or_toggle_somebody_elses_schedul
 ) -> None:
     schedule = await _schedule(db)
 
-    assert await store.list_schedules_for_team(
-        db, team_id=schedule["team_id"], owner_principal=STRANGER
-    ) == []
+    assert (
+        await store.list_schedules_for_team(
+            db, team_id=schedule["team_id"], owner_principal=STRANGER
+        )
+        == []
+    )
     assert (
         await store.update_schedule(
             db,
@@ -235,7 +243,9 @@ async def test_two_processes_racing_the_same_due_schedule_give_exactly_one_winne
 
     async def _attempt() -> asyncpg.Record | None:
         async with pool.acquire() as conn:
-            return await store.claim_due_schedule(conn, schedule_id=schedule["id"], next_fire_at=FUTURE)
+            return await store.claim_due_schedule(
+                conn, schedule_id=schedule["id"], next_fire_at=FUTURE
+            )
 
     results = await asyncio.gather(_attempt(), _attempt())
 
@@ -245,12 +255,13 @@ async def test_two_processes_racing_the_same_due_schedule_give_exactly_one_winne
 
 async def test_a_disabled_schedule_is_never_claimed_even_when_due(db: asyncpg.Connection) -> None:
     schedule = await _schedule(db, next_fire_at=PAST)
-    await store.set_schedule_enabled(db, schedule_id=schedule["id"], owner_principal=OWNER, enabled=False)
+    await store.set_schedule_enabled(
+        db, schedule_id=schedule["id"], owner_principal=OWNER, enabled=False
+    )
 
     claimed = await store.claim_due_schedule(db, schedule_id=schedule["id"], next_fire_at=FUTURE)
 
     assert claimed is None
-
 
 
 async def test_a_trigger_belongs_to_its_owner(db: asyncpg.Connection) -> None:
@@ -298,7 +309,9 @@ async def test_updating_a_trigger_changes_its_condition(db: asyncpg.Connection) 
 async def test_a_trigger_not_yet_due_for_a_check_is_not_claimed(db: asyncpg.Connection) -> None:
     trigger = await _trigger(db, next_check_at=FUTURE)
 
-    claimed = await store.claim_trigger_for_check(db, trigger_id=trigger["id"], next_check_at=FUTURE)
+    claimed = await store.claim_trigger_for_check(
+        db, trigger_id=trigger["id"], next_check_at=FUTURE
+    )
 
     assert claimed is None
 
@@ -310,7 +323,9 @@ async def test_two_processes_racing_the_same_trigger_check_give_exactly_one_winn
 
     async def _attempt() -> asyncpg.Record | None:
         async with pool.acquire() as conn:
-            return await store.claim_trigger_for_check(conn, trigger_id=trigger["id"], next_check_at=FUTURE)
+            return await store.claim_trigger_for_check(
+                conn, trigger_id=trigger["id"], next_check_at=FUTURE
+            )
 
     results = await asyncio.gather(_attempt(), _attempt())
 
@@ -325,7 +340,9 @@ async def test_a_condition_the_tool_server_could_not_answer_is_recorded_as_unkno
     # warunek" — NULL, not False.
     trigger = await _trigger(db)
 
-    checked = await store.record_trigger_check(db, trigger_id=trigger["id"], result=None, fired=False)
+    checked = await store.record_trigger_check(
+        db, trigger_id=trigger["id"], result=None, fired=False
+    )
 
     assert checked["last_result"] is None
     assert checked["last_fired_at"] is None
@@ -336,14 +353,15 @@ async def test_a_fire_stamps_last_fired_at_and_a_quiet_check_does_not(
 ) -> None:
     trigger = await _trigger(db)
 
-    quiet = await store.record_trigger_check(db, trigger_id=trigger["id"], result=False, fired=False)
+    quiet = await store.record_trigger_check(
+        db, trigger_id=trigger["id"], result=False, fired=False
+    )
     assert quiet["last_result"] is False
     assert quiet["last_fired_at"] is None
 
     fired = await store.record_trigger_check(db, trigger_id=trigger["id"], result=True, fired=True)
     assert fired["last_result"] is True
     assert fired["last_fired_at"] is not None
-
 
 
 async def test_a_fire_that_started_nothing_is_kept_with_its_reason(db: asyncpg.Connection) -> None:
@@ -365,19 +383,35 @@ async def test_fire_history_is_owner_scoped_through_its_schedule(db: asyncpg.Con
     schedule = await _schedule(db)
     await store.record_fire(db, schedule_id=schedule["id"], outcome="skipped", reason="daily limit")
 
-    assert len(await store.list_fires_for_schedule(db, schedule_id=schedule["id"], owner_principal=OWNER)) == 1
     assert (
-        await store.list_fires_for_schedule(db, schedule_id=schedule["id"], owner_principal=STRANGER) == []
+        len(
+            await store.list_fires_for_schedule(
+                db, schedule_id=schedule["id"], owner_principal=OWNER
+            )
+        )
+        == 1
+    )
+    assert (
+        await store.list_fires_for_schedule(
+            db, schedule_id=schedule["id"], owner_principal=STRANGER
+        )
+        == []
     )
 
 
 async def test_fire_history_is_owner_scoped_through_its_trigger(db: asyncpg.Connection) -> None:
     trigger = await _trigger(db)
-    await store.record_fire(db, trigger_id=trigger["id"], outcome="unavailable", reason="telegram-mcp unreachable")
+    await store.record_fire(
+        db, trigger_id=trigger["id"], outcome="unavailable", reason="telegram-mcp unreachable"
+    )
 
-    assert len(await store.list_fires_for_trigger(db, trigger_id=trigger["id"], owner_principal=OWNER)) == 1
     assert (
-        await store.list_fires_for_trigger(db, trigger_id=trigger["id"], owner_principal=STRANGER) == []
+        len(await store.list_fires_for_trigger(db, trigger_id=trigger["id"], owner_principal=OWNER))
+        == 1
+    )
+    assert (
+        await store.list_fires_for_trigger(db, trigger_id=trigger["id"], owner_principal=STRANGER)
+        == []
     )
 
 

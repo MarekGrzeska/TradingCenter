@@ -87,9 +87,7 @@ class TestTheCallerLists:
 
 
 class TestTheCeilings:
-    @pytest.mark.parametrize(
-        "field", ["max_bots", "max_message_chars", "database_pool_size"]
-    )
+    @pytest.mark.parametrize("field", ["max_bots", "max_message_chars", "database_pool_size"])
     def test_a_ceiling_below_one_is_refused(self, field: str) -> None:
         with pytest.raises(ValidationError, match="must be at least 1"):
             settings(**{field: 0})

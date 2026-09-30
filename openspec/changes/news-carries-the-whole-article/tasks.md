@@ -1,8 +1,8 @@
 ## 1. Źródła: włączenie i sposób na treść
 
-- [ ] 1.1 `NewsSource`: `enabled`, `body` (`Feed` | `GuardianApi` | `Page(hosts)` | `None`); lista startowa: 6 włączonych, 9 wyłączonych, zgodnie z proposal
-- [ ] 1.2 Pętla zbioru bierze tylko włączone; `declare_sources` tylko włączone
-- [ ] 1.3 Odczyty (`items_in_window`, `kept_items`, rachunek źródeł, `/news/sources`) zawężone do włączonych; testy: wyłączone nie wychodzi w oknie, w zachowanych ani w stanie, ponowne włączenie przywraca
+- [x] 1.1 `NewsSource`: `enabled`, `body` (`Feed` | `GuardianApi` | `Page(hosts)` | `None`); lista startowa: 6 włączonych, 9 wyłączonych, zgodnie z proposal
+- [x] 1.2 Pętla zbioru bierze tylko włączone; `declare_sources` tylko włączone
+- [x] 1.3 Odczyty (`items_in_window`, `kept_items`, rachunek źródeł, `/news/sources`) zawężone do włączonych; testy: wyłączone nie wychodzi w oknie, w zachowanych ani w stanie, ponowne włączenie przywraca
 
 ## 2. Stan treści
 

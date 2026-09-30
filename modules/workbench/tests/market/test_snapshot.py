@@ -24,7 +24,6 @@ from .fakes import (
 pytestmark = pytest.mark.db
 
 
-
 async def test_a_subscriber_is_handed_the_settled_series_first(pool) -> None:
     hub = Hub()
     async with pool.acquire() as conn:
@@ -77,9 +76,7 @@ async def test_changes_after_the_snapshot_say_whether_a_candle_has_closed(pool) 
     assert [c.candle.forming for c in changes] == [True, False]
 
 
-async def test_a_period_never_arrives_both_in_the_snapshot_and_after_it(
-    pool, monkeypatch
-) -> None:
+async def test_a_period_never_arrives_both_in_the_snapshot_and_after_it(pool, monkeypatch) -> None:
     """The reason the hold exists: without it there is a moment where a subscriber's snapshot sees the
     candle *and* the change carrying it is still to come. Opened deliberately here rather than hoped for."""
     import market_data.app as app_module
@@ -200,8 +197,8 @@ async def test_the_forming_candle_is_readable_without_a_subscription(app, api, p
     assert body["price_side"] == "bid"
 
 
-async def test_without_a_resolution_the_archive_answers_from_the_finest_live_one(app, 
-    api, pool
+async def test_without_a_resolution_the_archive_answers_from_the_finest_live_one(
+    app, api, pool
 ) -> None:
     await _tracked(pool, Resolution.MINUTE, Resolution.HOUR)
     await app.state.hub.publish(
@@ -306,8 +303,6 @@ async def test_reading_does_not_leave_a_room_behind(app, api) -> None:
     await api.get("/candles/SILVER/forming", params={"resolution": "MINUTE"})
 
     assert app.state.hub.room_count() == before
-
-
 
 
 def _collector():

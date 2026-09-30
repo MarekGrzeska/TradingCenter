@@ -40,9 +40,7 @@ class _FakeProvider:
         self._chunks = chunks
         self.prompts: list[str] = []
 
-    async def stream(
-        self, *, model: str, system_prompt: str, given, tools=(), rounds=()
-    ):
+    async def stream(self, *, model: str, system_prompt: str, given, tools=(), rounds=()):
         self.prompts.append(system_prompt)
         for chunk in self._chunks:
             yield chunk
@@ -154,7 +152,6 @@ def test_changing_to_an_unknown_model_is_refused() -> None:
     assert response.status_code == 422
 
 
-
 def test_renaming_a_session_replaces_the_derived_title() -> None:
     with TestClient(app) as client:
         app.state.agent.provider = _FakeProvider([TextDelta("hi"), UsageReport(1, 1, None, None)])
@@ -209,7 +206,6 @@ def test_model_and_title_can_change_in_one_request() -> None:
     assert response.json()["title"] == "both"
 
 
-
 def test_a_deleted_session_leaves_the_list_and_reads_as_missing() -> None:
     with TestClient(app) as client:
         app.state.agent.provider = _FakeProvider([TextDelta("hi"), UsageReport(1, 1, None, None)])
@@ -244,7 +240,9 @@ def test_deleting_a_session_does_not_reduce_the_bill() -> None:
     """specs/agent-usage, "Skasowanie rozmowy nie zmniejsza rachunku" — the money was
     spent whether or not the rozmowa it paid for is still on the list."""
     with TestClient(app) as client:
-        app.state.agent.provider = _FakeProvider([TextDelta("hi"), UsageReport(1000, 500, None, None)])
+        app.state.agent.provider = _FakeProvider(
+            [TextDelta("hi"), UsageReport(1000, 500, None, None)]
+        )
         session_id = client.post("/sessions", json={}).json()["id"]
         client.post(f"/sessions/{session_id}/messages", json={"content": "hello there"})
         before = client.get("/usage").json()["total_cost"]
@@ -264,9 +262,7 @@ def test_required_authentication_refuses_before_touching_the_model(
         session_id = client.post("/sessions", json={}).json()["id"]
 
     class _ProviderThatMustNotBeCalled:
-        async def stream(
-            self, *, model: str, system_prompt: str, given, tools=(), rounds=()
-        ):
+        async def stream(self, *, model: str, system_prompt: str, given, tools=(), rounds=()):
             raise AssertionError("the model must never be called")
             yield  # pragma: no cover - makes this an async generator
 
@@ -355,7 +351,10 @@ def test_a_refused_tool_call_streams_as_a_call_not_as_an_error() -> None:
     with TestClient(app) as client:
         app.state.agent.provider = _ScriptedProvider(
             [
-                [ToolCallRequest("c1", "get_last_price", {"symbol": "NOPE"}), UsageReport(1, 1, None, None)],
+                [
+                    ToolCallRequest("c1", "get_last_price", {"symbol": "NOPE"}),
+                    UsageReport(1, 1, None, None),
+                ],
                 [TextDelta("that pair is not tracked"), UsageReport(1, 1, None, None)],
             ]
         )
@@ -378,20 +377,31 @@ def test_the_transcript_hands_back_what_the_stream_sent() -> None:
     with TestClient(app) as client:
         app.state.agent.provider = _ScriptedProvider(
             [
-                [ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
-                [ToolCallRequest("c2", "get_last_price", {"symbol": "SILVER"}), UsageReport(1, 1, None, None)],
+                [
+                    ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}),
+                    UsageReport(1, 1, None, None),
+                ],
+                [
+                    ToolCallRequest("c2", "get_last_price", {"symbol": "SILVER"}),
+                    UsageReport(1, 1, None, None),
+                ],
                 [TextDelta("both are up"), UsageReport(1, 1, None, None)],
             ]
         )
         app.state.agent.tool_server = _FakeToolServer()
         session_id = client.post("/sessions", json={}).json()["id"]
         response = client.post(f"/sessions/{session_id}/messages", json={"content": "how are they"})
-        streamed = [json.loads(data) for kind, data in _sse_events(response.text) if kind == "tool_call"]
+        streamed = [
+            json.loads(data) for kind, data in _sse_events(response.text) if kind == "tool_call"
+        ]
         messages = client.get(f"/sessions/{session_id}/messages").json()
 
     assert messages[-1]["tool_calls"] == streamed
     # Two rounds of one call each, which is what the model asked for.
-    assert [(c["round_index"], c["position"]) for c in messages[-1]["tool_calls"]] == [(0, 0), (1, 0)]
+    assert [(c["round_index"], c["position"]) for c in messages[-1]["tool_calls"]] == [
+        (0, 0),
+        (1, 0),
+    ]
     # specs/agent-tools, "Wypowiedź bez narzędzi" — the operator's own message says so
     # with an empty list, not by omitting the field.
     assert messages[0]["tool_calls"] == []
@@ -403,7 +413,10 @@ def test_unclaimed_tool_calls_are_empty_for_a_turn_that_reached_its_reply() -> N
     with TestClient(app) as client:
         app.state.agent.provider = _ScriptedProvider(
             [
-                [ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+                [
+                    ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}),
+                    UsageReport(1, 1, None, None),
+                ],
                 [TextDelta("21000.5"), UsageReport(1, 1, None, None)],
             ]
         )
@@ -458,7 +471,9 @@ def test_an_order_that_outlived_its_turn_reaches_the_wire() -> None:
 
 def test_a_turn_without_tools_leaves_the_list_empty() -> None:
     with TestClient(app) as client:
-        app.state.agent.provider = _FakeProvider([TextDelta("no need to look"), UsageReport(1, 1, None, None)])
+        app.state.agent.provider = _FakeProvider(
+            [TextDelta("no need to look"), UsageReport(1, 1, None, None)]
+        )
         app.state.agent.tool_server = _FakeToolServer()
         session_id = client.post("/sessions", json={}).json()["id"]
         response = client.post(f"/sessions/{session_id}/messages", json={"content": "hello"})
@@ -470,9 +485,7 @@ def test_a_turn_without_tools_leaves_the_list_empty() -> None:
 
 def test_a_broken_stream_reports_error_and_saves_the_partial_reply() -> None:
     class _BreakingProvider:
-        async def stream(
-            self, *, model: str, system_prompt: str, given, tools=(), rounds=()
-        ):
+        async def stream(self, *, model: str, system_prompt: str, given, tools=(), rounds=()):
             yield TextDelta("cut ")
             yield TextDelta("off")
             raise RuntimeError("provider broke")
@@ -487,7 +500,6 @@ def test_a_broken_stream_reports_error_and_saves_the_partial_reply() -> None:
     assert [kind for kind, _ in events] == ["fragment", "fragment", "error"]
     assert messages[-1]["content"] == "cut off"
     assert messages[-1]["incomplete"] is True
-
 
 
 def test_a_turn_carrying_a_chart_snapshot_hands_it_to_the_model() -> None:
@@ -562,9 +574,7 @@ def test_stopping_a_turn_ends_the_stream_and_marks_the_reply() -> None:
         events: list[tuple[str, str]] = []
 
         def send() -> None:
-            response = client.post(
-                f"/sessions/{session_id}/messages", json={"content": "hello"}
-            )
+            response = client.post(f"/sessions/{session_id}/messages", json={"content": "hello"})
             events.extend(_sse_events(response.text))
 
         turn = threading.Thread(target=send)

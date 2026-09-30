@@ -112,7 +112,7 @@ async def test_a_write_is_refused_there_too_and_reaches_nothing(guarded_server) 
 
 
 async def test_no_tool_takes_an_identity_as_an_argument_in_any_shape(server) -> None:
-    """"Tożsamość operatora jest przenoszona, a nie odgadywana" — a field a model can fill is one a model can borrow,
+    """ "Tożsamość operatora jest przenoszona, a nie odgadywana" — a field a model can fill is one a model can borrow,
     so the argument does not exist rather than being ignored. Checked against the published schemas, which is what a model sees."""
     mcp, teams = server
     forbidden = ("owner", "principal", "operator", "token", "authorization", "identity")

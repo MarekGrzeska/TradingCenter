@@ -35,8 +35,18 @@ def indicators_body(**overrides) -> dict:
         "times": [(BAR - timedelta(hours=1)).isoformat(), BAR.isoformat()],
         "uncovered": [],
         "results": [
-            {"id": "ema", "params": {"period": 20}, "settled": True, "lines": {"ema": [99.0, 101.0]}},
-            {"id": "ema", "params": {"period": 50}, "settled": True, "lines": {"ema": [100.0, 100.0]}},
+            {
+                "id": "ema",
+                "params": {"period": 20},
+                "settled": True,
+                "lines": {"ema": [99.0, 101.0]},
+            },
+            {
+                "id": "ema",
+                "params": {"period": 50},
+                "settled": True,
+                "lines": {"ema": [100.0, 100.0]},
+            },
             {"id": "atr", "params": {"period": 14}, "settled": True, "lines": {"atr": [2.0, 2.0]}},
         ],
     }
@@ -70,7 +80,9 @@ class TestReadingFacts:
     async def test_each_fact_comes_back_under_its_own_key(self) -> None:
         """Two facts about `ema` at different periods are the ordinary case, and telling
         them apart is what the key exists for."""
-        respx.get(f"{BASE}/candles/US100").mock(return_value=httpx.Response(200, json=candles_body()))
+        respx.get(f"{BASE}/candles/US100").mock(
+            return_value=httpx.Response(200, json=candles_body())
+        )
         respx.post(f"{BASE}/indicators/US100").mock(
             return_value=httpx.Response(200, json=indicators_body())
         )
@@ -87,7 +99,9 @@ class TestReadingFacts:
 
     @respx.mock
     async def test_the_facts_of_one_resolution_are_asked_for_in_one_request(self) -> None:
-        respx.get(f"{BASE}/candles/US100").mock(return_value=httpx.Response(200, json=candles_body()))
+        respx.get(f"{BASE}/candles/US100").mock(
+            return_value=httpx.Response(200, json=candles_body())
+        )
         route = respx.post(f"{BASE}/indicators/US100").mock(
             return_value=httpx.Response(200, json=indicators_body())
         )
@@ -101,7 +115,9 @@ class TestReadingFacts:
 
     @respx.mock
     async def test_a_period_the_parameters_changed_is_what_gets_asked_for(self) -> None:
-        respx.get(f"{BASE}/candles/US100").mock(return_value=httpx.Response(200, json=candles_body()))
+        respx.get(f"{BASE}/candles/US100").mock(
+            return_value=httpx.Response(200, json=candles_body())
+        )
         route = respx.post(f"{BASE}/indicators/US100").mock(
             return_value=httpx.Response(200, json=indicators_body())
         )
@@ -120,8 +136,13 @@ class TestReadingFacts:
     async def test_an_uncovered_stretch_travels_with_the_answer(self) -> None:
         """The gate that reads this is in `gates.py`; what matters here is that the client
         does not quietly drop it."""
-        gap = {"from": (BAR - timedelta(days=2)).isoformat(), "to": (BAR - timedelta(days=1)).isoformat()}
-        respx.get(f"{BASE}/candles/US100").mock(return_value=httpx.Response(200, json=candles_body()))
+        gap = {
+            "from": (BAR - timedelta(days=2)).isoformat(),
+            "to": (BAR - timedelta(days=1)).isoformat(),
+        }
+        respx.get(f"{BASE}/candles/US100").mock(
+            return_value=httpx.Response(200, json=candles_body())
+        )
         respx.post(f"{BASE}/indicators/US100").mock(
             return_value=httpx.Response(200, json=indicators_body(uncovered=[gap]))
         )
@@ -145,7 +166,9 @@ class TestReadingFacts:
             "settled": False,
             "error": "no minute series for US100",
         }
-        respx.get(f"{BASE}/candles/US100").mock(return_value=httpx.Response(200, json=candles_body()))
+        respx.get(f"{BASE}/candles/US100").mock(
+            return_value=httpx.Response(200, json=candles_body())
+        )
         respx.post(f"{BASE}/indicators/US100").mock(return_value=httpx.Response(200, json=body))
 
         async with client() as http:
@@ -186,7 +209,9 @@ class TestWhenTheArchiveWillNotAnswer:
         mismatch here would hand a strategy one indicator's numbers under another's name."""
         body = indicators_body()
         body["results"][0], body["results"][2] = body["results"][2], body["results"][0]
-        respx.get(f"{BASE}/candles/US100").mock(return_value=httpx.Response(200, json=candles_body()))
+        respx.get(f"{BASE}/candles/US100").mock(
+            return_value=httpx.Response(200, json=candles_body())
+        )
         respx.post(f"{BASE}/indicators/US100").mock(return_value=httpx.Response(200, json=body))
 
         async with client() as http:

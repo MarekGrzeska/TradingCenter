@@ -27,7 +27,11 @@ def market_payload(
         "question": "Will it?",
         "outcomes": json.dumps(list(outcomes)),
         "clobTokenIds": json.dumps(
-            list(tokens if tokens is not None else [f"{market_id}-t{i}" for i in range(len(outcomes))])
+            list(
+                tokens
+                if tokens is not None
+                else [f"{market_id}-t{i}" for i in range(len(outcomes))]
+            )
         ),
         "closed": closed,
     }
@@ -143,7 +147,9 @@ class TestPrices:
         payload = event_payload(
             market_payload(market_id="a", prices=("0.465", "0.535")),
             market_payload(
-                market_id="b", outcomes=("X", "Y", "Z"), prices=("0.2", "0.3", "0.5"),
+                market_id="b",
+                outcomes=("X", "Y", "Z"),
+                prices=("0.2", "0.3", "0.5"),
                 last_trade=None,
             ),
         )

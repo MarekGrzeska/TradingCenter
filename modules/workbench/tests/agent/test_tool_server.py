@@ -64,7 +64,10 @@ def _stand_in_server(port: int) -> FastMCP:
     # into one content block *per item*, so a client reading `content` sees N JSON documents back to back.
     @mcp.tool(description="Lists pairs the typed way — the shape that broke the client.")
     def list_pairs_typed() -> list[_PairOut]:
-        return [_PairOut(symbol="US100", resolution="MINUTE_5"), _PairOut(symbol="US100", resolution="HOUR")]
+        return [
+            _PairOut(symbol="US100", resolution="MINUTE_5"),
+            _PairOut(symbol="US100", resolution="HOUR"),
+        ]
 
     return mcp
 
@@ -197,7 +200,6 @@ async def test_no_configured_server_means_no_tools_and_no_calls() -> None:
     assert "not configured" in outcome.text
 
 
-
 def _trading_stand_in(port: int) -> FastMCP:
     """trading-mcp's own annotations, on trading-mcp's own three shapes: a read, a write,
     and one carrying no annotation at all — the case that must not be read as a read."""
@@ -212,9 +214,7 @@ def _trading_stand_in(port: int) -> FastMCP:
 
     @mcp.tool(
         description="Sends an order.",
-        annotations=ToolAnnotations(
-            readOnlyHint=False, destructiveHint=True, idempotentHint=False
-        ),
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False),
     )
     def place_order(symbol: str) -> str:
         return f"sent for {symbol}"
@@ -352,7 +352,6 @@ async def test_a_slow_write_times_out_as_unknown() -> None:
     assert outcome.kind is ToolOutcomeKind.UNKNOWN
     assert "did not answer within" in outcome.text
     assert "may have gone through" in outcome.text
-
 
 
 async def test_a_call_survives_the_server_restarting_under_it() -> None:

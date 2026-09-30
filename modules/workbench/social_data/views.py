@@ -31,9 +31,7 @@ def window(
     return end - timedelta(hours=hours or default_hours), end
 
 
-def is_stale(
-    state: SourceState, *, interval_seconds: int, after_ticks: int, now: datetime
-) -> bool:
+def is_stale(state: SourceState, *, interval_seconds: int, after_ticks: int, now: datetime) -> bool:
     """Whether the archive has stopped hearing from a source. Measured from the last success and
     not from the last attempt: a source failing every minute is silent, however busy the loop is."""
     last = state.last_success_at or state.collecting_since

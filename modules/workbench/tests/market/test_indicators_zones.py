@@ -158,7 +158,10 @@ class TestBodyGap:
             close=np.array([5.0, 10.5, 21.5]),
         )
         range_gap = get("range_gap")
-        assert _own_series_zones(range_gap, series, {"skip_session_gaps": 0}, _no_session_gaps(3)) == []
+        assert (
+            _own_series_zones(range_gap, series, {"skip_session_gaps": 0}, _no_session_gaps(3))
+            == []
+        )
 
         body_gap = get("body_gap")
         [zone] = _own_series_zones(body_gap, series, {"skip_session_gaps": 0}, _no_session_gaps(3))

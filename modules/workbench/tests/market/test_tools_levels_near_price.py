@@ -75,9 +75,7 @@ async def test_merges_levels_zones_and_markers_sorted_by_distance(tool_server, a
     archive.with_series([candle(START, close=100.0)])
     archive.compute_with = _answering()
 
-    _content, structured = await tool_server.call_tool(
-        "levels_near_price", {"symbol": "US100"}
-    )
+    _content, structured = await tool_server.call_tool("levels_near_price", {"symbol": "US100"})
 
     assert structured["reference_price"] == 100.0
     kinds_by_distance = [item["kind"] for item in structured["items"]]
@@ -88,9 +86,7 @@ async def test_merges_levels_zones_and_markers_sorted_by_distance(tool_server, a
 async def test_no_candidates_for_a_group_is_refused(tool_server) -> None:
     """`averages` is all `lines` — nothing in it can sit on a price axis as a level."""
     with pytest.raises(ToolError, match="no levels/zones/markers"):
-        await tool_server.call_tool(
-            "levels_near_price", {"symbol": "US100", "group": "averages"}
-        )
+        await tool_server.call_tool("levels_near_price", {"symbol": "US100", "group": "averages"})
 
 
 async def test_no_price_to_measure_from_is_refused(tool_server, archive) -> None:
@@ -111,9 +107,7 @@ async def test_a_tracked_pair_with_an_empty_window_is_refused_differently(
         await tool_server.call_tool("levels_near_price", {"symbol": "US100"})
 
 
-async def test_more_candidates_than_the_batch_size_are_all_surveyed(
-    tool_server, archive
-) -> None:
+async def test_more_candidates_than_the_batch_size_are_all_surveyed(tool_server, archive) -> None:
     archive.with_series([candle(START, close=100.0)])
     every_entry = {
         entry.id: (
@@ -132,9 +126,7 @@ async def test_more_candidates_than_the_batch_size_are_all_surveyed(
 
     # 16 candidates batched into ceil(16/10) = 2 calls, and every one of them surveyed.
     assert len(archive.computations) == 2
-    surveyed = {
-        spec.id for _symbol, request in archive.computations for spec in request.specs
-    }
+    surveyed = {spec.id for _symbol, request in archive.computations for spec in request.specs}
     assert surveyed == set(every_entry)
     assert structured["omitted"] == len(every_entry) - len(structured["items"])
 
@@ -148,9 +140,7 @@ async def test_a_group_narrows_the_survey(tool_server, archive) -> None:
     )
 
     assert structured["group"] == "zones"
-    surveyed = {
-        spec.id for _symbol, request in archive.computations for spec in request.specs
-    }
+    surveyed = {spec.id for _symbol, request in archive.computations for spec in request.specs}
     assert surveyed == {
         entry.id for entry in service.catalogue().indicators if entry.group == "zones"
     }

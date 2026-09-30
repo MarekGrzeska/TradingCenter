@@ -99,7 +99,9 @@ async def test_a_model_gets_the_original_unless_it_asks_for_the_translation(tool
 @pytest.mark.db
 async def test_narrowing_by_score_reads_a_stored_reading(tool_server, pool) -> None:
     async with pool.acquire() as conn:
-        await store.insert_new_posts(conn, [raw_post("scored", minutes_ago=5), raw_post("plain", minutes_ago=6)])
+        await store.insert_new_posts(
+            conn, [raw_post("scored", minutes_ago=5), raw_post("plain", minutes_ago=6)]
+        )
         scored = await store.post_by_external_id(conn, TRUTH_SOCIAL, "scored")
         assert scored is not None
         await store.save_analysis(conn, scored.id, topics=["tariffs"], score=9, model="analyst")

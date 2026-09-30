@@ -353,9 +353,15 @@ async def test_record_tool_calls_numbers_positions_within_each_round(pool, db) -
         session_id=session_id,
         message_id=reply.id,
         calls=[
-            RecordedCall(round_index=0, name="a", arguments={}, outcome="ok", text="1", duration_ms=1),
-            RecordedCall(round_index=0, name="b", arguments={}, outcome="ok", text="2", duration_ms=1),
-            RecordedCall(round_index=1, name="c", arguments={}, outcome="ok", text="3", duration_ms=1),
+            RecordedCall(
+                round_index=0, name="a", arguments={}, outcome="ok", text="1", duration_ms=1
+            ),
+            RecordedCall(
+                round_index=0, name="b", arguments={}, outcome="ok", text="2", duration_ms=1
+            ),
+            RecordedCall(
+                round_index=1, name="c", arguments={}, outcome="ok", text="3", duration_ms=1
+            ),
         ],
     )
 
@@ -420,7 +426,6 @@ async def test_a_turn_with_tools_runs_the_prompt_that_says_that(pool, db) -> Non
     assert provider.calls[0]["system_prompt"] == revision.with_tools_body
 
 
-
 async def _order_turn(pool, session_id, *, server, queue=None):
     provider = FakeProvider(
         [
@@ -471,9 +476,7 @@ async def test_an_order_whose_answer_never_came_is_recorded_as_unknown(pool, db)
     assert "may have gone through" in calls[0].result_text
 
 
-async def test_a_turn_that_dies_with_the_order_in_flight_still_leaves_it_unknown(
-    pool, db
-) -> None:
+async def test_a_turn_that_dies_with_the_order_in_flight_still_leaves_it_unknown(pool, db) -> None:
     # specs/agent-trading, "Tura umiera po złożeniu zlecenia"
     session_id = await _new_session(db)
 
@@ -494,9 +497,7 @@ async def test_a_turn_that_dies_after_the_order_settled_keeps_the_settled_row(po
     then did the turn die. The row keeps what it learned rather than reverting to unknown."""
     session_id = await _new_session(db)
 
-    await _order_turn(
-        pool, session_id, server=TradingServer(), queue=QueueThatDiesOnTheFirstCall()
-    )
+    await _order_turn(pool, session_id, server=TradingServer(), queue=QueueThatDiesOnTheFirstCall())
 
     orphans = await store.get_session_orphan_tool_calls(db, session_id=session_id)
     assert [(call.tool_name, call.outcome) for call in orphans] == [("place_order", "ok")]
@@ -585,12 +586,8 @@ async def test_attaching_never_claims_a_row_that_already_belongs_to_a_reply(pool
             prompt_version="v1",
             incomplete=False,
         )
-        await store.attach_tool_calls_to_message(
-            conn, tool_call_ids=[row_id], message_id=first.id
-        )
-        await store.attach_tool_calls_to_message(
-            conn, tool_call_ids=[row_id], message_id=second.id
-        )
+        await store.attach_tool_calls_to_message(conn, tool_call_ids=[row_id], message_id=first.id)
+        await store.attach_tool_calls_to_message(conn, tool_call_ids=[row_id], message_id=second.id)
 
     assert [call.id for call in await store.get_tool_calls(db, message_id=first.id)] == [row_id]
     assert await store.get_tool_calls(db, message_id=second.id) == []

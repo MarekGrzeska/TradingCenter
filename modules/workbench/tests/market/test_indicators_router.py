@@ -39,7 +39,6 @@ def candle(offset: int, **overrides) -> Candle:
     )
 
 
-
 class TestResultShapeOrError:
     """`market-data-indicators` spec, "Wynik ma jeden z czterech kształtów" — enforced on
     the model rather than left to whoever writes the next branch of `_result_out`."""
@@ -66,7 +65,6 @@ class TestResultShapeOrError:
     def test_two_shapes_at_once_are_refused_as_before(self):
         with pytest.raises(ValidationError, match="exactly one of"):
             IndicatorResultOut(id="ema", params={}, settled=True, lines={"ema": []}, zones=[])
-
 
 
 @pytest.fixture
@@ -143,7 +141,7 @@ async def test_computes_a_line_indicator_over_the_requested_range(api, pool) -> 
 
 
 class TestResultOrder:
-    """"Kolejność wyników" — position is the only thing binding a result back to the spec that asked for
+    """ "Kolejność wyników" — position is the only thing binding a result back to the spec that asked for
     it: two identical specs are indistinguishable by id or params."""
 
     async def test_results_come_back_in_the_order_they_were_asked_for(self, api, pool) -> None:
@@ -346,14 +344,21 @@ async def test_the_response_names_its_side_and_algorithm_version(api) -> None:
     assert body["algorithm_version"] >= 1
 
 
-
 async def test_swing_points_are_returned_as_markers(api, pool) -> None:
     # A clean up-down-up wiggle so bar 5 (offset 25) is an unambiguous swing high
     # confirmed by n=2 bars either side.
     heights = {
-        30: 0.0, 29: 0.2, 28: 0.4, 27: 0.6, 26: 0.8,
+        30: 0.0,
+        29: 0.2,
+        28: 0.4,
+        27: 0.6,
+        26: 0.8,
         25: 2.0,
-        24: 0.8, 23: 0.6, 22: 0.4, 21: 0.2, 20: 0.0,
+        24: 0.8,
+        23: 0.6,
+        22: 0.4,
+        21: 0.2,
+        20: 0.0,
     }
     async with pool.acquire() as conn:
         await write_candles(
@@ -386,10 +391,23 @@ async def test_swing_points_are_returned_as_markers(api, pool) -> None:
 
 async def test_level_clusters_are_returned_with_a_count(api, pool) -> None:
     heights = {
-        30: 0.0, 29: 0.2, 28: 0.4, 27: 0.6, 26: 3.0,
-        25: 0.6, 24: 0.4, 23: 0.2, 22: 0.0, 21: 0.2,
-        20: 0.4, 19: 0.6, 18: 3.05,
-        17: 0.6, 16: 0.4, 15: 0.2, 14: 0.0,
+        30: 0.0,
+        29: 0.2,
+        28: 0.4,
+        27: 0.6,
+        26: 3.0,
+        25: 0.6,
+        24: 0.4,
+        23: 0.2,
+        22: 0.0,
+        21: 0.2,
+        20: 0.4,
+        19: 0.6,
+        18: 3.05,
+        17: 0.6,
+        16: 0.4,
+        15: 0.2,
+        14: 0.0,
     }
     async with pool.acquire() as conn:
         await write_candles(
@@ -454,7 +472,11 @@ async def test_htf_levels_day_reads_the_previous_closed_day(api, pool) -> None:
         await write_candles(
             conn,
             [
-                candle(0, resolution=Resolution.MINUTE_15, period_start=display_day + timedelta(minutes=m))
+                candle(
+                    0,
+                    resolution=Resolution.MINUTE_15,
+                    period_start=display_day + timedelta(minutes=m),
+                )
                 for m in range(0, 24 * 60, 15)
             ],
         )
@@ -504,7 +526,6 @@ async def test_htf_levels_names_the_missing_day_series_in_its_own_result(api, po
     assert "DAY" in results["htf_levels_day"]["error"]
     # No shape at all — an empty `levels` would read as "computed, found none".
     assert results["htf_levels_day"]["levels"] is None
-
 
 
 _TODAY = NOW.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -643,7 +664,6 @@ async def test_session_range_reads_the_minute_series_regardless_of_requested_res
     assert zone["bottom"] == pytest.approx(104.0)
 
 
-
 async def test_time_profile_names_the_missing_minute_series_in_its_own_result(api, pool) -> None:
     async with pool.acquire() as conn:
         await write_candles(
@@ -715,7 +735,6 @@ async def test_a_wide_request_hiding_a_bigger_minute_read_is_refused(api, pool) 
     )
     assert response.status_code == 422
     assert "ceiling" in response.json()["detail"]
-
 
 
 class TestPartialAnswer:

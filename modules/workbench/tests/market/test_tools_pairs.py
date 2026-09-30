@@ -51,9 +51,7 @@ async def test_nothing_tracked_is_an_empty_list_not_a_refusal(tool_server, archi
 
 
 async def test_list_tracked_pairs_reads_the_archive(tool_server, archive) -> None:
-    archive.pairs = [
-        tracked(candle_count=42, latest_candle=datetime(2020, 1, 1, tzinfo=UTC))
-    ]
+    archive.pairs = [tracked(candle_count=42, latest_candle=datetime(2020, 1, 1, tzinfo=UTC))]
 
     _content, structured = await tool_server.call_tool("list_tracked_pairs", {})
 

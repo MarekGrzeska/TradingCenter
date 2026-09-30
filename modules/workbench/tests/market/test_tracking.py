@@ -54,11 +54,8 @@ def candle(symbol: str = "US100", resolution: Resolution = Resolution.MINUTE, **
     )
 
 
-
 def test_a_pair_that_has_collected_nothing_says_so() -> None:
-    assert (
-        collection_state(Resolution.MINUTE, None, MOMENT) is CollectionState.NEVER_COLLECTED
-    )
+    assert collection_state(Resolution.MINUTE, None, MOMENT) is CollectionState.NEVER_COLLECTED
 
 
 def test_a_fresh_series_is_collecting() -> None:
@@ -123,7 +120,6 @@ def test_lateness_is_measured_in_the_pair_s_own_periods() -> None:
     latest = MOMENT - timedelta(minutes=10)
     assert collection_state(Resolution.MINUTE, latest, MOMENT, True) is CollectionState.STALLED
     assert collection_state(Resolution.HOUR, latest, MOMENT, True) is CollectionState.COLLECTING
-
 
 
 @pytest.mark.db
@@ -227,7 +223,6 @@ async def test_additions_racing_each_other_cannot_overrun_the_ceiling(
     assert len(await read_tracked(db)) == 2
 
 
-
 @pytest.mark.db
 async def test_untracking_stops_collection(db: asyncpg.Connection) -> None:
     await track(db, "US100", Resolution.MINUTE, LIMIT)
@@ -290,7 +285,6 @@ async def test_tracking_a_stopped_pair_again_resumes_the_same_decision(
     assert len(await all_pairs(db)) == 1
 
 
-
 @pytest.mark.db
 async def test_the_configuration_survives_a_restart(
     db: asyncpg.Connection, migrated_url: str
@@ -314,7 +308,6 @@ async def test_the_configuration_survives_a_restart(
         ("US100", Resolution.MINUTE),
         ("BTCUSD", Resolution.MINUTE_5),
     }
-
 
 
 @pytest.mark.db
@@ -409,9 +402,7 @@ async def test_the_status_reports_collection_stalled_when_the_market_is_open(
     await track(db, "US100", Resolution.MINUTE, LIMIT)
     await write_candles(db, [candle(period_start=MOMENT - timedelta(hours=1))])
 
-    [status] = await read_status(
-        db, market_open={("US100", Resolution.MINUTE): True}, now=MOMENT
-    )
+    [status] = await read_status(db, market_open={("US100", Resolution.MINUTE): True}, now=MOMENT)
 
     assert status.collection is CollectionState.STALLED
 
@@ -421,9 +412,7 @@ async def test_the_status_does_not_call_a_shut_market_a_fault(db: asyncpg.Connec
     await track(db, "US100", Resolution.MINUTE, LIMIT)
     await write_candles(db, [candle(period_start=MOMENT - timedelta(hours=1))])
 
-    [status] = await read_status(
-        db, market_open={("US100", Resolution.MINUTE): False}, now=MOMENT
-    )
+    [status] = await read_status(db, market_open={("US100", Resolution.MINUTE): False}, now=MOMENT)
 
     assert status.collection is CollectionState.MARKET_CLOSED
 
@@ -433,9 +422,7 @@ async def test_each_pair_is_judged_by_its_own_candles(db: asyncpg.Connection) ->
     await track(db, "US100", Resolution.MINUTE, LIMIT)
     await track(db, "GOLD", Resolution.MINUTE, LIMIT)
     await write_candles(db, [candle(symbol="US100", period_start=MOMENT)])
-    await write_candles(
-        db, [candle(symbol="GOLD", period_start=MOMENT - timedelta(hours=1))]
-    )
+    await write_candles(db, [candle(symbol="GOLD", period_start=MOMENT - timedelta(hours=1))])
 
     open_now = {("US100", Resolution.MINUTE): True, ("GOLD", Resolution.MINUTE): True}
     by_symbol = {s.symbol: s for s in await read_status(db, market_open=open_now, now=MOMENT)}
@@ -456,7 +443,6 @@ async def test_candles_at_another_resolution_do_not_count_as_freshness(
 
     assert status.latest_candle is None
     assert status.collection is CollectionState.NEVER_COLLECTED
-
 
 
 @pytest.fixture
@@ -540,7 +526,6 @@ async def test_validation_happens_before_the_ceiling_is_spent(
     assert len(await read_tracked(db)) == 1
 
 
-
 def test_default_collect_from_is_default_bars_back() -> None:
     now = MOMENT
     result = default_collect_from(Resolution.MINUTE, 5000, now)
@@ -584,7 +569,9 @@ async def test_re_tracking_with_a_later_moment_does_not_abandon_history(
     original = MOMENT - timedelta(days=365)
     await track(db, "US100", Resolution.MINUTE, LIMIT, collect_from=original)
 
-    pair = await track(db, "US100", Resolution.MINUTE, LIMIT, collect_from=MOMENT - timedelta(days=30))
+    pair = await track(
+        db, "US100", Resolution.MINUTE, LIMIT, collect_from=MOMENT - timedelta(days=30)
+    )
 
     assert pair.collect_from == original
 

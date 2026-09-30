@@ -45,7 +45,9 @@ class TestTheTick:
             markets=(
                 fakes.market_payload("m-1", prices=("0.6", "0.4")),
                 fakes.market_payload(
-                    "m-2", outcomes=("A", "B", "C"), prices=("0.2", "0.3", "0.5"),
+                    "m-2",
+                    outcomes=("A", "B", "C"),
+                    prices=("0.2", "0.3", "0.5"),
                     last_trade=None,
                 ),
             )
@@ -61,7 +63,11 @@ class TestTheTick:
             latest = await store.latest_samples(conn)
         assert len(latest) == 5
         assert sorted(str(s.midpoint) for s in latest.values()) == [
-            "0.200000", "0.300000", "0.400000", "0.500000", "0.600000",
+            "0.200000",
+            "0.300000",
+            "0.400000",
+            "0.500000",
+            "0.600000",
         ]
 
     async def test_the_same_request_notices_a_market_the_provider_added(self, pool) -> None:
@@ -167,7 +173,9 @@ class TestATickIsAWindowNotAnInstant:
 
         assert len(ranges) == 1, "two ticks, one range — they touch"
 
-    async def test_ticks_spaced_as_the_loop_spaces_them_still_merge(self, pool, monkeypatch) -> None:
+    async def test_ticks_spaced_as_the_loop_spaces_them_still_merge(
+        self, pool, monkeypatch
+    ) -> None:
         """The loop sleeps a whole interval *after* a pass, so ticks are always more than one interval
         apart. Covering one interval never touched: 21 000 ranges per outcome in production by 23 September."""
         payload = fakes.event_payload(markets=(fakes.market_payload("m-1", prices=("0.6", "0.4")),))
@@ -176,7 +184,9 @@ class TestATickIsAWindowNotAnInstant:
         start = _now()
 
         for late_by in (0, 75, 150, 420):
-            monkeypatch.setattr(ingest_module, "_now", lambda at=start + timedelta(seconds=late_by): at)
+            monkeypatch.setattr(
+                ingest_module, "_now", lambda at=start + timedelta(seconds=late_by): at
+            )
             await sampler.tick()
 
         async with pool.acquire() as conn:
@@ -242,9 +252,7 @@ class TestBackfill:
             )
         assert [s.observed_at.timestamp() for s in series] == [float(inside)]
 
-    async def test_an_empty_answer_records_no_boundary_and_no_collected_window(
-        self, pool
-    ) -> None:
+    async def test_an_empty_answer_records_no_boundary_and_no_collected_window(self, pool) -> None:
         """Writing "the provider has nothing older" from a response that said nothing at all
         would stop this module ever asking again."""
         event_id = await track(pool, fakes.event_payload())
@@ -264,9 +272,7 @@ class TestBackfill:
         """Otherwise the gap reads as "nothing traded then" for ever, and nothing comes
         back to it."""
         event_id = await track(pool, fakes.event_payload())
-        fake = fakes.FakeProvider(
-            history={"m-1-t0": provider.ProviderRefused("429"), "m-1-t1": []}
-        )
+        fake = fakes.FakeProvider(history={"m-1-t0": provider.ProviderRefused("429"), "m-1-t1": []})
 
         await ingest(pool, fake, window_days=15).backfill_event(
             event_id, since=_now() - timedelta(days=5)
@@ -295,9 +301,7 @@ class TestBackfill:
 
 
 class TestTheProvidersOwnBoundary:
-    async def test_a_backfill_does_not_reach_before_what_the_provider_admits_to(
-        self, pool
-    ) -> None:
+    async def test_a_backfill_does_not_reach_before_what_the_provider_admits_to(self, pool) -> None:
         """The clamp was inverted — a guaranteed no-op — so the boundary the provider taught us limited
         nothing and every restart re-requested the same known-empty windows."""
         payload = fakes.event_payload(markets=(fakes.market_payload("m-1", prices=("0.6", "0.4")),))
@@ -329,10 +333,7 @@ class TestClosingTheGapARestartLeaves:
             outcomes = await store.outcomes_of_event(conn, event_id)
             await store.record_samples(
                 conn,
-                [
-                    _sample(outcome_id, stale)
-                    for outcome_id, _, _ in outcomes
-                ],
+                [_sample(outcome_id, stale) for outcome_id, _, _ in outcomes],
             )
         fake = fakes.FakeProvider({"e-1": payload})
 
@@ -464,12 +465,16 @@ async def test_a_backfill_works_on_a_few_outcomes_at_a_time(pool) -> None:
     and an event has many outcomes. The event still gets all of them, a few at a time."""
     names = tuple(f"O{i}" for i in range(10))
     payload = fakes.event_payload(
-        markets=(fakes.market_payload("m-1", outcomes=names, prices=("0.1",) * 10, last_trade=None),)
+        markets=(
+            fakes.market_payload("m-1", outcomes=names, prices=("0.1",) * 10, last_trade=None),
+        )
     )
     event_id = await track(pool, payload)
     fake = CountingProvider()
 
-    await ingest(pool, fake, window_days=15).backfill_event(event_id, since=_now() - timedelta(days=1))
+    await ingest(pool, fake, window_days=15).backfill_event(
+        event_id, since=_now() - timedelta(days=1)
+    )
 
     assert len({token for token, _, _ in fake.history_calls}) == 10, "every outcome was asked for"
     assert fake.most_in_flight <= 4

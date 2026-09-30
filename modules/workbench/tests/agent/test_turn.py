@@ -37,9 +37,7 @@ class FakeProvider:
         self._chunks = chunks
         self._then_raise = then_raise
 
-    async def stream(
-        self, *, model: str, system_prompt: str, given, tools=(), rounds=()
-    ):
+    async def stream(self, *, model: str, system_prompt: str, given, tools=(), rounds=()):
         for chunk in self._chunks:
             yield chunk
         if self._then_raise:
@@ -183,7 +181,9 @@ async def test_a_reply_keeps_its_version_after_the_prompt_is_later_edited(pool, 
     # Editing the prompt between two turns of the same rozmowa must not reach back and relabel the first.
     session_id = await _new_session(db)
     provider = FakeProvider([TextDelta("first"), UsageReport(1, 1, None, None)])
-    await run_turn(pool, session_id=session_id, model_entry=LUNA, provider=provider, queue=RecordingQueue())
+    await run_turn(
+        pool, session_id=session_id, model_entry=LUNA, provider=provider, queue=RecordingQueue()
+    )
 
     first_reply = (await store.get_messages(db, session_id=session_id))[-1]
     assert first_reply.prompt_version == "v11"
@@ -192,7 +192,9 @@ async def test_a_reply_keeps_its_version_after_the_prompt_is_later_edited(pool, 
 
     await store.append_operator_message(db, session_id=session_id, content="again")
     provider = FakeProvider([TextDelta("second"), UsageReport(1, 1, None, None)])
-    await run_turn(pool, session_id=session_id, model_entry=LUNA, provider=provider, queue=RecordingQueue())
+    await run_turn(
+        pool, session_id=session_id, model_entry=LUNA, provider=provider, queue=RecordingQueue()
+    )
 
     messages = await store.get_messages(db, session_id=session_id)
     second_reply = messages[-1]
@@ -206,9 +208,7 @@ async def test_usage_reported_before_a_failure_is_still_recorded(pool, db) -> No
     # specs/agent-usage, "Wywołanie zakończone błędem po tym, jak model zaczął
     # odpowiadać, MUST zapisać zużycie, które zdążyło powstać"
     session_id = await _new_session(db)
-    provider = FakeProvider(
-        [TextDelta("x"), UsageReport(5, 2, None, None)], then_raise=True
-    )
+    provider = FakeProvider([TextDelta("x"), UsageReport(5, 2, None, None)], then_raise=True)
     queue = RecordingQueue()
 
     await run_turn(pool, session_id=session_id, model_entry=LUNA, provider=provider, queue=queue)

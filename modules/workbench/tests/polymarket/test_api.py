@@ -28,9 +28,7 @@ async def outcomes_of(pool, event_id: int):
 
 class TestTracking:
     async def test_an_address_brings_an_event_under_observation(self, api, app, pool) -> None:
-        app.state.provider = fakes.FakeProvider(
-            by_slug={"an-event": fakes.event_payload()}
-        )
+        app.state.provider = fakes.FakeProvider(by_slug={"an-event": fakes.event_payload()})
 
         response = await api.post(
             "/events",
@@ -47,7 +45,7 @@ class TestTracking:
     async def test_an_event_the_provider_does_not_have_is_a_404_not_a_failure(
         self, api, app
     ) -> None:
-        """"The provider has no such event" tells the operator something; "the provider
+        """ "The provider has no such event" tells the operator something; "the provider
         refused" tells the caller to try again."""
         app.state.provider = fakes.FakeProvider(by_slug={})
 
@@ -56,9 +54,7 @@ class TestTracking:
         assert response.status_code == 404
         assert "has no event" in response.json()["detail"]
 
-    async def test_a_provider_refusal_is_a_502_and_says_which_side_failed(
-        self, api, app
-    ) -> None:
+    async def test_a_provider_refusal_is_a_502_and_says_which_side_failed(self, api, app) -> None:
         app.state.provider = fakes.FakeProvider(
             by_slug={"x": provider.ProviderRefused("503 from the provider")}
         )
@@ -68,18 +64,14 @@ class TestTracking:
         assert response.status_code == 502
         assert "the provider refused" in response.json()["detail"]
 
-    async def test_the_ceiling_refuses_with_what_to_do_first(
-        self, api, app, settings
-    ) -> None:
-        app.state.settings = settings.model_copy(
-            update={"max_tracked_events": 1}
-        )
+    async def test_the_ceiling_refuses_with_what_to_do_first(self, api, app, settings) -> None:
+        app.state.settings = settings.model_copy(update={"max_tracked_events": 1})
         app.state.provider = fakes.FakeProvider(
             by_slug={
                 "one": fakes.event_payload("e-1", slug="one"),
-                "two": fakes.event_payload("e-2", slug="two", markets=(
-                    fakes.market_payload("m-2"),
-                )),
+                "two": fakes.event_payload(
+                    "e-2", slug="two", markets=(fakes.market_payload("m-2"),)
+                ),
             }
         )
         assert (await api.post("/events", json={"reference": "one"})).status_code == 200
@@ -89,12 +81,8 @@ class TestTracking:
         assert response.status_code == 409
         assert "the operator's to do" in response.json()["detail"]
 
-    async def test_tracking_the_same_event_twice_says_so_rather_than_erring(
-        self, api, app
-    ) -> None:
-        app.state.provider = fakes.FakeProvider(
-            by_slug={"an-event": fakes.event_payload()}
-        )
+    async def test_tracking_the_same_event_twice_says_so_rather_than_erring(self, api, app) -> None:
+        app.state.provider = fakes.FakeProvider(by_slug={"an-event": fakes.event_payload()})
         await api.post("/events", json={"reference": "an-event"})
 
         response = await api.post("/events", json={"reference": "an-event"})
@@ -109,8 +97,14 @@ class TestTracking:
         async with pool.acquire() as conn:
             await store.record_samples(
                 conn,
-                [Sample(outcome_id=outcome_id, observed_at=_now(),
-                        midpoint=Decimal("0.5"), source=Surface.GAMMA)],
+                [
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=_now(),
+                        midpoint=Decimal("0.5"),
+                        source=Surface.GAMMA,
+                    )
+                ],
             )
 
         response = await api.delete("/events/e-1")
@@ -135,16 +129,20 @@ class TestTracking:
 
 
 class TestDeletion:
-    async def test_deleting_history_takes_the_collected_ranges_with_it(
-        self, api, pool
-    ) -> None:
+    async def test_deleting_history_takes_the_collected_ranges_with_it(self, api, pool) -> None:
         event_id = await observe(pool, fakes.event_payload())
         outcome_id = (await outcomes_of(pool, event_id))[0][0]
         async with pool.acquire() as conn:
             await store.record_samples(
                 conn,
-                [Sample(outcome_id=outcome_id, observed_at=_now(),
-                        midpoint=Decimal("0.5"), source=Surface.GAMMA)],
+                [
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=_now(),
+                        midpoint=Decimal("0.5"),
+                        source=Surface.GAMMA,
+                    )
+                ],
             )
             await store.record_collected(conn, outcome_id, _now() - timedelta(hours=1), _now())
 
@@ -158,16 +156,15 @@ class TestDeletion:
 
 
 class TestReads:
-    async def test_the_snapshot_is_one_read_over_every_tracked_outcome(
-        self, api, pool
-    ) -> None:
+    async def test_the_snapshot_is_one_read_over_every_tracked_outcome(self, api, pool) -> None:
         event_id = await observe(
             pool,
             fakes.event_payload(
                 markets=(
                     fakes.market_payload("m-1"),
-                    fakes.market_payload("m-2", outcomes=("A", "B", "C"),
-                                         prices=("0.2", "0.3", "0.5")),
+                    fakes.market_payload(
+                        "m-2", outcomes=("A", "B", "C"), prices=("0.2", "0.3", "0.5")
+                    ),
                 )
             ),
         )
@@ -175,8 +172,14 @@ class TestReads:
             for outcome_id, _, _ in await store.outcomes_of_event(conn, event_id):
                 await store.record_samples(
                     conn,
-                    [Sample(outcome_id=outcome_id, observed_at=_now(),
-                            midpoint=Decimal("0.5"), source=Surface.GAMMA)],
+                    [
+                        Sample(
+                            outcome_id=outcome_id,
+                            observed_at=_now(),
+                            midpoint=Decimal("0.5"),
+                            source=Surface.GAMMA,
+                        )
+                    ],
                 )
 
         body = (await api.get("/snapshot")).json()
@@ -217,9 +220,7 @@ class TestBackfillStartsOnTracking:
         assert answer.status_code == 200
         assert len(app.state.ingest.backfilled) == 1
 
-    async def test_tracking_the_same_event_again_reaches_back_for_nothing(
-        self, api, app
-    ) -> None:
+    async def test_tracking_the_same_event_again_reaches_back_for_nothing(self, api, app) -> None:
         app.state.provider = fakes.FakeProvider(by_slug={"an-event": fakes.event_payload()})
         body = {"reference": "https://polymarket.com/event/an-event"}
         await api.post("/events", json=body)
@@ -254,8 +255,14 @@ class TestWindows:
         async with pool.acquire() as conn:
             await store.record_samples(
                 conn,
-                [Sample(outcome_id=outcome_id, observed_at=_now(),
-                        midpoint=Decimal("0.5"), source=Surface.GAMMA)],
+                [
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=_now(),
+                        midpoint=Decimal("0.5"),
+                        source=Surface.GAMMA,
+                    )
+                ],
             )
 
         body = (await api.get("/events/e-1/changes")).json()
@@ -276,10 +283,18 @@ class TestWindows:
             await store.record_samples(
                 conn,
                 [
-                    Sample(outcome_id=outcome_id, observed_at=base_at,
-                           midpoint=Decimal("0.4"), source=Surface.GAMMA),
-                    Sample(outcome_id=outcome_id, observed_at=_now(),
-                           midpoint=Decimal("0.5"), source=Surface.GAMMA),
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=base_at,
+                        midpoint=Decimal("0.4"),
+                        source=Surface.GAMMA,
+                    ),
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=_now(),
+                        midpoint=Decimal("0.5"),
+                        source=Surface.GAMMA,
+                    ),
                 ],
             )
 
@@ -300,10 +315,18 @@ class TestWindows:
             await store.record_samples(
                 conn,
                 [
-                    Sample(outcome_id=outcome_id, observed_at=_now() - timedelta(hours=20),
-                           midpoint=Decimal("0.4"), source=Surface.GAMMA),
-                    Sample(outcome_id=outcome_id, observed_at=_now(),
-                           midpoint=Decimal("0.5"), source=Surface.GAMMA),
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=_now() - timedelta(hours=20),
+                        midpoint=Decimal("0.4"),
+                        source=Surface.GAMMA,
+                    ),
+                    Sample(
+                        outcome_id=outcome_id,
+                        observed_at=_now(),
+                        midpoint=Decimal("0.5"),
+                        source=Surface.GAMMA,
+                    ),
                 ],
             )
 

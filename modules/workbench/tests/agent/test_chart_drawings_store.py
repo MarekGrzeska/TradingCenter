@@ -229,7 +229,9 @@ async def test_update_changes_only_the_fields_given(db) -> None:
 
 
 async def test_update_of_an_unknown_id_answers_none(db) -> None:
-    result = await store.update_drawing(db, drawing_id=999_999, price_a=1.0, price_b=None, label=None)
+    result = await store.update_drawing(
+        db, drawing_id=999_999, price_a=1.0, price_b=None, label=None
+    )
     assert result is None
 
 
@@ -271,9 +273,7 @@ async def test_set_hidden_ignores_an_id_belonging_to_another_symbol(db) -> None:
         db, session_id=None, symbol="GOLD", geometries=[ChartLevel(price=2400.0)]
     )
 
-    switched = await store.set_drawings_hidden(
-        db, symbol="US100", ids=[elsewhere.id], hidden=True
-    )
+    switched = await store.set_drawings_hidden(db, symbol="US100", ids=[elsewhere.id], hidden=True)
 
     assert switched == []
     assert (await store.list_drawings(db, symbol="GOLD"))[0].hidden is False

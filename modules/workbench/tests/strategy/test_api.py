@@ -61,7 +61,8 @@ class TestParameterSets:
     async def test_a_set_is_stored_resolved(self, api) -> None:
         """What is written down is what would be used, not what was typed."""
         response = await api.post(
-            "/parameter-sets", json={"strategy_id": "baseline_ma_cross", "params": {"fast_period": 8}}
+            "/parameter-sets",
+            json={"strategy_id": "baseline_ma_cross", "params": {"fast_period": 8}},
         )
 
         assert response.status_code == 201
@@ -132,9 +133,7 @@ class TestWatches:
 
         assert response.status_code == 422
 
-    async def test_deactivating_a_watch_leaves_the_others_running(
-        self, api_with_archive
-    ) -> None:
+    async def test_deactivating_a_watch_leaves_the_others_running(self, api_with_archive) -> None:
         one = await api_with_archive.post(
             "/watches", json={"strategy_id": "baseline_ma_cross", "symbol": "US100"}
         )
@@ -173,7 +172,7 @@ class TestDecisions:
             )
 
     async def test_refusals_are_listed_too(self, api, pool) -> None:
-        """"The system has not traded in three weeks" is answered by reading them; a list
+        """ "The system has not traded in three weeks" is answered by reading them; a list
         that showed only setups would answer it with silence."""
         await self._record(pool, Decision.no_trade("nothing here"), reason_kind="strategy")
 

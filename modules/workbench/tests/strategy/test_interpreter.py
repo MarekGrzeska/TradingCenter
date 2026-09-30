@@ -115,9 +115,7 @@ class TestThreeValuedLogic:
                     op="all",
                     operands=[
                         Compare(op=">", left=Const(value=1), right=Const(value=5)),
-                        Compare(
-                            op=">", left=FactRead(key="ma", line="ema"), right=Const(value=0)
-                        ),
+                        Compare(op=">", left=FactRead(key="ma", line="ema"), right=Const(value=0)),
                     ],
                 )
             ),
@@ -133,9 +131,7 @@ class TestThreeValuedLogic:
                     op="all",
                     operands=[
                         Compare(op="<", left=Const(value=1), right=Const(value=5)),
-                        Compare(
-                            op=">", left=FactRead(key="ma", line="ema"), right=Const(value=0)
-                        ),
+                        Compare(op=">", left=FactRead(key="ma", line="ema"), right=Const(value=0)),
                     ],
                 )
             ),
@@ -151,9 +147,7 @@ class TestThreeValuedLogic:
                     op="any",
                     operands=[
                         Compare(op="<", left=Const(value=1), right=Const(value=5)),
-                        Compare(
-                            op=">", left=FactRead(key="ma", line="ema"), right=Const(value=0)
-                        ),
+                        Compare(op=">", left=FactRead(key="ma", line="ema"), right=Const(value=0)),
                     ],
                 )
             ),
@@ -294,9 +288,7 @@ class TestAsACatalogueEntry:
     def test_a_revision_becomes_an_ordinary_spec(self) -> None:
         """What makes a clicked strategy indistinguishable downstream: the loop, the gates
         and the backtest are handed a `StrategySpec` and never learn where it came from."""
-        spec = spec_from_rule(
-            strategy_id="written", name="Written", description="d", rule=rule()
-        )
+        spec = spec_from_rule(strategy_id="written", name="Written", description="d", rule=rule())
 
         assert spec.id == "written"
         assert spec.indicators == ("ema",)

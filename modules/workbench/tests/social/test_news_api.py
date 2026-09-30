@@ -8,13 +8,13 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from social_data.news import store
-from social_data.news.sources import SOURCES
+from social_data.news.sources import ENABLED, SOURCES
 
 from .builders import feed_item
 
 pytestmark = pytest.mark.db
 
-SOURCE = SOURCES[0].id
+SOURCE = ENABLED[0].id
 
 
 async def collected(pool, items, *, source=SOURCE, first_fetch_minutes_ago=3, seen_minutes_ago=1):
@@ -126,10 +126,10 @@ async def test_the_sources_lists_every_declared_feed_including_one_that_never_an
     body = (await api.get("/news/sources")).json()
     by_id = {source["source"]: source for source in body["sources"]}
 
-    assert set(by_id) == {source.id for source in SOURCES}
+    assert set(by_id) == {source.id for source in ENABLED}
     assert by_id[SOURCE]["status"] == "ok" and by_id[SOURCE]["items_24h"] == 1
     assert by_id[SOURCE]["delay_max_median_seconds"] == pytest.approx(9 * 60, abs=2)
-    never = by_id[SOURCES[1].id]
+    never = by_id[ENABLED[1].id]
     assert never["status"] == "pending" and never["last_success_at"] is None
     assert never["delay_max_median_seconds"] is None
 

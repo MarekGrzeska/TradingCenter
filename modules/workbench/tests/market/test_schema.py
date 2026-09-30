@@ -30,7 +30,6 @@ async def _table_names(conn: asyncpg.Connection) -> set[str]:
     return {row["tablename"] for row in rows}
 
 
-
 async def test_the_migrations_build_the_three_tables(db: asyncpg.Connection) -> None:
     assert {"candles", "tracked_pairs", "coverage_ranges"} <= await _table_names(db)
 
@@ -42,13 +41,11 @@ async def test_a_candle_is_identified_by_symbol_resolution_and_period_start(
     assert [row["column_name"] for row in rows] == ["symbol", "resolution", "period_start"]
 
 
-
 async def test_a_tracked_pair_is_identified_by_symbol_and_resolution(
     db: asyncpg.Connection,
 ) -> None:
     rows = await db.fetch(PRIMARY_KEY_COLUMNS, "tracked_pairs", "tracked_pairs_pkey")
     assert [row["column_name"] for row in rows] == ["symbol", "resolution"]
-
 
 
 async def test_the_migrations_build_the_job_tables(db: asyncpg.Connection) -> None:
@@ -76,7 +73,6 @@ async def test_a_pair_has_at_most_one_end_of_provider_history(db: asyncpg.Connec
             " VALUES ('US100', 'MINUTE', $1, $1, true, $1)",
             moment.replace(hour=9),
         )
-
 
 
 @pytest.fixture
@@ -108,7 +104,13 @@ async def test_the_migrations_run_forwards_and_back(scratch_database_url: str) -
 
     # Alembic's environment calls asyncio.run, which refuses to nest inside the loop this
     # test is running on. A worker thread has no loop of its own, so it can.
-    tables = {"candles", "tracked_pairs", "coverage_ranges", "collection_jobs", "collection_job_chunks"}
+    tables = {
+        "candles",
+        "tracked_pairs",
+        "coverage_ranges",
+        "collection_jobs",
+        "collection_job_chunks",
+    }
 
     await asyncio.to_thread(command.upgrade, config, "head")
     async with connect(scratch_database_url) as conn:

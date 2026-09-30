@@ -64,7 +64,7 @@ async def test_a_lock_that_never_frees_up_refuses_rather_than_waits_forever() ->
 
 
 def test_the_wait_outlasts_a_long_migration() -> None:
-    """"Kres MUST być dłuższy niż najdłuższa migracja". Not a number this module can measure, so what
+    """ "Kres MUST być dłuższy niż najdłuższa migracja". Not a number this module can measure, so what
     is asserted is the ordering: this module's wait is the generous one."""
     from market_data.config import Settings
 

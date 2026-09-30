@@ -33,9 +33,7 @@ class _FakeProvider:
     def __init__(self, chunks: list) -> None:
         self._chunks = chunks
 
-    async def stream(
-        self, *, model: str, system_prompt: str, given, tools=(), rounds=()
-    ):
+    async def stream(self, *, model: str, system_prompt: str, given, tools=(), rounds=()):
         for chunk in self._chunks:
             yield chunk
 

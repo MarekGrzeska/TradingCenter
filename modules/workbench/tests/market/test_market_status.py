@@ -45,7 +45,6 @@ def status(
     )
 
 
-
 async def test_a_first_reading_asks_the_gateway() -> None:
     gateway = FakeInstruments(market_open=True)
 
@@ -108,7 +107,6 @@ async def test_two_caches_do_not_share_what_they_remember() -> None:
     assert gateway.asked == ["US100", "US100"]
 
 
-
 async def test_a_fresh_pair_costs_the_gateway_nothing() -> None:
     """The budget rule. A pair whose newest candle is fresh reads `COLLECTING` whatever
     the market is doing, so asking about it would learn nothing that changes an answer."""
@@ -150,7 +148,9 @@ async def test_a_gateway_that_cannot_say_leaves_the_pair_unknown() -> None:
     assert state is CollectionState.UNKNOWN
 
 
-@pytest.mark.parametrize("collection", [CollectionState.COLLECTING, CollectionState.NEVER_COLLECTED])
+@pytest.mark.parametrize(
+    "collection", [CollectionState.COLLECTING, CollectionState.NEVER_COLLECTED]
+)
 async def test_a_pair_that_already_knows_its_state_is_left_alone(
     collection: CollectionState,
 ) -> None:

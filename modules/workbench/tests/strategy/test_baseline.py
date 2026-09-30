@@ -48,14 +48,18 @@ class TestTheCrossing:
 
 class TestTheLevels:
     def test_the_stop_sits_a_multiple_of_range_below_the_close(self) -> None:
-        decision = decide(fast=[99.0, 101.0], slow=[100.0, 100.0], atr=[2.0, 2.0], closes=(100.0, 110.0))
+        decision = decide(
+            fast=[99.0, 101.0], slow=[100.0, 100.0], atr=[2.0, 2.0], closes=(100.0, 110.0)
+        )
 
         # stop_atr defaults to 2, so 110 - 2*2 = 106.
         assert decision.stop == pytest.approx(106.0)
         assert decision.entry == pytest.approx(110.0)
 
     def test_the_target_is_the_reward_multiple_of_the_risk(self) -> None:
-        decision = decide(fast=[99.0, 101.0], slow=[100.0, 100.0], atr=[2.0, 2.0], closes=(100.0, 110.0))
+        decision = decide(
+            fast=[99.0, 101.0], slow=[100.0, 100.0], atr=[2.0, 2.0], closes=(100.0, 110.0)
+        )
 
         # risk is 4, reward_multiple defaults to 3, so 110 + 12.
         assert decision.target == pytest.approx(122.0)
@@ -108,7 +112,12 @@ class TestWhatItRefusesToGuess:
         from .builders import facts, line
 
         decision = SPEC.evaluate(
-            facts(values={FAST: line(FAST, "ema", [99.0, 101.0]), SLOW: line(SLOW, "ema", [100.0, 100.0])}),
+            facts(
+                values={
+                    FAST: line(FAST, "ema", [99.0, 101.0]),
+                    SLOW: line(SLOW, "ema", [100.0, 100.0]),
+                }
+            ),
             PARAMS,
         )
 

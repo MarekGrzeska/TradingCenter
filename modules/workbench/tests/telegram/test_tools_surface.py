@@ -92,9 +92,7 @@ async def test_a_model_can_learn_the_names_without_being_told_them(tool_server, 
     assert by_name["waiting"]["state"] == "pending"
 
 
-async def test_sending_answers_with_the_identifier_telegram_gave_it(
-    tool_server, app, db
-) -> None:
+async def test_sending_answers_with_the_identifier_telegram_gave_it(tool_server, app, db) -> None:
     await _ready_destination(db)
     app.state.telegram = FakeBotApi(send=Delivered(message_id=31, chat_id=9))
 

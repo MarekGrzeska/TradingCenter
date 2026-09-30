@@ -50,9 +50,10 @@ async def test_usage_by_model_sums_known_and_counts_unknown(db) -> None:
     await _reply_with_usage(db, model_id="gpt-6-luna", input_tokens=None, output_tokens=None)
     await _reply_with_usage(db, model_id="gpt-6-sol", input_tokens=200, output_tokens=100)
 
-    by_model = {a.key: a for a in await store.usage_by_model(
-        db, owner_principal="op-1", since=None, until=None
-    )}
+    by_model = {
+        a.key: a
+        for a in await store.usage_by_model(db, owner_principal="op-1", since=None, until=None)
+    }
 
     assert by_model["gpt-6-luna"].input_tokens == 1000
     assert by_model["gpt-6-luna"].unknown_count == 1
@@ -64,9 +65,10 @@ async def test_usage_by_session_is_one_row_per_session(db) -> None:
     session_a, _ = await _reply_with_usage(db, input_tokens=100, output_tokens=50)
     session_b, _ = await _reply_with_usage(db, input_tokens=200, output_tokens=100)
 
-    by_session = {a.key: a for a in await store.usage_by_session(
-        db, owner_principal="op-1", since=None, until=None
-    )}
+    by_session = {
+        a.key: a
+        for a in await store.usage_by_session(db, owner_principal="op-1", since=None, until=None)
+    }
 
     assert by_session[str(session_a.id)].input_tokens == 100
     assert by_session[str(session_b.id)].input_tokens == 200
@@ -104,9 +106,7 @@ async def test_unknown_usage_does_not_count_as_zero_cost(db) -> None:
 async def test_an_empty_range_is_an_empty_result_not_an_error(db) -> None:
     await _reply_with_usage(db, input_tokens=100, output_tokens=50)
     far_future = datetime.now(UTC) + timedelta(days=365)
-    rows = await store.usage_by_model(
-        db, owner_principal="op-1", since=far_future, until=None
-    )
+    rows = await store.usage_by_model(db, owner_principal="op-1", since=far_future, until=None)
     total = await store.usage_total_cost(db, owner_principal="op-1", since=far_future, until=None)
     assert rows == []
     assert total == Decimal(0)

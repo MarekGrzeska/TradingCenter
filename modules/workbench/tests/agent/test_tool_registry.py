@@ -98,9 +98,7 @@ async def test_the_local_source_answers_while_neither_server_is_configured() -> 
 def test_only_trading_mcp_is_built_as_a_server_that_can_move_the_account() -> None:
     registry = ToolServerRegistry.from_settings(_settings())
 
-    moving = {
-        server.label for server in registry._servers if server.can_move_the_account
-    }
+    moving = {server.label for server in registry._servers if server.can_move_the_account}
 
     assert moving == {"trading-mcp"}
 

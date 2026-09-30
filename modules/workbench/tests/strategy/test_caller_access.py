@@ -124,9 +124,7 @@ class TestWhoGetsIn:
 
         assert response.status_code == 403
 
-    async def test_a_principal_header_naming_a_person_is_not_an_application(
-        self, guarded
-    ) -> None:
+    async def test_a_principal_header_naming_a_person_is_not_an_application(self, guarded) -> None:
         """Measured on market-data in production on 19 August 2026: for a delegated token the principal-id header
         carries the signed-in *person's* object id, so a record of application identifiers can never match it."""
         response = await guarded.get(

@@ -45,7 +45,10 @@ def asks_for_tool(name: str, arguments: dict, *, then: str) -> Script:
 
     def script(ask: Ask) -> Sequence[ProviderChunk]:
         if ask.rounds == 0:
-            return [ToolCallRequest(id="call-1", name=name, arguments=arguments), UsageReport(10, 2, None, None)]
+            return [
+                ToolCallRequest(id="call-1", name=name, arguments=arguments),
+                UsageReport(10, 2, None, None),
+            ]
         return [TextDelta(then), UsageReport(20, 4, None, None)]
 
     return script

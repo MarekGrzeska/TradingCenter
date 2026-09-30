@@ -8,6 +8,7 @@ from telegram_gateway import store
 
 _ids = count(1)
 
+
 # Shaped like a real one — `<telegram id>:<35 characters>` — because the code that recognises a token
 # in the creator bot's reply matches on that shape rather than on the sentence around it.
 def token_for(telegram_id: int) -> str:

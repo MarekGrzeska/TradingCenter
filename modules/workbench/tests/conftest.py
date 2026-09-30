@@ -259,4 +259,3 @@ def workbench_env(
     monkeypatch.setenv("AGENT_MODELS", WORKBENCH_MODELS)
     monkeypatch.setenv("TEAMS_MODELS", WORKBENCH_MODELS)
     monkeypatch.setenv("AGENT_DEFAULT_MODEL_ID", "gpt-6-luna")
-

@@ -222,9 +222,7 @@ async def test_a_symbol_only_command_is_checked_against_the_chart_s_current_inte
     assert await store.chart_state_after(db, sequence=0) is None
 
 
-async def test_a_symbol_only_command_is_accepted_when_the_current_interval_fits(
-    db, pool
-) -> None:
+async def test_a_symbol_only_command_is_accepted_when_the_current_interval_fits(db, pool) -> None:
     session = await _session(db)
 
     outcome = await _tool(pool).call(

@@ -30,7 +30,7 @@ class TestReadingTheCreatorBot:
             creator.token_in("Sorry, this username is already taken. Please try something else.")
 
     def test_a_cheerful_reply_without_a_token_is_still_a_refusal(self) -> None:
-        """"It did not look like an error" is not the same claim as "there is a token in it"."""
+        """ "It did not look like an error" is not the same claim as "there is a token in it"."""
         with pytest.raises(CreatorBotUnreadable):
             creator.token_in("Done! Your bot is ready.")
 

@@ -45,9 +45,7 @@ async def test_summary_counts_gaps(tool_server, archive) -> None:
         datetime(2026, 1, 1, 0, 10, tzinfo=UTC),
         datetime(2026, 1, 1, 0, 20, tzinfo=UTC),
     )
-    archive.series = Series(
-        candles=[_at(0, 100, 101, 99, 100)], derived=False, uncovered=[gap]
-    )
+    archive.series = Series(candles=[_at(0, 100, 101, 99, 100)], derived=False, uncovered=[gap])
 
     _content, structured = await tool_server.call_tool("summarize_range", {"symbol": "US100"})
 
@@ -65,7 +63,6 @@ async def test_summary_of_empty_series_names_why(tool_server, archive) -> None:
     assert any("nobody is collecting it" in note for note in structured["notes"])
 
 
-
 def _range(day: int, history_ended: bool = False):
     return coverage_range(
         datetime(2026, 1, day, tzinfo=UTC),
@@ -75,9 +72,7 @@ def _range(day: int, history_ended: bool = False):
 
 
 async def test_coverage_reports_ranges_and_boundary(tool_server, archive) -> None:
-    archive.with_coverage(
-        [_range(1), _range(2)], earliest=datetime(2020, 1, 1, tzinfo=UTC)
-    )
+    archive.with_coverage([_range(1), _range(2)], earliest=datetime(2020, 1, 1, tzinfo=UTC))
 
     _content, structured = await tool_server.call_tool("describe_coverage", {"symbol": "US100"})
 
@@ -113,7 +108,6 @@ async def test_no_coverage_for_a_tracked_pair_points_elsewhere(tool_server, arch
     _content, structured = await tool_server.call_tool("describe_coverage", {"symbol": "US100"})
 
     assert not any("nobody is collecting it" in note for note in structured["notes"])
-
 
 
 def _instrument(symbol: str) -> dict:

@@ -38,9 +38,7 @@ class RecordingGateway:
 
 async def _post(pool, external_id: str, *, score: int | None, content: str = "TARIFFS.") -> int:
     async with pool.acquire() as conn:
-        await store.insert_new_posts(
-            conn, [raw_post(external_id, content=content, minutes_ago=5)]
-        )
+        await store.insert_new_posts(conn, [raw_post(external_id, content=content, minutes_ago=5)])
         stored = await store.post_by_external_id(conn, TRUTH_SOCIAL, external_id)
         assert stored is not None
         if score is not None:

@@ -24,7 +24,6 @@ class FakeInstruments:
         return self.market_open
 
 
-
 def test_the_gauge_starts_empty() -> None:
     assert CandleAgeGauge().observe(options=None) == []
 
@@ -33,8 +32,10 @@ def test_the_gauge_reports_what_was_last_set() -> None:
     gauge = CandleAgeGauge()
     gauge.set({("US100", "MINUTE"): 12.5, ("GOLD", "HOUR"): 300.0})
 
-    observations = {(o.attributes["symbol"], o.attributes["resolution"]): o.value
-                     for o in gauge.observe(options=None)}
+    observations = {
+        (o.attributes["symbol"], o.attributes["resolution"]): o.value
+        for o in gauge.observe(options=None)
+    }
 
     assert observations == {("US100", "MINUTE"): 12.5, ("GOLD", "HOUR"): 300.0}
 
@@ -47,7 +48,6 @@ def test_a_later_set_replaces_the_earlier_one() -> None:
     symbols = {o.attributes["symbol"] for o in gauge.observe(options=None)}
 
     assert symbols == {"GOLD"}
-
 
 
 def test_a_healthy_minute_pair_reports_less_than_one_period_late() -> None:
@@ -75,7 +75,6 @@ def test_a_candle_that_just_arrived_reports_zero_not_negative() -> None:
     assert periods_late(DELIVERY_GRACE.total_seconds(), Resolution.HOUR_4) == 0.0
 
 
-
 class _FakePool:
     """`compute_ages` only ever calls `pool.acquire()` — this wraps one already-open test connection so
     a `db`-marked test does not need testcontainers to hand out a second."""
@@ -85,7 +84,6 @@ class _FakePool:
 
     def acquire(self):
         return self
-
 
     async def __aenter__(self):
         return self._conn
@@ -117,7 +115,9 @@ async def test_a_stalled_pair_is_reported(db) -> None:
     latest = NOW - timedelta(minutes=10)
     await _track_with_candle(db, "US100", Resolution.MINUTE, latest)
 
-    ages = await compute_ages(_FakePool(db), FakeInstruments(market_open=True), MarketStatus(), now=NOW)
+    ages = await compute_ages(
+        _FakePool(db), FakeInstruments(market_open=True), MarketStatus(), now=NOW
+    )
 
     assert ages == {("US100", "MINUTE"): pytest.approx(600.0, abs=1.0)}
 
@@ -129,7 +129,9 @@ async def test_a_pair_whose_market_is_shut_is_excluded(db) -> None:
     latest = NOW - timedelta(days=2)
     await _track_with_candle(db, "US100", Resolution.MINUTE, latest)
 
-    ages = await compute_ages(_FakePool(db), FakeInstruments(market_open=False), MarketStatus(), now=NOW)
+    ages = await compute_ages(
+        _FakePool(db), FakeInstruments(market_open=False), MarketStatus(), now=NOW
+    )
 
     assert ages == {}
     # The periods gauge derives from the same dict, so nothing to derive from is nothing

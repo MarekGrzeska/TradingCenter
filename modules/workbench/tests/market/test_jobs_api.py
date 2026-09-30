@@ -19,7 +19,6 @@ from .fakes import (
 pytestmark = pytest.mark.db
 
 
-
 async def test_adding_several_pairs_is_one_decision_with_one_job(app, api) -> None:
     response = await api.post(
         "/pairs",
@@ -69,7 +68,8 @@ async def test_a_legacy_single_pair_body_still_works(api) -> None:
 async def test_pairs_carry_collect_from(api, pool) -> None:
     from_ = NOW - timedelta(days=90)
     await api.post(
-        "/pairs", json={"symbol": "US100", "resolution": "MINUTE", "collect_from": from_.isoformat()}
+        "/pairs",
+        json={"symbol": "US100", "resolution": "MINUTE", "collect_from": from_.isoformat()},
     )
 
     [pair] = (await api.get("/pairs")).json()
@@ -184,7 +184,10 @@ async def test_listing_jobs_narrows_to_one_row_per_pair(api, pool) -> None:
 
     assert response.status_code == 200
     rows = response.json()
-    assert {(r["symbol"], r["resolution"]) for r in rows} == {("US100", "MINUTE"), ("US100", "HOUR")}
+    assert {(r["symbol"], r["resolution"]) for r in rows} == {
+        ("US100", "MINUTE"),
+        ("US100", "HOUR"),
+    }
 
 
 async def test_listing_jobs_filtered_to_one_pair(api, pool) -> None:
@@ -207,10 +210,16 @@ async def test_listing_jobs_filtered_to_one_pair(api, pool) -> None:
     assert rows[0]["resolution"] == "MINUTE"
 
 
-async def test_retrying_wakes_the_runner_and_is_refused_with_nothing_to_retry(app, api, pool) -> None:
+async def test_retrying_wakes_the_runner_and_is_refused_with_nothing_to_retry(
+    app, api, pool
+) -> None:
     created = await api.post(
         "/pairs",
-        json={"symbol": "US100", "resolution": "MINUTE", "collect_from": (NOW - timedelta(days=2)).isoformat()},
+        json={
+            "symbol": "US100",
+            "resolution": "MINUTE",
+            "collect_from": (NOW - timedelta(days=2)).isoformat(),
+        },
     )
     job_id = created.json()["job_id"]
     app.state.job_runner.notifications = 0
@@ -262,9 +271,7 @@ async def _set_chunk_states(pool, job_id: int, *states: str) -> None:
             )
 
 
-async def test_reading_a_running_job_carries_its_progress_and_the_pair_in_flight(
-    api, pool
-) -> None:
+async def test_reading_a_running_job_carries_its_progress_and_the_pair_in_flight(api, pool) -> None:
     job_id = await _deep_job(api)
     await _set_chunk_states(pool, job_id, "done", "running")
 
@@ -323,9 +330,7 @@ async def test_retrying_a_failed_job_resets_only_it_and_wakes_the_runner(app, ap
     assert retried["chunk_start"] and retried["chunk_end"]
 
 
-async def test_removing_a_settled_job_from_the_history_is_204_and_it_is_gone(
-    api, pool
-) -> None:
+async def test_removing_a_settled_job_from_the_history_is_204_and_it_is_gone(api, pool) -> None:
     job_id = await _deep_job(api)
     async with pool.acquire() as conn:
         total = await conn.fetchval(
@@ -370,5 +375,3 @@ async def test_removing_a_job_keeps_the_candles_it_collected(api, pool) -> None:
     async with pool.acquire() as conn:
         left = await conn.fetchval("SELECT count(*) FROM candles WHERE symbol = 'US100'")
     assert left == 3
-
-

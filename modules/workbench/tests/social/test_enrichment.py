@@ -55,7 +55,9 @@ def test_an_answer_this_module_will_not_store_is_refused(payload):
 def test_a_model_answering_with_forty_topics_is_trimmed():
     many = ", ".join(f'"t{n}"' for n in range(40))
 
-    assert len(reading(f'{{"topics": [{many}], "impact_score": 5}}').topics) == enrichment.MAX_TOPICS
+    assert (
+        len(reading(f'{{"topics": [{many}], "impact_score": 5}}').topics) == enrichment.MAX_TOPICS
+    )
 
 
 def test_without_a_key_there_is_no_enrichment_and_that_is_not_a_refusal(settings):

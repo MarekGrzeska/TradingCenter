@@ -74,9 +74,7 @@ async def test_the_read_hands_back_the_newest_first_and_the_total(db: asyncpg.Co
     for content in ("first", "second", "third"):
         await _remember(db, team["id"], content)
 
-    rows, total = await store.list_memories(
-        db, team_id=team["id"], owner_principal=OWNER, limit=10
-    )
+    rows, total = await store.list_memories(db, team_id=team["id"], owner_principal=OWNER, limit=10)
 
     assert [row["content"] for row in rows] == ["third", "second", "first"]
     assert total == 3
@@ -89,9 +87,7 @@ async def test_the_read_says_there_is_more_than_it_handed_over(db: asyncpg.Conne
     for index in range(5):
         await _remember(db, team["id"], f"entry {index}")
 
-    rows, total = await store.list_memories(
-        db, team_id=team["id"], owner_principal=OWNER, limit=2
-    )
+    rows, total = await store.list_memories(db, team_id=team["id"], owner_principal=OWNER, limit=2)
 
     assert [row["content"] for row in rows] == ["entry 4", "entry 3"]
     assert total == 5
@@ -102,9 +98,7 @@ async def test_a_team_that_has_not_remembered_anything_reads_empty(
 ) -> None:
     team, _ = await _team(db)
 
-    rows, total = await store.list_memories(
-        db, team_id=team["id"], owner_principal=OWNER, limit=10
-    )
+    rows, total = await store.list_memories(db, team_id=team["id"], owner_principal=OWNER, limit=10)
 
     assert rows == []
     assert total == 0
@@ -158,9 +152,7 @@ async def test_the_operator_deletes_one_entry_and_the_rest_stay(db: asyncpg.Conn
     )
 
     assert deleted is True
-    rows, total = await store.list_memories(
-        db, team_id=team["id"], owner_principal=OWNER, limit=10
-    )
+    rows, total = await store.list_memories(db, team_id=team["id"], owner_principal=OWNER, limit=10)
     assert [row["content"] for row in rows] == ["keep me"]
     assert total == 1
 
@@ -187,9 +179,7 @@ async def test_deleting_an_entry_that_is_not_there_is_false_not_an_error(
     team, _ = await _team(db)
 
     assert (
-        await store.delete_memory(
-            db, entry_id=9_999_999, team_id=team["id"], owner_principal=OWNER
-        )
+        await store.delete_memory(db, entry_id=9_999_999, team_id=team["id"], owner_principal=OWNER)
         is False
     )
 
@@ -213,9 +203,7 @@ async def test_retiring_a_team_leaves_its_memory_readable(db: asyncpg.Connection
 
     await store.archive_team(db, team_id=team["id"], owner_principal=OWNER)
 
-    rows, total = await store.list_memories(
-        db, team_id=team["id"], owner_principal=OWNER, limit=10
-    )
+    rows, total = await store.list_memories(db, team_id=team["id"], owner_principal=OWNER, limit=10)
     assert [row["content"] for row in rows] == ["learned the hard way"]
     assert total == 1
 

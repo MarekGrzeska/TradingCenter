@@ -105,9 +105,7 @@ def analysis_from(payload: str, *, model: str, input_tokens: int, output_tokens:
     raw_topics = answer.get("topics") or []
     if not isinstance(raw_topics, list):
         raise ModelUnusable(f"topics is not a list: {raw_topics!r}")
-    topics = tuple(
-        str(topic).strip() for topic in raw_topics[:MAX_TOPICS] if str(topic).strip()
-    )
+    topics = tuple(str(topic).strip() for topic in raw_topics[:MAX_TOPICS] if str(topic).strip())
 
     return Analysis(
         topics=topics,
@@ -121,9 +119,7 @@ def analysis_from(payload: str, *, model: str, input_tokens: int, output_tokens:
 class OpenAIModel:
     """One call per job, no stream, no tools. Two models, because translating is the cheap half."""
 
-    def __init__(
-        self, client, *, translation_model: str, analysis_model: str
-    ) -> None:
+    def __init__(self, client, *, translation_model: str, analysis_model: str) -> None:
         self._client = client
         self._translation_model = translation_model
         self._analysis_model = analysis_model

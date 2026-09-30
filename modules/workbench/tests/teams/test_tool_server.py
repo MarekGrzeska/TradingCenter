@@ -208,7 +208,9 @@ async def test_the_tool_list_survives_the_server_restarting_under_it() -> None:
     port = free_port()
     async with serving(port=port) as url:
         client = ToolServer(settings_for(url))
-        assert (await client.call("read_indicators", {"symbol": "US100"})).kind is ToolOutcomeKind.OK
+        assert (
+            await client.call("read_indicators", {"symbol": "US100"})
+        ).kind is ToolOutcomeKind.OK
 
     async with serving(port=port):
         try:

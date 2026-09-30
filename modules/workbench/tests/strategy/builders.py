@@ -33,7 +33,9 @@ def candles(closes: Sequence[float], *, step: timedelta = timedelta(hours=1)) ->
     )
 
 
-def line(key: str, name: str, values: Sequence[float | None], *, resolution: str = "HOUR") -> FactValue:
+def line(
+    key: str, name: str, values: Sequence[float | None], *, resolution: str = "HOUR"
+) -> FactValue:
     return FactValue(
         key=key,
         resolution=resolution,

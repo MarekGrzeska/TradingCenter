@@ -64,7 +64,6 @@ def test_a_complete_configuration_builds(settings: Callable[..., Any]) -> None:
     assert settings().models[0].display_name == "Luna"
 
 
-
 def test_no_database_user_with_a_loopback_url_is_local_mode(
     settings: Callable[..., Any], surface: str
 ) -> None:
@@ -165,9 +164,7 @@ def test_scope_with_a_loopback_tool_server_is_refused(
     assert "loopback" in str(err.value)
 
 
-def test_a_scope_with_no_url_at_all_is_refused(
-    settings: Callable[..., Any], server: str
-) -> None:
+def test_a_scope_with_no_url_at_all_is_refused(settings: Callable[..., Any], server: str) -> None:
     with pytest.raises(ValidationError) as err:
         settings(**{f"{server}_scope": "api://some-app/.default"})
     assert f"{server.upper()}_URL" in str(err.value)
@@ -193,7 +190,5 @@ def test_remote_tool_server_with_a_scope_is_accepted(
     assert getattr(resolved, f"{server}_url") == "https://tools.example.com"
 
 
-def test_a_blank_tool_server_url_means_unset(
-    settings: Callable[..., Any], server: str
-) -> None:
+def test_a_blank_tool_server_url_means_unset(settings: Callable[..., Any], server: str) -> None:
     assert getattr(settings(**{f"{server}_url": "   "}), f"{server}_url") is None

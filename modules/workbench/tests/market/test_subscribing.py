@@ -22,7 +22,6 @@ from .fakes import (
 pytestmark = pytest.mark.db
 
 
-
 class FakeWebSocket:
     """Enough of a WebSocket to drive the handler's decisions. The handler is exercised directly rather
     than through a test client, because a client runs the app on its own event loop."""
@@ -121,7 +120,6 @@ async def test_a_subscription_with_an_unknown_resolution_is_refused(app, api) ->
     assert "unknown resolution" in socket.closed[1]
 
 
-
 async def test_a_ticket_is_issued_with_the_time_it_stays_good_for(api) -> None:
     response = await api.post("/stream-tickets")
 
@@ -151,7 +149,9 @@ async def test_a_ticket_is_refused_when_the_platform_identified_nobody(app, api)
     assert len(app.state.tickets) == 0
 
 
-async def test_a_ticket_is_issued_without_a_principal_when_nothing_stands_in_front(app, api) -> None:
+async def test_a_ticket_is_issued_without_a_principal_when_nothing_stands_in_front(
+    app, api
+) -> None:
     """Local development: nothing is in front, so there is no identity to have — and the
     handshake still demands a ticket, so it is the same code path either way."""
     assert app.state.settings.require_authenticated_principal is False
@@ -194,8 +194,8 @@ async def test_a_handshake_with_a_ticket_the_archive_never_issued_is_refused(app
     assert "ticket" in socket.closed[1]
 
 
-async def test_a_ticket_works_once_and_the_first_connection_survives_the_second_try(app, 
-    api, pool
+async def test_a_ticket_works_once_and_the_first_connection_survives_the_second_try(
+    app, api, pool
 ) -> None:
     from market_data.routers.stream import candle_feed
 
@@ -274,8 +274,6 @@ async def test_no_ticket_value_reaches_the_logs(app, api, pool, caplog) -> None:
     # The fact is worth having; the value never is.
     assert "stream ticket issued to operator-object-id" in caplog.text
     assert "no valid ticket" in caplog.text
-
-
 
 
 async def _handshake(app, query: str) -> list[dict]:

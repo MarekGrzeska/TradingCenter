@@ -95,9 +95,7 @@ class FakeToolServer:
         if self._stop_when_called is not None:
             self._stop_when_called.set()
         self.tokens.append(operator_principal)
-        return self._outcomes.get(
-            name, ToolOutcome(ToolOutcomeKind.OK, f"{name} says 21000.5", 4)
-        )
+        return self._outcomes.get(name, ToolOutcome(ToolOutcomeKind.OK, f"{name} says 21000.5", 4))
 
 
 class RecordingAccountTrace:
@@ -194,7 +192,10 @@ async def test_one_tool_call_produces_two_model_calls_and_one_record() -> None:
 async def test_the_second_model_call_sees_the_round_it_asked_for() -> None:
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("done"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -216,7 +217,10 @@ async def test_three_calls_in_one_turn_are_recorded_in_order() -> None:
                 ToolCallRequest("b", "get_last_price", {"symbol": "US100"}),
                 UsageReport(1, 1, None, None),
             ],
-            [ToolCallRequest("c", "describe_coverage", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c", "describe_coverage", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("here it is"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -243,7 +247,10 @@ async def test_every_call_is_announced_as_it_resolves() -> None:
                 ToolCallRequest("b", "get_last_price", {"symbol": "US100"}),
                 UsageReport(1, 1, None, None),
             ],
-            [ToolCallRequest("c", "describe_coverage", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c", "describe_coverage", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("here it is"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -257,7 +264,11 @@ async def test_every_call_is_announced_as_it_resolves() -> None:
         "describe_coverage",
     ]
     # Position restarts with the round, exactly as the store numbers it.
-    assert [(call.round_index, position) for call, position in announced] == [(0, 0), (0, 1), (1, 0)]
+    assert [(call.round_index, position) for call, position in announced] == [
+        (0, 0),
+        (0, 1),
+        (1, 0),
+    ]
     # What was announced is what the turn hands back — one is not a summary of the other.
     assert [call for call, _position in announced] == result["calls"]
 
@@ -265,7 +276,10 @@ async def test_every_call_is_announced_as_it_resolves() -> None:
 async def test_a_refused_call_is_announced_like_any_other() -> None:
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "get_last_price", {"symbol": "NOPE"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "get_last_price", {"symbol": "NOPE"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("that pair is not tracked"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -286,7 +300,10 @@ async def test_a_call_stopped_by_the_ceiling_is_never_announced() -> None:
     """Nothing was asked of the server, so nothing happened to show. An event here would
     put a call in the operator's panel that never left the module."""
     asks = [
-        [ToolCallRequest(f"c{i}", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)]
+        [
+            ToolCallRequest(f"c{i}", "get_last_price", {"symbol": "US100"}),
+            UsageReport(1, 1, None, None),
+        ]
         for i in range(TOOL_CALL_CEILING + 2)
     ]
     provider = FakeProvider([*asks, [TextDelta("giving up"), UsageReport(1, 1, None, None)]])
@@ -300,8 +317,14 @@ async def test_a_call_stopped_by_the_ceiling_is_never_announced() -> None:
 async def test_a_refusal_reaches_the_model_and_the_turn_carries_on() -> None:
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "get_last_price", {"symbol": "NOPE"}), UsageReport(1, 1, None, None)],
-            [ToolCallRequest("c2", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "get_last_price", {"symbol": "NOPE"}),
+                UsageReport(1, 1, None, None),
+            ],
+            [
+                ToolCallRequest("c2", "get_last_price", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("21000.5"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -325,7 +348,10 @@ async def test_a_refusal_reaches_the_model_and_the_turn_carries_on() -> None:
 async def test_an_unavailable_server_is_a_result_not_a_failed_turn() -> None:
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("I cannot reach the archive right now."), UsageReport(1, 1, None, None)],
         ]
     )
@@ -350,7 +376,10 @@ async def test_an_unavailable_server_is_a_result_not_a_failed_turn() -> None:
 async def test_the_ceiling_stops_the_calls_and_still_gets_an_answer() -> None:
     # One call per round, forever — the shape a looping model actually has.
     asks = [
-        [ToolCallRequest(f"c{i}", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)]
+        [
+            ToolCallRequest(f"c{i}", "get_last_price", {"symbol": "US100"}),
+            UsageReport(1, 1, None, None),
+        ]
         for i in range(TOOL_CALL_CEILING + 2)
     ]
     provider = FakeProvider([*asks, [TextDelta("giving up"), UsageReport(1, 1, None, None)]])
@@ -378,7 +407,10 @@ async def test_no_tools_offered_means_the_model_is_never_asked_to_hold_any() -> 
 async def test_a_provider_failure_after_a_tool_call_keeps_the_text_and_the_record() -> None:
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("it is ")],
         ],
         raise_on=1,
@@ -416,7 +448,10 @@ async def test_a_local_tool_runs_here_and_never_reaches_the_server() -> None:
     chart = RecordingLocalTool()
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "set_chart", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "set_chart", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("shown"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -441,8 +476,14 @@ async def test_both_kinds_of_tool_share_one_turn_and_one_ceiling() -> None:
     chart = RecordingLocalTool()
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
-            [ToolCallRequest("c2", "set_chart", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "get_last_price", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
+            [
+                ToolCallRequest("c2", "set_chart", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("done"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -467,7 +508,10 @@ async def test_a_local_tool_refusing_is_a_result_the_model_can_act_on() -> None:
     provider = FakeProvider(
         [
             [ToolCallRequest("c1", "set_chart", {"symbol": "TSLA"}), UsageReport(1, 1, None, None)],
-            [ToolCallRequest("c2", "set_chart", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c2", "set_chart", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("shown instead"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -500,7 +544,10 @@ async def test_a_local_tool_that_raises_is_a_result_not_a_failed_turn() -> None:
     round the way an unguarded exception would, taking the whole turn's text with it."""
     provider = FakeProvider(
         [
-            [ToolCallRequest("c1", "set_chart", {"symbol": "US100"}), UsageReport(1, 1, None, None)],
+            [
+                ToolCallRequest("c1", "set_chart", {"symbol": "US100"}),
+                UsageReport(1, 1, None, None),
+            ],
             [TextDelta("could not set it, but here is what I know"), UsageReport(1, 1, None, None)],
         ]
     )
@@ -540,9 +587,7 @@ async def test_an_order_is_traced_before_it_is_sent_and_settled_after() -> None:
     trace = RecordingAccountTrace()
     server = FakeToolServer(account_tools=frozenset({"place_order"}))
 
-    result, _ = await _run(
-        _one_order(), server, tools=(ORDER_TOOL,), account_trace=trace
-    )
+    result, _ = await _run(_one_order(), server, tools=(ORDER_TOOL,), account_trace=trace)
 
     assert trace.begun == [(0, 0, "place_order", {"symbol": "US100"})]
     assert trace.settled == [(1, "ok")]
@@ -556,9 +601,7 @@ async def test_a_read_gets_no_trace_of_its_own() -> None:
     trace = RecordingAccountTrace()
     server = FakeToolServer(account_tools=frozenset({"place_order"}))
 
-    result, _ = await _run(
-        _one_order("get_last_price"), server, account_trace=trace
-    )
+    result, _ = await _run(_one_order("get_last_price"), server, account_trace=trace)
 
     assert trace.begun == []
     [call] = result["calls"]
@@ -571,9 +614,7 @@ async def test_an_order_whose_trace_cannot_be_written_is_not_sent() -> None:
     trace = RecordingAccountTrace(fails_to_begin=True)
     server = FakeToolServer(account_tools=frozenset({"place_order"}))
 
-    result, _ = await _run(
-        _one_order(), server, tools=(ORDER_TOOL,), account_trace=trace
-    )
+    result, _ = await _run(_one_order(), server, tools=(ORDER_TOOL,), account_trace=trace)
 
     assert server.seen == []
     assert result["failed"] is False

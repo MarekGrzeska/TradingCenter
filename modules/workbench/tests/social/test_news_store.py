@@ -15,6 +15,7 @@ from .builders import NOON, feed_item
 pytestmark = pytest.mark.db
 
 SOURCE = "a-feed"
+EVERY = [SOURCE, "one", "two"]
 WINDOW = (NOON - timedelta(days=1), NOON + timedelta(days=1))
 
 
@@ -30,7 +31,14 @@ async def collect(db, items, *, seen_at=NOON, source=SOURCE):
 
 async def window(db, **kwargs):
     return await store.items_in_window(
-        db, start=WINDOW[0], end=WINDOW[1], sources=None, text=None, limit=100, **kwargs
+        db,
+        start=WINDOW[0],
+        end=WINDOW[1],
+        sources=None,
+        enabled=EVERY,
+        text=None,
+        limit=100,
+        **kwargs,
     )
 
 
@@ -83,10 +91,10 @@ async def test_a_window_narrows_by_source_and_by_text_ignoring_case(db):
     await collect(db, [feed_item("c", summary="the iran deal")], source="two")
 
     by_text = await store.items_in_window(
-        db, start=WINDOW[0], end=WINDOW[1], sources=None, text="iran", limit=100
+        db, start=WINDOW[0], end=WINDOW[1], sources=None, enabled=EVERY, text="iran", limit=100
     )
     by_source = await store.items_in_window(
-        db, start=WINDOW[0], end=WINDOW[1], sources=["one"], text="iran", limit=100
+        db, start=WINDOW[0], end=WINDOW[1], sources=["one"], enabled=EVERY, text="iran", limit=100
     )
 
     assert {item.external_id for item in by_text} == {"a", "c"}
@@ -120,7 +128,9 @@ async def test_the_sweep_removes_the_old_and_spares_the_kept(db):
     swept = await store.sweep(db, before=NOON - timedelta(days=28))
 
     assert swept == 1
-    assert {item.external_id for item in await store.kept_items(db, limit=10)} == {"old-kept"}
+    assert {item.external_id for item in await store.kept_items(db, enabled=EVERY, limit=10)} == {
+        "old-kept"
+    }
     await store.set_kept(db, SOURCE, "old-kept", keep=False, at=NOON)
     assert await store.sweep(db, before=NOON - timedelta(days=28)) == 1
 
@@ -131,7 +141,7 @@ async def test_a_failure_moves_nothing_forward(db):
         db, SOURCE, at=NOON + timedelta(minutes=5), reason="refused: HTTP 403"
     )
 
-    [row] = await store.source_rows(db)
+    [row] = await store.source_rows(db, EVERY)
     assert row.last_success_at == NOON
     assert row.last_failure == "refused: HTTP 403"
 
@@ -171,7 +181,10 @@ async def test_a_sources_day_is_the_same_definition_as_a_headlines_delay(db):
 
     figures = (
         await store.source_figures(
-            db, NOON - timedelta(days=1), tolerance_seconds=latency.CLOCK_TOLERANCE.total_seconds()
+            db,
+            NOON - timedelta(days=1),
+            tolerance_seconds=latency.CLOCK_TOLERANCE.total_seconds(),
+            enabled=EVERY,
         )
     )[SOURCE]
     delays = [
@@ -197,9 +210,11 @@ async def test_a_source_with_nothing_measured_has_empty_figures_and_the_count_of
         db, SOURCE, [feed_item("a", published_at=None)], seen_at=NOON, previous_fetch_at=NOON
     )
 
-    figures = (await store.source_figures(db, NOON - timedelta(days=1), tolerance_seconds=120))[
-        SOURCE
-    ]
+    figures = (
+        await store.source_figures(
+            db, NOON - timedelta(days=1), tolerance_seconds=120, enabled=EVERY
+        )
+    )[SOURCE]
 
     assert (figures.items, figures.unmeasured) == (1, 1)
     assert figures.lower_median is None and figures.upper_p90 is None
@@ -218,3 +233,29 @@ async def test_the_body_is_stored_beside_the_lead_and_an_empty_one_stays_empty(d
 
     assert stored["full"].content == "the whole piece\n\nin two paragraphs"
     assert stored["short"].content == ""
+
+
+async def test_a_disabled_source_is_out_of_the_window_the_kept_and_the_state_and_back_when_enabled(
+    db,
+):
+    await collect(db, [feed_item("a")], source="on")
+    await collect(db, [feed_item("b")], source="off")
+    await store.set_kept(db, "off", "b", keep=True, at=NOON)
+    start, end = WINDOW
+
+    async def read(enabled):
+        found = await store.items_in_window(
+            db, start=start, end=end, sources=None, enabled=enabled, text=None, limit=100
+        )
+        kept = await store.kept_items(db, enabled=enabled, limit=10)
+        rows = await store.source_rows(db, enabled)
+        figures = await store.source_figures(db, start, tolerance_seconds=120, enabled=enabled)
+        return (
+            {i.source for i in found},
+            {i.source for i in kept},
+            {r.source for r in rows},
+            set(figures),
+        )
+
+    assert await read(["on"]) == ({"on"}, set(), {"on"}, {"on"})
+    assert await read(["on", "off"]) == ({"on", "off"}, {"off"}, {"on", "off"}, {"on", "off"})

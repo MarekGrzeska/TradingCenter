@@ -86,7 +86,9 @@ class TestSending:
         api = fakes.FakeBotApi()
 
         with pytest.raises(MessageTooLong, match="refused rather than shortened"):
-            await sending.send(db, api, name="operator", text="x" * (CEILING + 1), max_chars=CEILING)
+            await sending.send(
+                db, api, name="operator", text="x" * (CEILING + 1), max_chars=CEILING
+            )
 
         assert api.sent == []
 
@@ -128,7 +130,9 @@ class TestSending:
         """The gateway does not remember. Asserted here because "no message table" is a promise the
         schema keeps, and a later convenience column would break it quietly."""
         await ready_destination(db)
-        await sending.send(db, fakes.FakeBotApi(), name="operator", text="secret plan", max_chars=CEILING)
+        await sending.send(
+            db, fakes.FakeBotApi(), name="operator", text="secret plan", max_chars=CEILING
+        )
 
         tables = await db.fetch(
             "SELECT tablename FROM pg_tables WHERE schemaname = current_schema()"
@@ -156,7 +160,9 @@ class TestTheTokenNeverReachesALog:
     @respx.mock
     async def test_an_unreachable_telegram_reports_without_the_token(self, caplog) -> None:
         respx.post(f"{BASE}/bot{TOKEN}/sendMessage").mock(
-            side_effect=httpx.ConnectError("failed to connect", request=httpx.Request("POST", f"{BASE}/bot{TOKEN}/sendMessage"))
+            side_effect=httpx.ConnectError(
+                "failed to connect", request=httpx.Request("POST", f"{BASE}/bot{TOKEN}/sendMessage")
+            )
         )
 
         async with bot_api(BASE) as api:

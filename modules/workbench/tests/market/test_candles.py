@@ -22,7 +22,6 @@ from .fakes import (
 pytestmark = pytest.mark.db
 
 
-
 async def test_a_range_read_answers_with_candles(api, pool) -> None:
     async with pool.acquire() as conn:
         await write_candles(conn, [candle(m) for m in range(3)])
@@ -125,11 +124,14 @@ async def test_a_range_that_ends_before_it_starts_is_refused_by_name(api) -> Non
     assert "is before" in response.json()["detail"]
 
 
-
 async def test_a_range_read_marks_what_was_never_collected(api, pool) -> None:
     async with pool.acquire() as conn:
         await record_coverage(
-            conn, "US100", Resolution.MINUTE, NOW - timedelta(minutes=10), NOW - timedelta(minutes=5)
+            conn,
+            "US100",
+            Resolution.MINUTE,
+            NOW - timedelta(minutes=10),
+            NOW - timedelta(minutes=5),
         )
 
     body = (
@@ -173,7 +175,6 @@ async def test_a_pair_never_collected_is_uncovered_end_to_end(api) -> None:
     assert len(body["uncovered"]) == 1
 
 
-
 async def test_coverage_reads_back_over_the_contract(api, pool) -> None:
     async with pool.acquire() as conn:
         await record_coverage(
@@ -201,5 +202,3 @@ async def test_a_pair_with_no_coverage_says_so_without_failing(api) -> None:
     assert body["ranges"] == []
     # Null means the end of provider history has not been reached, not that there is none.
     assert body["earliest_reachable"] is None
-
-

@@ -136,7 +136,9 @@ class TestReadingDecisions:
         await a_trade(pool)
         await a_refusal(pool)
 
-        rows = (await call(tool_server, "recent_decisions", strategy_id="baseline_ma_cross"))["result"]
+        rows = (await call(tool_server, "recent_decisions", strategy_id="baseline_ma_cross"))[
+            "result"
+        ]
 
         assert {row["action"] for row in rows} == {"trade", "no_trade"}
         assert any(row["reason_kind"] == "strategy" for row in rows)

@@ -46,7 +46,9 @@ def _definition(
     orders_per_day: int | None = None,
 ) -> TeamDefinition:
     return TeamDefinition(
-        agents=[AgentDefinition(key="scout", role="scout", prompt="read the market", model_id=model_id)],
+        agents=[
+            AgentDefinition(key="scout", role="scout", prompt="read the market", model_id=model_id)
+        ],
         limits=CostLimits(daily_limit=daily_limit),
         trading=TradingLimits(orders_per_day=orders_per_day),
     )
@@ -61,7 +63,12 @@ async def _team_and_revision(pool: asyncpg.Pool, definition: TeamDefinition) -> 
 
 
 async def _schedule(
-    pool: asyncpg.Pool, *, team_id: int, revision_id: int, next_fire_at: datetime, cron: str = "*/5 * * * *"
+    pool: asyncpg.Pool,
+    *,
+    team_id: int,
+    revision_id: int,
+    next_fire_at: datetime,
+    cron: str = "*/5 * * * *",
 ) -> asyncpg.Record:
     async with pool.acquire() as conn:
         return await store.create_schedule(
@@ -89,7 +96,9 @@ def _clock(pool: asyncpg.Pool, *, provider, settings=None) -> Clock:
 
 async def _fires(pool: asyncpg.Pool, *, schedule_id: int) -> list[asyncpg.Record]:
     async with pool.acquire() as conn:
-        return await store.list_fires_for_schedule(conn, schedule_id=schedule_id, owner_principal=OWNER)
+        return await store.list_fires_for_schedule(
+            conn, schedule_id=schedule_id, owner_principal=OWNER
+        )
 
 
 async def test_a_due_schedule_starts_a_run_and_records_the_fire(pool: asyncpg.Pool) -> None:
@@ -172,7 +181,9 @@ async def test_a_schedule_far_overdue_still_produces_exactly_one_run(pool: async
     assert after["next_fire_at"] > before
 
 
-async def test_a_schedule_with_its_previous_run_still_working_is_skipped(pool: asyncpg.Pool) -> None:
+async def test_a_schedule_with_its_previous_run_still_working_is_skipped(
+    pool: asyncpg.Pool,
+) -> None:
     team_id, revision_id = await _team_and_revision(pool, _definition())
     schedule = await _schedule(pool, team_id=team_id, revision_id=revision_id, next_fire_at=_past())
 
@@ -181,7 +192,9 @@ async def test_a_schedule_with_its_previous_run_still_working_is_skipped(pool: a
         stuck_run, _ = await store.create_run(
             conn, team_revision_id=revision_id, owner_principal=OWNER, agent_keys=["scout"]
         )
-        await store.record_fire(conn, schedule_id=schedule["id"], outcome="started", run_id=stuck_run["id"])
+        await store.record_fire(
+            conn, schedule_id=schedule["id"], outcome="started", run_id=stuck_run["id"]
+        )
 
     clock = _clock(pool, provider=ScriptedProvider(default=says("done")))
     await clock.tick()
@@ -194,7 +207,9 @@ async def test_a_schedule_with_its_previous_run_still_working_is_skipped(pool: a
     assert newest["run_id"] is None
 
 
-async def test_a_revision_naming_a_model_outside_the_catalogue_is_skipped(pool: asyncpg.Pool) -> None:
+async def test_a_revision_naming_a_model_outside_the_catalogue_is_skipped(
+    pool: asyncpg.Pool,
+) -> None:
     team_id, revision_id = await _team_and_revision(pool, _definition(model_id="gpt-9-imaginary"))
     schedule = await _schedule(pool, team_id=team_id, revision_id=revision_id, next_fire_at=_past())
 
@@ -244,7 +259,9 @@ async def _fire_directly(pool: asyncpg.Pool, schedule_id: int, *, provider, sett
     """Calls `_fire_schedule` the way `Clock.tick()` does, and awaits the failure-streak task it hands back
     — `tick()` lets that run detached, which is correct in production and untestable without this."""
     async with pool.acquire() as conn:
-        await conn.execute("UPDATE schedules SET next_fire_at = $1 WHERE id = $2", _past(), schedule_id)
+        await conn.execute(
+            "UPDATE schedules SET next_fire_at = $1 WHERE id = $2", _past(), schedule_id
+        )
         row = await store.get_schedule(conn, schedule_id=schedule_id, owner_principal=OWNER)
     assert row is not None
     task = await _fire_schedule(
@@ -269,7 +286,10 @@ async def test_three_consecutive_failed_runs_disable_the_schedule(pool: asyncpg.
 
     for _ in range(3):
         await _fire_directly(
-            pool, schedule["id"], provider=ScriptedProvider(default=breaks("provider is down")), settings=settings
+            pool,
+            schedule["id"],
+            provider=ScriptedProvider(default=breaks("provider is down")),
+            settings=settings,
         )
 
     async with pool.acquire() as conn:
@@ -285,17 +305,26 @@ async def test_a_completed_run_resets_the_failure_streak(pool: asyncpg.Pool) -> 
     settings = settings_for(None)
 
     await _fire_directly(
-        pool, schedule["id"], provider=ScriptedProvider(default=breaks("provider is down")), settings=settings
+        pool,
+        schedule["id"],
+        provider=ScriptedProvider(default=breaks("provider is down")),
+        settings=settings,
     )
     async with pool.acquire() as conn:
-        after_failure = await store.get_schedule(conn, schedule_id=schedule["id"], owner_principal=OWNER)
+        after_failure = await store.get_schedule(
+            conn, schedule_id=schedule["id"], owner_principal=OWNER
+        )
     assert after_failure is not None
     assert after_failure["consecutive_failures"] == 1
 
-    await _fire_directly(pool, schedule["id"], provider=ScriptedProvider(default=says("done")), settings=settings)
+    await _fire_directly(
+        pool, schedule["id"], provider=ScriptedProvider(default=says("done")), settings=settings
+    )
 
     async with pool.acquire() as conn:
-        after_success = await store.get_schedule(conn, schedule_id=schedule["id"], owner_principal=OWNER)
+        after_success = await store.get_schedule(
+            conn, schedule_id=schedule["id"], owner_principal=OWNER
+        )
     assert after_success is not None
     assert after_success["consecutive_failures"] == 0
     assert after_success["enabled"] is True

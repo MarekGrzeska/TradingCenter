@@ -28,7 +28,6 @@ def candle(**overrides) -> Candle:
     )
 
 
-
 def test_a_candle_is_closed_unless_it_says_otherwise() -> None:
     assert candle().forming is False
 
@@ -49,7 +48,6 @@ def test_a_period_start_in_another_zone_becomes_the_same_instant_in_utc() -> Non
     assert candle(period_start=same_instant_elsewhere).period_start == datetime(
         2026, 8, 7, 14, 0, tzinfo=UTC
     )
-
 
 
 @pytest.mark.db
@@ -89,7 +87,6 @@ async def test_the_same_period_from_the_other_source_is_still_one_candle(
     stored = await read_candles(db, "US100", Resolution.MINUTE)
     assert len(stored) == 1
     assert stored[0].source is CandleSource.HISTORY
-
 
 
 @pytest.mark.db
@@ -165,9 +162,7 @@ async def test_a_batch_reports_only_the_rows_the_archive_took(db: asyncpg.Connec
 async def test_the_same_period_twice_in_one_batch_is_one_row(db: asyncpg.Connection) -> None:
     # Postgres refuses an ON CONFLICT that would touch a row twice in one statement, so
     # the batch is keyed before it is sent; the last offer for a period is the one meant.
-    written = await write_candles(
-        db, [candle(close=100.5), candle(close=123.0)]
-    )
+    written = await write_candles(db, [candle(close=100.5), candle(close=123.0)])
 
     assert written == 1
     assert (await read_candles(db, "US100", Resolution.MINUTE))[0].close == 123.0
@@ -190,18 +185,14 @@ async def test_a_range_read_comes_back_oldest_first(db: asyncpg.Connection) -> N
     await write_candles(db, written)
 
     stored = await read_candles(db, "US100", Resolution.MINUTE)
-    assert [c.period_start for c in stored] == [
-        MOMENT + timedelta(minutes=m) for m in (0, 1, 2, 3)
-    ]
+    assert [c.period_start for c in stored] == [MOMENT + timedelta(minutes=m) for m in (0, 1, 2, 3)]
 
 
 @pytest.mark.db
 async def test_a_range_read_excludes_its_end_so_two_reads_join_cleanly(
     db: asyncpg.Connection,
 ) -> None:
-    await write_candles(
-        db, [candle(period_start=MOMENT + timedelta(minutes=m)) for m in range(4)]
-    )
+    await write_candles(db, [candle(period_start=MOMENT + timedelta(minutes=m)) for m in range(4)])
     seam = MOMENT + timedelta(minutes=2)
 
     first = await read_candles(db, "US100", Resolution.MINUTE, MOMENT, seam)
@@ -210,7 +201,6 @@ async def test_a_range_read_excludes_its_end_so_two_reads_join_cleanly(
     joined = [c.period_start for c in [*first, *second]]
     assert joined == sorted(set(joined))
     assert len(joined) == 4
-
 
 
 @pytest.mark.db
