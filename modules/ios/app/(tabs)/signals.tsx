@@ -1,4 +1,2 @@
-import { Soon } from "../../src/screens/Soon.tsx";
-export default function Screen() {
-  return <Soon title="Sygnały" />;
-}
+import { SignalsScreen } from "../../src/signals/SignalsScreen.tsx";
+export default SignalsScreen;

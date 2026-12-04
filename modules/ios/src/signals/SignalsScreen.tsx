@@ -1,0 +1,150 @@
+// Sygnały: today's alerts and the rules behind them, the strategies' reports (read only — the phone starts no backtest), and
+// the teams' runs with a manual start. Everything here is for an admin; a viewer never reaches this tab.
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Switch, Text, View } from "react-native";
+import { useApp } from "../app-context.tsx";
+import type { Http } from "../api/http.ts";
+import { Row, Reading, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
+import { Button, Page } from "../components/ui.tsx";
+import type { components as Alerts } from "../data/contract.alerts.generated.ts";
+import type { components as Strategies } from "../data/contract.strategies.generated.ts";
+import type { components as Teams } from "../data/contract.teams.generated.ts";
+import { writeErrorText } from "../query.ts";
+import { colors, space, type } from "../theme.ts";
+import { clock, dayAndClock, isToday, num, pct, sparkline } from "./format.ts";
+
+type Rule = Alerts["schemas"]["RuleOut"];
+type History = Alerts["schemas"]["HistoryOut"];
+type Strategy = Strategies["schemas"]["StrategyOut"];
+type RunSummary = Strategies["schemas"]["RunSummaryOut"];
+type Run = Strategies["schemas"]["RunOut"];
+type Trades = Strategies["schemas"]["TradesPageOut"];
+type Team = Teams["schemas"]["TeamOut"];
+type TeamRun = Teams["schemas"]["RunOut"];
+
+const FIRE_TONE = { delivered: colors.up, pending: colors.warn, refused: colors.down, abandoned: colors.down, throttled: colors.muted, undeliverable: colors.down } as const;
+
+function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
+  const client = useQueryClient();
+  const rules = useRead<Rule[]>(http, "/alerts/rules");
+  const histories = useQueries({ queries: (rules.data ?? []).slice(0, 30).map((r) => ({ queryKey: ["read", http.base, "history", r.id], queryFn: ({ signal }: { signal: AbortSignal }) => http.json<History>(`/alerts/rules/${r.id}/history`, { signal }) })) });
+  const toggle = useMutation({
+    mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) => http.json<Rule>(`/alerts/rules/${id}`, { method: "PATCH", body: { enabled } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["read", http.base, "/alerts/rules"] }),
+  });
+
+  const today = (rules.data ?? []).flatMap((rule, i) => (histories[i]?.data?.fires ?? []).filter((f) => isToday(f.at, now())).map((f) => ({ rule, fire: f })));
+  today.sort((a, b) => b.fire.at.localeCompare(a.fire.at));
+
+  return (
+    <Reading query={rules}>
+      {(list) => (
+        <>
+          <SectionTitle>Dziś</SectionTitle>
+          {today.length === 0 ? <Text style={{ ...type.body, color: colors.muted }}>Dziś nic nie zadziałało.</Text> : null}
+          {today.map(({ rule, fire }) => (
+            <Row key={`${rule.id}-${fire.at}`} title={fire.text} meta={`${clock(fire.at)} · ${rule.name}${fire.push_state === null ? "" : ` · push: ${fire.push_state}`}`} tone={FIRE_TONE[fire.state]} />
+          ))}
+          <SectionTitle>Reguły</SectionTitle>
+          {toggle.isError ? <Text accessibilityRole="alert" style={{ color: colors.down }}>{writeErrorText(toggle.error)}</Text> : null}
+          {list.map((rule) => (
+            <Row key={rule.id} title={rule.name} meta={rule.enabled ? (rule.last_fired_at === null ? "nie odpaliła" : `ostatnio ${dayAndClock(rule.last_fired_at)}`) : (rule.disabled_reason ?? "wyłączona")} right={<Switch accessibilityLabel={`Reguła ${rule.name}`} value={rule.enabled} onValueChange={(enabled) => toggle.mutate({ id: rule.id, enabled })} />} />
+          ))}
+        </>
+      )}
+    </Reading>
+  );
+}
+
+function Curve({ points }: { points: [number, number | null][] }) {
+  const heights = sparkline(points, 60);
+  return (
+    <View accessibilityLabel="Krzywa kapitału" style={{ flexDirection: "row", alignItems: "flex-end", height: 72, gap: 1, backgroundColor: colors.surface, borderRadius: 12, padding: space.s }}>
+      {heights.map((h, i) => <View key={i} style={{ flex: 1, height: 4 + h * 60, backgroundColor: colors.accent, borderRadius: 1 }} />)}
+    </View>
+  );
+}
+
+function StrategyDetail({ http, strategy, onBack }: { http: Http; strategy: Strategy; onBack(): void }) {
+  const runs = useRead<RunSummary[]>(http, `/strategies/runs?strategy_id=${strategy.id}&limit=5`);
+  const latest = runs.data?.find((r) => r.status === "done") ?? null;
+  const run = useRead<Run>(http, latest === null ? null : `/strategies/runs/${latest.id}`);
+  const count = useRead<Trades>(http, latest === null ? null : `/strategies/runs/${latest.id}/trades?limit=1`);
+  const total = count.data?.total ?? null;
+  const recent = useRead<Trades>(http, latest === null || total === null ? null : `/strategies/runs/${latest.id}/trades?offset=${Math.max(0, total - 5)}&limit=5`);
+  const report = run.data?.report ?? null;
+
+  return (
+    <View style={{ padding: space.l, gap: space.s }}>
+      <Button label="‹ Strategie" tone="plain" onPress={onBack} />
+      <Text accessibilityRole="header" style={{ ...type.heading, color: colors.text }}>{strategy.name}</Text>
+      <Text style={{ ...type.small, color: colors.muted }}>{strategy.symbol} · {strategy.timeframe} · rewizja {strategy.latest_revision}</Text>
+      {latest === null ? <Text style={{ ...type.body, color: colors.muted }}>Brak zakończonego badania.</Text> : null}
+      {report === null ? null : (
+        <>
+          {report.equity === null ? null : <Curve points={report.equity} />}
+          <Row title="Zwrot" meta={`roczny ${pct(report.annual_return_pct)} · maks. obsunięcie ${pct(report.max_drawdown_pct)}`} right={<Text style={{ color: (report.return_pct ?? 0) >= 0 ? colors.up : colors.down, fontWeight: "700" }}>{pct(report.return_pct)}</Text>} />
+          <Row title="Sharpe" meta={`transakcji ${report.trades} · trafność ${pct(report.win_rate === null ? null : report.win_rate * 100, 0)} · PF ${num(report.profit_factor)}`} right={<Text style={{ color: colors.text, fontWeight: "700" }}>{num(report.sharpe)}</Text>} />
+        </>
+      )}
+      <SectionTitle>Ostatnie transakcje</SectionTitle>
+      {(recent.data?.trades ?? []).slice().reverse().map((t) => (
+        <Row key={t.seq} title={`${t.side === "long" ? "Long" : "Short"} ${t.entry_price} → ${t.exit_price}`} meta={`${dayAndClock(t.exit_time)} · ${t.exit_reason}`} right={<Text style={{ color: t.result_money >= 0 ? colors.up : colors.down, fontWeight: "700" }}>{num(t.result_money)}</Text>} />
+      ))}
+    </View>
+  );
+}
+
+function StrategiesPane({ http }: { http: Http }) {
+  const list = useRead<Strategy[]>(http, "/strategies/strategies");
+  const [picked, setPicked] = useState<Strategy | null>(null);
+  if (picked !== null) return <StrategyDetail http={http} strategy={picked} onBack={() => setPicked(null)} />;
+  return (
+    <Reading query={list}>
+      {(strategies) =>
+        strategies.length === 0 ? <Text style={{ ...type.body, color: colors.muted }}>Brak strategii.</Text> : strategies.map((s) => <Row key={s.id} title={s.name} meta={`${s.symbol} · ${s.timeframe}`} onPress={() => setPicked(s)} />)
+      }
+    </Reading>
+  );
+}
+
+function TeamRuns({ http, team }: { http: Http; team: Team }) {
+  const client = useQueryClient();
+  const runs = useRead<TeamRun[]>(http, `/teams/${team.id}/runs`);
+  const start = useMutation({
+    mutationFn: () => http.json<TeamRun>(`/teams/${team.id}/runs`, { method: "POST" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["read", http.base, `/teams/${team.id}/runs`] }),
+  });
+  return (
+    <View style={{ gap: space.s }}>
+      <Row title={team.name} meta={team.description} right={<Button label="Uruchom" disabled={start.isPending} onPress={() => start.mutate()} />} />
+      {start.isError ? <Text accessibilityRole="alert" style={{ color: colors.down }}>{writeErrorText(start.error)}</Text> : null}
+      <Reading query={runs}>
+        {(list) => list.slice(0, 5).map((r) => <Row key={r.id} title={`Uruchomienie #${r.id}`} meta={`${dayAndClock(r.created_at)}${r.stopped_reason === null ? "" : ` · ${r.stopped_reason}`}`} right={<Text style={{ color: r.status === "completed" ? colors.up : r.status === "failed" ? colors.down : colors.warn }}>{r.status}</Text>} />)}
+      </Reading>
+    </View>
+  );
+}
+
+function TeamsPane({ http }: { http: Http }) {
+  const teams = useRead<Team[]>(http, "/teams");
+  return (
+    <Reading query={teams}>
+      {(list) => (list.filter((t) => t.archived_at === null).length === 0 ? <Text style={{ ...type.body, color: colors.muted }}>Brak zespołów.</Text> : list.filter((t) => t.archived_at === null).map((t) => <TeamRuns key={t.id} http={http} team={t} />))}
+    </Reading>
+  );
+}
+
+export function SignalsScreen() {
+  const { workbench, now } = useApp();
+  const [pane, setPane] = useState<"alerts" | "strategies" | "teams">("alerts");
+  return (
+    <Page style={{ padding: 0, gap: 0 }}>
+      <Segmented<"alerts" | "strategies" | "teams"> value={pane} onChange={setPane} options={[{ value: "alerts", label: "Alerty" }, { value: "strategies", label: "Strategie" }, { value: "teams", label: "Zespoły" }]} />
+      <View style={{ flex: 1 }}>
+        {pane === "alerts" ? <AlertsPane http={workbench} now={now} /> : pane === "strategies" ? <StrategiesPane http={workbench} /> : <TeamsPane http={workbench} />}
+      </View>
+    </Page>
+  );
+}

@@ -5,7 +5,7 @@ import Constants from "expo-constants";
 import { fetch as expoFetch } from "expo/fetch";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { tabsFor, type Me } from "../src/access/roles.ts";
@@ -15,6 +15,8 @@ import { AuthProvider, useAuth } from "../src/auth/AuthProvider.tsx";
 import { Loading, Problem } from "../src/components/ui.tsx";
 import { classify } from "../src/api/http.ts";
 import { CACHE_MAX_AGE_MS, createQueryClient, persister, trackAppState } from "../src/query.ts";
+import { PushBridge } from "../src/push/PushBridge.tsx";
+import { unregisterDevice } from "../src/push/register.ts";
 import { NoAccessScreen, SignInScreen, UnconfiguredScreen } from "../src/screens/gates.tsx";
 import { colors } from "../src/theme.ts";
 
@@ -72,12 +74,16 @@ function Services({ name, onSignOut }: { name: string | null; onSignOut(): void 
   }, [auth.getToken, auth.setForbidden, config]);
 
   const me = useQuery({ queryKey: ["me"], queryFn: () => http.workbench.json<Me>("/me"), staleTime: 60_000 });
+  // The phone's push registration is withdrawn before the session goes, but never waits on the network for long.
+  const signOutWithdrawing = useCallback(() => {
+    void Promise.race([unregisterDevice(http.workbench), new Promise<void>((resolve) => setTimeout(resolve, 3_000))]).then(onSignOut);
+  }, [http.workbench, onSignOut]);
   const services = useMemo<AppServices | null>(
     () =>
       me.data === undefined
         ? null
-        : { config, ...http, me: me.data, userName: name, appVersion: Constants.expoConfig?.version ?? "—", signOut: onSignOut, now: () => new Date() },
-    [config, http, me.data, name, onSignOut],
+        : { config, ...http, me: me.data, userName: name, appVersion: Constants.expoConfig?.version ?? "—", signOut: signOutWithdrawing, now: () => new Date() },
+    [config, http, me.data, name, signOutWithdrawing],
   );
 
   if (auth.forbidden) return <NoAccessScreen name={name} onSignOut={onSignOut} />;
@@ -86,6 +92,7 @@ function Services({ name, onSignOut }: { name: string | null; onSignOut(): void 
   if (tabsFor(services.me.roles).length === 0) return <NoAccessScreen name={name} onSignOut={onSignOut} />;
   return (
     <AppProvider value={services}>
+      <PushBridge />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
     </AppProvider>
   );
