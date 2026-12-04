@@ -15,6 +15,7 @@ import asyncpg
 from . import store, template
 from .config import Settings
 from .gateway import Gateway, Sent
+from .push import NOT_CONFIGURED, ApnsSender, body_of, link_of
 
 log = logging.getLogger(__name__)
 
@@ -28,10 +29,13 @@ NO_DOOR = "there is no door to Telegram in this process"
 
 
 class Deliverer:
-    def __init__(self, pool: asyncpg.Pool, settings: Settings, gateway: Gateway | None) -> None:
+    def __init__(
+        self, pool: asyncpg.Pool, settings: Settings, gateway: Gateway | None, pusher: ApnsSender | None = None
+    ) -> None:
         self._pool = pool
         self._settings = settings
         self._gateway = gateway
+        self._pusher = pusher
 
     @property
     def delivering(self) -> bool:
@@ -57,11 +61,15 @@ class Deliverer:
         if not row["enabled"]:
             await self._give_up(row, "abandoned", "the rule was switched off before this was sent")
             return
-        if self._gateway is None:
-            await self._give_up(row, "undeliverable", NO_DOOR)
+        # The throttle sits before the push as well as the message: one ceiling per rule, whichever way it tells.
+        if self._gateway is not None and row["parts_sent"] == 0 and await self._throttled(row, now):
             return
-        # A fire with a part already on the phone is finished, never throttled: half a message is worse than one too many.
-        if row["parts_sent"] == 0 and await self._throttled(row, now):
+        push_wait = await self._push(row, now)
+        if self._gateway is None:
+            if push_wait:
+                await self._retry(row, now, push_wait)
+            else:
+                await self._give_up(row, "undeliverable", NO_DOOR)
             return
 
         # Ok for a fire whose every part arrived before a crash kept it from being settled.
@@ -73,7 +81,10 @@ class Deliverer:
             async with self._pool.acquire() as conn:
                 await store.part_sent(conn, row["id"])
         async with self._pool.acquire() as conn, conn.transaction():
-            if sent.ok:
+            if sent.ok and push_wait:
+                # Every part is on the phone, so the retry sends none of them again and only the push is asked once more.
+                await store.retry_fire(conn, row["id"], at=now + timedelta(seconds=FIRST_RETRY_SECONDS), reason=push_wait)
+            elif sent.ok:
                 await store.settle_fire(conn, row["id"], state="delivered", now=now)
                 if row["mode"] == "once":
                     await store.finish_once_rule(conn, row["rule_id"], "fired")
@@ -84,7 +95,58 @@ class Deliverer:
                 await store.settle_fire(conn, row["id"], state="refused", reason=sent.reason)
                 await store.reopen_once_rule(conn, row["rule_id"])
 
+    async def _retry(self, row: asyncpg.Record, now: datetime, reason: str) -> None:
+        wait = min(FIRST_RETRY_SECONDS * 2 ** (row["attempts"] - 1), LONGEST_RETRY_SECONDS)
+        async with self._pool.acquire() as conn:
+            await store.retry_fire(conn, row["id"], at=now + timedelta(seconds=wait), reason=reason)
+
+    async def _push(self, row: asyncpg.Record, now: datetime) -> str | None:
+        """Tells every active device, once. Returns why the fire must be tried again — Apple asked to wait — or nothing when
+        the push is settled, delivered or not. A device Apple calls dead is switched off, and no device is no failure."""
+        if not row["push_enabled"] or row["push_state"] in ("delivered", "failed", "undeliverable"):
+            return None
+        if self._pusher is None:
+            await self._settle_push(row, "undeliverable", NOT_CONFIGURED)
+            return None
+        async with self._pool.acquire() as conn:
+            devices = await store.active_devices(conn)
+        if not devices:
+            await self._settle_push(row, "undeliverable", "no device is registered")
+            return None
+        instrument, interval = _subject(row)
+        link = link_of(instrument=instrument, interval=interval, fire_id=row["id"])
+        body = body_of(row["text"])
+        landed, wait, last = 0, None, None
+        for device in devices:
+            pushed = await self._pusher.send(
+                device_token=device["token"], environment=device["environment"], title=row["rule_name"], body=body, link=link
+            )
+            if pushed.ok:
+                landed += 1
+            elif pushed.dead_token:
+                async with self._pool.acquire() as conn:
+                    await store.disable_device(conn, device["id"], pushed.reason or "APNs refused the token")
+            elif pushed.transient:
+                wait = pushed.reason or "APNs asked to wait"
+            else:
+                last = pushed.reason
+        if wait is not None and landed == 0:
+            async with self._pool.acquire() as conn:
+                await store.settle_push(conn, row["id"], state="pending", reason=wait)
+            return wait
+        if landed:
+            await self._settle_push(row, "delivered", None)
+        else:
+            await self._settle_push(row, "failed", last or "every device was refused")
+        return None
+
+    async def _settle_push(self, row: asyncpg.Record, state: str, reason: str | None) -> None:
+        async with self._pool.acquire() as conn:
+            await store.settle_push(conn, row["id"], state=state, reason=reason)
+
     async def _give_up(self, row: asyncpg.Record, state: str, reason: str) -> None:
+        if row["push_enabled"] and row["push_state"] in (None, "pending"):
+            await self._settle_push(row, "failed", reason)
         async with self._pool.acquire() as conn, conn.transaction():
             await store.settle_fire(conn, row["id"], state=state, reason=reason)
             await store.reopen_once_rule(conn, row["rule_id"])
@@ -115,3 +177,16 @@ class Deliverer:
                 async with self._pool.acquire() as conn:
                     await store.release_throttle_notice(conn, row["rule_id"])
         return True
+
+
+def _subject(row: asyncpg.Record) -> tuple[str | None, str | None]:
+    """The instrument and interval an alert is about, as far as its rule or event says: a value rule names them in the
+    arguments of its tool, an event in its attributes. Neither is certain, and a push without them opens Signals."""
+    arguments = store.json_of(row["rule_arguments"]) or {}
+    attributes = store.json_of(row["event_attributes"]) or {}
+    instrument = arguments.get("symbol") or arguments.get("epic")
+    if not instrument:
+        named = attributes.get("instruments")
+        instrument = named[0] if isinstance(named, list) and named else None
+    interval = arguments.get("resolution") or arguments.get("interval")
+    return (instrument if isinstance(instrument, str) else None, interval if isinstance(interval, str) else None)

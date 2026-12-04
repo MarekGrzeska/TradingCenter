@@ -18,6 +18,7 @@ from .catalog import ToolSource
 from .config import Settings
 from .delivery import Deliverer
 from .gateway import Gateway
+from .push import ApnsSender
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ class Clock:
         tools: ToolSource | None,
         heartbeat: LoopHeartbeat,
         gateway: Gateway | None = None,
+        pusher: ApnsSender | None = None,
         *,
         held: bool = False,
     ) -> None:
@@ -45,7 +47,7 @@ class Clock:
         self._settings = settings
         self._tools = tools
         self._heartbeat = heartbeat
-        self.deliverer = Deliverer(pool, settings, gateway)
+        self.deliverer = Deliverer(pool, settings, gateway, pusher)
         self._woken = asyncio.Event()
         # Held, the loop waits to be let go: a value rule read before the packages it reads are serving is an outage in
         # its history that never happened.

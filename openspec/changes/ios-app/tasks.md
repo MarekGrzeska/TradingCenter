@@ -56,12 +56,12 @@
 
 ## 8. M4 · Push w `alerts`
 
-- [ ] 8.1 Migracja: `alerts.devices`, `push_enabled` reguły, zapis doręczenia pushu przy odpaleniu
-- [ ] 8.2 `POST`/`DELETE /alerts/devices` dla roli admin. Ponowna rejestracja tego samego tokenu odświeża wpis
-- [ ] 8.3 Nadawca APNs: `httpx[http2]`, JWT ES256 z `cryptography`, środowisko według urządzenia, nieważny token wyłącza urządzenie
-- [ ] 8.4 Push w doręczeniu reguły obok Telegrama: osobny wynik, wspólny sufit, okno ponowień
-- [ ] 8.5 Bez `ALERTS_APNS_*`: start, rejestracje przyjmowane, „brak APNs”, trasa stanu mówi, że push jest wyłączony
-- [ ] 8.6 Przełącznik pushu reguły w terminalu (Alerts) i kontrakt `contract-sync`
+- [x] 8.1 Migracja: `alerts.devices`, `push_enabled` reguły, zapis doręczenia pushu przy odpaleniu
+- [x] 8.2 `POST`/`DELETE /alerts/devices` dla roli admin. Ponowna rejestracja tego samego tokenu odświeża wpis
+- [x] 8.3 Nadawca APNs: `httpx[http2]`, JWT ES256 z `cryptography`, środowisko według urządzenia, nieważny token wyłącza urządzenie
+- [x] 8.4 Push w doręczeniu reguły obok Telegrama: osobny wynik, wspólny sufit, okno ponowień
+- [x] 8.5 Bez `ALERTS_APNS_*`: start, rejestracje przyjmowane, „brak APNs”, trasa stanu mówi, że push jest wyłączony
+- [x] 8.6 Przełącznik pushu reguły w terminalu (Alerts) i kontrakt `contract-sync`
 - [ ] 8.7 W aplikacji: rejestracja urządzenia po zalogowaniu, wyrejestrowanie przy wylogowaniu, link z pushu do wykresu albo odpalenia
 
 ## 9. M4–M5 · Sygnały i archiwa

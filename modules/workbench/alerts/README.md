@@ -39,6 +39,13 @@ delivered, and takes its "already told" back if the message never arrives. A mes
 (16 000 characters at most) goes as several of 3 500, cut at a paragraph, a line or a word; the fire counts the parts
 that arrived (`parts_sent`), so a retry sends only the rest, and it is delivered after the last.
 
+**Push** is a second way to tell, per rule (`push_enabled`), independent of Telegram: the fire records `push_state` beside
+its own `state`, and one failing never holds the other. Phones are registered at `POST /devices` (a token again is the same
+device, refreshed) and switched off at `DELETE /devices/{id}` or when Apple calls the token dead. The sender speaks HTTP/2 to
+APNs itself, signed with the `.p8` key (`ALERTS_APNS_KEY`, `_KEY_ID`, `_TEAM_ID`, `_TOPIC`, all four or none — the key on
+one line, newlines as `\n`). Without them the package runs as before and a fire that asked for push says "brak APNs".
+The message is the rule's name, the text cut to 150 characters and a `tradingcenter://` link; never a token or an amount.
+
 ## Who calls it
 
 | | |

@@ -193,6 +193,7 @@ def convert(
             update={
                 "bot": current.bot if rule.destination == current.destination else None,
                 "max_per_hour": current.max_per_hour,
+                "push_enabled": current.push_enabled,
                 "enabled": current.enabled,
             }
         )

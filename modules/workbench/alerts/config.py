@@ -62,6 +62,13 @@ class Settings(BaseSettings):
     draft_model: str = "gpt-6-luna"
     draft_daily_token_limit: int = 200_000
 
+    # Push to the operator's phone. All four or none: with any missing, push is off, the package starts anyway, and a
+    # fire that asked for it is recorded as not deliverable. The key is the `.p8` text, newlines as `\\n` if on one line.
+    apns_key: str | None = Field(default=None, repr=False)
+    apns_key_id: str | None = None
+    apns_team_id: str | None = None
+    apns_topic: str | None = None
+
     # Easy Auth authorizes an application, not a route, and both surfaces stand in one process — so which caller
     # reaches which of them is this package's own record.
     require_authenticated_principal: bool = False
@@ -77,6 +84,10 @@ class Settings(BaseSettings):
         return _identifiers(self.rest_caller_application_ids)
 
     @property
+    def pushing(self) -> bool:
+        return all((self.apns_key, self.apns_key_id, self.apns_team_id, self.apns_topic))
+
+    @property
     def drafting(self) -> bool:
         """Whether a sentence can be turned into a draft at all."""
         return self.openai_api_key is not None
@@ -89,7 +100,7 @@ class Settings(BaseSettings):
             raise ValueError(f"{str(info.field_name).upper()} is set but empty")
         return value.strip()
 
-    @field_validator("openai_api_key", "openai_base_url")
+    @field_validator("openai_api_key", "openai_base_url", "apns_key", "apns_key_id", "apns_team_id", "apns_topic")
     @classmethod
     def _blank_secret_is_absent(cls, value: str | None) -> str | None:
         # A key line somebody stopped filling means the same as a line that is not there.

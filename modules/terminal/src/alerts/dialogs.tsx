@@ -397,6 +397,12 @@ export function RuleDialog({
                 włączona
               </span>
             </Field>
+            <Field label="">
+              <span className="flex h-8 items-center gap-1 text-ink">
+                <input type="checkbox" checked={form.pushEnabled} onChange={(e) => change({ pushEnabled: e.target.checked })} />
+                push na iPhone
+              </span>
+            </Field>
           </div>
         </details>
 

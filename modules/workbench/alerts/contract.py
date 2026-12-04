@@ -117,6 +117,8 @@ class RuleIn(BaseModel):
     # The @name of the bot to tell through. Empty means the recipient's only bot, which is what every rule written before
     # a recipient could have several means.
     bot: str | None = None
+    # Also tell the operator's phone. Independent of Telegram: a rule may use either or both.
+    push_enabled: bool = False
     template: str = ""
     cooldown_seconds: int | None = Field(default=None, ge=0)
     mode: Mode = "repeat"
@@ -164,6 +166,7 @@ class RuleOut(BaseModel):
     source: Source
     destination: str
     bot: str | None
+    push_enabled: bool
     template: str
     cooldown_seconds: int
     mode: Mode
@@ -237,6 +240,9 @@ class FireOut(BaseModel):
     state: Literal["pending", "delivered", "refused", "abandoned", "throttled", "undeliverable"]
     reason: str | None
     text: str
+    # `None` when the rule had no push; otherwise how it went, apart from the Telegram `state` above.
+    push_state: Literal["pending", "delivered", "failed", "undeliverable"] | None = None
+    push_reason: str | None = None
 
 
 class CheckOut(BaseModel):
@@ -275,7 +281,22 @@ class StateOut(BaseModel):
     drafting: bool
     # `False` when the process hands this package no tools: value rules cannot be looked at.
     reading_values: bool
+    # `False` without all four ALERTS_APNS_* settings: rules may ask for push, and each fire says it could not be sent.
+    pushing: bool
     clock: ClockOut
+
+
+class DeviceIn(BaseModel):
+    token: str = Field(min_length=32, max_length=200, pattern=r"^[0-9a-fA-F]+$", description="the APNs device token, hex")
+    environment: Literal["sandbox", "production"]
+    app_version: str = Field(min_length=1, max_length=40)
+
+
+class DeviceOut(BaseModel):
+    id: int
+    environment: Literal["sandbox", "production"]
+    app_version: str
+    last_seen_at: datetime
 
 
 class DestinationOut(BaseModel):

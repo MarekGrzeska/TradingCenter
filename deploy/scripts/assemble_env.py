@@ -33,6 +33,11 @@ OPTIONAL = (
     "LIVE_GATEWAY_API_KEY",
     "LIVE_ACCOUNT_ID",
     "LIVE_ORDER_LIMITS",
+    # Push to the phone (ios-app): all four or none. The key is the .p8 text on ONE line, newlines written as \n.
+    "ALERTS_APNS_KEY",
+    "ALERTS_APNS_KEY_ID",
+    "ALERTS_APNS_TEAM_ID",
+    "ALERTS_APNS_TOPIC",
 )
 LIVE_REQUIRED = (
     "LIVE_CAPITAL_API_KEY",

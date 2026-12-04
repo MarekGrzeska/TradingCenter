@@ -30,7 +30,7 @@ dependencies = [
     "jsonschema>=4.20",
     # `tools/client.py` builds its session's HTTP client and per-request auth flow against httpx directly, and
     # `teams_tools/client.py` speaks to the teams routers through `httpx.ASGITransport` — no network, same process.
-    "httpx>=0.27",
+    "httpx[http2]>=0.27",
     # Rolls a five-field cron expression forward from a point in time — the one place the
     # teams surface resolves "when does this schedule fire next".
     "croniter>=3.0",

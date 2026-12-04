@@ -74,7 +74,14 @@ async def history(request: Request, rule_id: int) -> HistoryOut:
         fired = await store.recent_fires(conn, rule_id, HISTORY_ROWS)
         looked = await store.recent_checks(conn, rule_id, HISTORY_ROWS)
     return HistoryOut(
-        fires=[FireOut(at=row["created_at"], state=row["state"], reason=row["reason"], text=row["text"]) for row in fired],
+        fires=[FireOut(
+                at=row["created_at"],
+                state=row["state"],
+                reason=row["reason"],
+                text=row["text"],
+                push_state=row["push_state"],
+                push_reason=row["push_reason"],
+            ) for row in fired],
         checks=[CheckOut(at=row["checked_at"], outcome=row["outcome"], reason=row["reason"]) for row in looked],
     )
 

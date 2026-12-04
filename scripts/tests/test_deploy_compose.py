@@ -115,6 +115,10 @@ def test_the_optional_names_are_blank_by_default_and_not_required() -> None:
     optional = set(re.findall(r"\$\{([A-Z][A-Z0-9_]*):-\}", text))
     assert optional == {
         "TELEGRAM_API_ID",
+        "ALERTS_APNS_KEY",
+        "ALERTS_APNS_KEY_ID",
+        "ALERTS_APNS_TEAM_ID",
+        "ALERTS_APNS_TOPIC",
         "TELEGRAM_API_HASH",
         "TELEGRAM_SESSION_KEY",
         "AGENT_TELEGRAM_OWNER_CHAT_ID",
