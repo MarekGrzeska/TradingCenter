@@ -50,9 +50,9 @@
 
 ## 7. M3 · Agent
 
-- [ ] 7.1 Czat: tura, strumień przez `expo/fetch`, wywołania narzędzi, lista sesji, renderer Markdown
-- [ ] 7.2 Dokończenie tury odczytem transkrypcji po powrocie z tła
-- [ ] 7.3 „Pokaż na wykresie” przy odpowiedzi, która ustawiła wykres
+- [x] 7.1 Czat: tura, strumień przez `expo/fetch`, wywołania narzędzi, lista sesji, renderer Markdown
+- [x] 7.2 Dokończenie tury odczytem transkrypcji po powrocie z tła
+- [x] 7.3 „Pokaż na wykresie” przy odpowiedzi, która ustawiła wykres
 
 ## 8. M4 · Push w `alerts`
 

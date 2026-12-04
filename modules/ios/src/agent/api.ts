@@ -1,0 +1,87 @@
+// The conversation as the phone talks to it: the same routes as the terminal and pocket (`/agent/...`), the turn read as it
+// arrives. A refusal (402 the cost limit, 409, 422) reaches the screen with the module's own words.
+import type { Http } from "../api/http.ts";
+import type { components } from "../data/contract.agent.generated.ts";
+import { readAgentStream, type AgentStreamEvent } from "./stream.ts";
+import { mapToolCall, type AgentToolCall } from "./toolCall.ts";
+
+export type { AgentStreamEvent } from "./stream.ts";
+export type { AgentToolCall } from "./toolCall.ts";
+
+type Wire = components["schemas"];
+
+export interface AgentModel {
+  id: string;
+  displayName: string;
+  costRank: number;
+}
+
+export interface AgentSession {
+  id: number;
+  title: string | null;
+  currentModelId: string;
+  lastActiveAt: Date;
+}
+
+export interface AgentMessage {
+  id: number;
+  role: "operator" | "agent";
+  content: string;
+  /** The turn ended without finishing; `stopped` says the operator ended it — "it broke" is not "I stopped it". */
+  incomplete: boolean;
+  stopped: boolean;
+  createdAt: Date;
+  toolCalls: AgentToolCall[];
+}
+
+export const mapSession = (raw: Wire["SessionOut"]): AgentSession => ({ id: raw.id, title: raw.title, currentModelId: raw.current_model_id, lastActiveAt: new Date(raw.last_active_at) });
+
+export const mapMessage = (raw: Wire["MessageOut"]): AgentMessage => ({
+  id: raw.id,
+  role: raw.role === "operator" ? "operator" : "agent",
+  content: raw.content,
+  incomplete: raw.incomplete,
+  stopped: raw.stopped ?? false,
+  createdAt: new Date(raw.created_at),
+  toolCalls: (raw.tool_calls ?? []).map((c) => mapToolCall(c as never)),
+});
+
+export interface AgentApi {
+  listModels(signal: AbortSignal): Promise<AgentModel[]>;
+  listSessions(signal: AbortSignal): Promise<AgentSession[]>;
+  createSession(modelId: string | null, signal: AbortSignal): Promise<AgentSession>;
+  setModel(sessionId: number, modelId: string, signal: AbortSignal): Promise<AgentSession>;
+  listMessages(sessionId: number, signal: AbortSignal): Promise<AgentMessage[]>;
+  /** The turn as it happens. The operator's own message is stored before the first fragment arrives. */
+  sendMessage(sessionId: number, content: string, signal: AbortSignal): Promise<AsyncGenerator<AgentStreamEvent>>;
+  /** Ends the running turn; what was said stays, marked stopped. */
+  stop(sessionId: number, signal: AbortSignal): Promise<void>;
+}
+
+export function createAgentApi(http: Http): AgentApi {
+  return {
+    async listModels(signal) {
+      return (await http.json<Wire["ModelOut"][]>("/agent/models", { signal })).map((m) => ({ id: m.id, displayName: m.display_name, costRank: m.cost_rank }));
+    },
+    async listSessions(signal) {
+      return (await http.json<Wire["SessionOut"][]>("/agent/sessions", { signal })).map(mapSession);
+    },
+    async createSession(modelId, signal) {
+      return mapSession(await http.json<Wire["SessionOut"]>("/agent/sessions", { method: "POST", body: modelId === null ? {} : { model_id: modelId }, signal }));
+    },
+    async setModel(sessionId, modelId, signal) {
+      return mapSession(await http.json<Wire["SessionOut"]>(`/agent/sessions/${sessionId}`, { method: "PATCH", body: { model_id: modelId }, signal }));
+    },
+    async listMessages(sessionId, signal) {
+      return (await http.json<Wire["MessageOut"][]>(`/agent/sessions/${sessionId}/messages`, { signal })).map(mapMessage);
+    },
+    async sendMessage(sessionId, content, signal) {
+      const response = await http.raw(`/agent/sessions/${sessionId}/messages`, { method: "POST", body: { content }, signal });
+      if (response.body === null) throw new Error("the workbench answered the turn with no body to read");
+      return readAgentStream(response.body);
+    },
+    async stop(sessionId, signal) {
+      await http.raw(`/agent/sessions/${sessionId}/stop`, { method: "POST", signal });
+    },
+  };
+}
