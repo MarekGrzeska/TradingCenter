@@ -27,6 +27,7 @@ to need something a package cannot give it, the change is wrong, not the rule.
 | `modules/claude-agent` | the operator's Claude Code in tmux on the server, reached from Telegram: the tool surfaces through Caddy like the desk client, as its own application with the operator's token; no port, no secret of the system, account writes off unless `AGENT_ACCOUNT_WRITES=on`. `modules/claude-agent/README.md`. |
 | `modules/terminal` | React+TS · the operator's screen. Consumes the others, publishes nothing. Call it the **terminal**, never a "console" or "dashboard". |
 | `modules/pocket` | React+TS · the archive on a phone, and a chat with the workbench beside it. A second consumer, sharing the terminal's generated contract and none of its code. |
+| `modules/ios` | React Native (Expo) · the iPhone app: the chart (a WebView page on `packages/tc-chart`), the accounts (read-only, two writes behind Face ID), the agent, alerts and archives. Consumes the others, publishes nothing, **never places an order**; its own Entra registration. `modules/ios/README.md`. |
 | `packages/tc-chart` | TypeScript source, the one package without `pyproject.toml`: the chart's drawing primitives, window arithmetic and candle merge, taken with `file:` by `modules/terminal` and the chart page of the iPhone app. `packages/tc-chart/README.md`. |
 | `packages/tc-runtime` | database, migrations, schema check, the caller-access machinery, the OpenAPI response rule. |
 | `packages/tc-mcp-kit` | caller identity both ways, the upstream-refusal helper, the tool-schema slimmer, mounting a FastMCP at `/mcp`. |
@@ -62,6 +63,7 @@ module runs `uv run pytest` · `ruff check .` · `pyright`, the terminal and `po
 | `trading-mcp` | `uv run python -m trading_mcp` (8060) · plus `uv run python scripts/contract.py check`, its snapshot of the gateway's OpenAPI |
 | `terminal` | `pnpm dev` (5173) · `pnpm e2e`: Playwright on a stack of its own, no model paid (`modules/terminal/e2e/README.md`) |
 | `pocket` | `pnpm dev` (5174) · `--host` is what a phone on the same Wi-Fi needs |
+| `ios` | `pnpm test` · `typecheck` · `contract:check` (Jest; no port — Metro on 8081 only for `pnpm start`, locally) · `pnpm ios` needs Xcode |
 
 - `uv run pytest` alone runs unit tests; anything needing a database **skips** without Docker.
 - `-m db` — integration against a throwaway PostgreSQL (testcontainers). CI runs these.

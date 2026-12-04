@@ -40,8 +40,9 @@ z pocketa, a moduł ma własny lock pnpm, jak terminal i pocket.
 
 ### D2. Wykres jako wyspa WebView, sieć w powłoce
 
-Strona wykresu (osobny bundle Vite w `modules/ios/chart-island`, dołączony do paczki aplikacji) działa w
-`react-native-webview`. CSP strony to `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'`,
+Strona wykresu (osobny bundle esbuild w `modules/ios/chart-island`, wstawiony jako jeden napis HTML do paczki aplikacji)
+działa w `react-native-webview`. Skrypt jest wstawiony w dokument, więc CSP strony to
+`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:` — bez żadnego `connect-src`,
 a nawigację poza nią blokuje `onShouldStartLoadWithRequest`. Powłoka RN trzyma hub gniazd (bilet, backoff, zamknięcie
 na `AppState` → `background`), REST i tokeny. Most `postMessage` z JSON przenosi słownik terminala (`snapshot`, `bar`,
 `status`, `error`), a do tego `indicators`, `drawings` i `theme`. W drugą stronę idą `tap(id)`, `range`, `older`

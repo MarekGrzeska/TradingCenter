@@ -1,0 +1,36 @@
+# ios
+
+The iPhone app: **Rynek** (live candles, indicators, the agent's drawings), **Konto** (demo and live account, read-only
+beside two Face-ID-guarded writes), **Agent** (the conversation), **Sygnały** (alerts, strategies, teams) and **Archiwa**
+(Polymarket, news, social). A consumer like `modules/terminal` and `modules/pocket`: it publishes nothing and reads the
+workbench and the gateways through their published contracts, with its own Entra registration `app-tradingcenter-ios`.
+Specified by `openspec/changes/ios-app` (`ios-app`, `ios-identity`, `ios-chart`, `ios-accounts`, `alerts-push`).
+
+Expo SDK 58 / React Native 0.88, `expo-router`, a development build (not Expo Go), the same stack as AgenticEnglish's
+`apps/mobile`. **The phone never places an order.**
+
+| | |
+|---|---|
+| `pnpm install` | own lock, like the terminal and pocket |
+| `pnpm test` · `pnpm typecheck` · `pnpm lint` | Jest (`jest-expo`) · `tsc` · `tsc --noEmit` |
+| `pnpm contract:check` | the wire types are generated from the workbench's Python, as the terminal's are |
+| `pnpm island:build` | bundles the chart page into `src/chart/islandHtml.generated.ts` (not committed; `test`, `typecheck` and `ios` run it) |
+| `pnpm ios` | `expo run:ios`: needs Xcode, a device or simulator and `.env.local` (`.env.example`) |
+
+## The chart
+
+`chart-island/` is a page of its own — `lightweight-charts` and `packages/tc-chart` bundled by esbuild into one HTML string
+with a Content-Security-Policy of `default-src 'none'`, loaded into a `react-native-webview`. It cannot make a network call.
+The React Native shell owns everything on the wire: tokens, the one-time stream ticket, the socket, and closing it when the
+app goes to the background; the page only draws what arrives as `postMessage` JSON (`src/chart/bridge.ts`). The same
+`tc-chart` code draws the terminal's chart, so a drawing shape cannot differ between the two.
+
+## What breaks quietly
+
+- `app.config.ts` reads `EXPO_PUBLIC_*` at **build** time. A build without them shows "Aplikacja bez konfiguracji" and names
+  what it lacks; there is nothing to change after the build.
+- A token is asked for per back end (`getToken("workbench" | "gateway")`): one refresh token, one access token each.
+- The account is polled only while its tab is on screen and the app is in front (capital.com's 10 req/s is per account, and
+  the terminal spends the same budget).
+
+`RUNBOOK.md` has the release steps.

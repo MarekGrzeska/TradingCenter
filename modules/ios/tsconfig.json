@@ -1,0 +1,17 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["jest"],
+    "baseUrl": ".",
+    // `tc-chart` is source outside this tree with a copy of the library's types of its own; the primitives must be attached
+    // to a series of *this* copy, so both names resolve here.
+    "paths": {
+      "lightweight-charts": ["./node_modules/lightweight-charts"],
+      "fancy-canvas": ["./node_modules/fancy-canvas"]
+    }
+  },
+  "include": ["app", "src", "test", "chart-island", "app.config.ts", "expo-env.d.ts"]
+}

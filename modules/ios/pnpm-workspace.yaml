@@ -1,0 +1,4 @@
+# esbuild verifies its platform binary in a postinstall script; the island's bundle needs it.
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": false
