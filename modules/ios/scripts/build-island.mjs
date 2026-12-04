@@ -25,8 +25,8 @@ const html = `<!doctype html>
 <html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<style>html,body,#chart{margin:0;height:100%;width:100%;background:#14120F;overflow:hidden;-webkit-user-select:none}</style>
-</head><body><div id="chart"></div><script>${script}</script></body></html>`;
+<style>html,body,#chart{margin:0;height:100%;width:100%;background:#14120F;overflow:hidden;-webkit-user-select:none}#readout{position:absolute;top:6px;left:8px;display:none;font:11px -apple-system,sans-serif;color:#F2EDE6;background:#27231Ecc;padding:3px 6px;border-radius:6px;pointer-events:none;z-index:5}</style>
+</head><body><div id="chart"></div><div id="readout"></div><script>${script}</script></body></html>`;
 
 const out = join(root, "src", "chart", "islandHtml.generated.ts");
 mkdirSync(dirname(out), { recursive: true });

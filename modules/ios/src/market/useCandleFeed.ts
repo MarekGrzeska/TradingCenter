@@ -8,18 +8,23 @@ import { CandleStream, type MarketApi } from "./candles.ts";
 
 export type FeedState = "connecting" | "connected" | "reconnecting" | "closed";
 
-export function useCandleFeed(api: MarketApi, symbol: string, resolution: Resolution, channel: Channel | null): { state: FeedState; error: string | null } {
+export function useCandleFeed(api: MarketApi, symbol: string, resolution: Resolution, channel: Channel | null): { state: FeedState; error: string | null; loaded: string | null } {
   const [state, setState] = useState<FeedState>("connecting");
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
   const stream = useRef<CandleStream | null>(null);
 
   useEffect(() => {
     if (channel === null) return;
     setError(null);
+    setLoaded(null);
     const current = new CandleStream({
       urlFor: () => api.streamUrl(symbol, resolution),
       onEvent(event) {
-        if (event.kind === "snapshot") channel.snapshot(resolution, event.bars);
+        if (event.kind === "snapshot") {
+          channel.snapshot(resolution, event.bars);
+          setLoaded(`${symbol}:${resolution}`);
+        }
         else if (event.kind === "bar") channel.send({ kind: "bar", bar: event.bar });
         else if (event.kind === "status") setState(event.state);
         else setError(event.message);
@@ -38,5 +43,5 @@ export function useCandleFeed(api: MarketApi, symbol: string, resolution: Resolu
     };
   }, [api, symbol, resolution, channel]);
 
-  return { state, error };
+  return { state, error, loaded };
 }

@@ -1,6 +1,7 @@
 // The five tabs: Rynek, Konto, Agent, Sygnały, Archiwa. A viewer sees only Archiwa; the others are hidden, not disabled.
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { useWindowDimensions } from "react-native";
 import { tabsFor, type TabName } from "../../src/access/roles.ts";
 import { useApp } from "../../src/app-context.tsx";
 import { t } from "../../src/strings.ts";
@@ -16,6 +17,9 @@ const TABS: { name: TabName; icon: keyof typeof Ionicons.glyphMap }[] = [
 
 export default function TabsLayout() {
   const allowed = tabsFor(useApp().me.roles);
+  const { width, height } = useWindowDimensions();
+  // Landscape gives the chart the whole screen: the bar goes, and comes back when the phone is turned up.
+  const landscape = width > height;
   return (
     <Tabs
       screenOptions={{
@@ -34,6 +38,7 @@ export default function TabsLayout() {
           options={{
             title: t.tabs[tab.name],
             tabBarAccessibilityLabel: t.tabs[tab.name],
+            tabBarStyle: tab.name === "market" && landscape ? { display: "none" } : undefined,
             href: allowed.includes(tab.name) ? undefined : null,
             tabBarIcon: ({ color }) => <Ionicons name={tab.icon} color={String(color)} size={24} />,
           }}
