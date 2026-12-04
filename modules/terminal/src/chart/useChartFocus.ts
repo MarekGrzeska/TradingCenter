@@ -9,7 +9,7 @@ import {
   nearestBarIndex,
   overlapsSeries,
   reachesBack,
-} from "./chartWindow";
+} from "@tradingcenter/chart";
 
 export interface ChartFocusInput {
   symbol: string;

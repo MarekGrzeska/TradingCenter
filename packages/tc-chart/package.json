@@ -1,0 +1,25 @@
+{
+  "name": "@tradingcenter/chart",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The chart's drawing primitives, its time-window arithmetic and the candle merge: one definition for the terminal and the iPhone app's chart page.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "lightweight-charts": "5.0.9"
+  },
+  "devDependencies": {
+    "fancy-canvas": "2.1.0",
+    "jsdom": "^25.0.1",
+    "lightweight-charts": "5.0.9",
+    "typescript": "~5.9.2",
+    "vitest": "^3.0.5"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

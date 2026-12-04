@@ -565,7 +565,13 @@ Three conditions, and a candidate that fails any of them stays copied:
    taking that route names the consumers, and conditions 2 and 3 carry the whole weight —
    which is where they were carrying it anyway. `tc_mcp_kit.tool_schemas` (18 August 2026)
    is the first thing to arrive this way: one rule for slimming a published tool schema,
-   for the three modules that publish one.
+   for the three modules that publish one. The second is `packages/tc-chart`
+   (`ios-app`): the chart's drawing primitives, window arithmetic and candle merge, written
+   for the terminal and taken, unchanged, by the iPhone app's chart page — the first
+   TypeScript package, taken with `file:` and not through a lock of `uv`. The terminal
+   moved onto it in the same change, so there was never a second copy to measure. Its
+   `lightweight-charts` is a peer at one pinned version, and the colours arrive as CSS
+   custom properties, which is how condition 2 holds without an `if (ios)`.
 2. **Every difference is an argument.** What differs between the copies has to become a
    parameter, not a branch on which module is calling. A shared file with a switch per
    consumer is the base class this rule used to forbid, wearing a different hat.

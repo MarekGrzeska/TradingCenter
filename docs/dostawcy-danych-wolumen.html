@@ -1,0 +1,282 @@
+<title>Dostawcy danych z wolumenem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+  ul.plain { margin: 0 0 16px; padding-left: 20px; max-width: 70ch; }
+  ul.plain li { margin-bottom: 6px; }
+  .src { font-size: 14px; }
+  .src li { margin-bottom: 4px; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Badanie · dane rynkowe</span>
+    <h1>Wolumen, który coś znaczy</h1>
+    <p class="lede">Wolumen z capital.com to <b>wolumen CFD jednego brokera</b>, nie rynku. Ten dokument porównuje dostawców, od których da się wziąć <b>prawdziwy wolumen</b> kontraktów futures na indeksy (NQ, ES) i spółek amerykańskich, i mówi, od którego zacząć.</p>
+    <div class="strip">
+      <span>TradingCenter / dane</span>
+      <span>31 października 2026</span>
+      <span>ceny <b>do weryfikacji</b> u dostawcy przed zakupem</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">$199</div><div class="l">Databento CME Standard / mies. — rekomendacja dla NQ/ES</div></div>
+      <div class="cell"><div class="v">$99</div><div class="l">Alpaca SIP / mies. — najtańszy pełny tape akcji z API</div></div>
+      <div class="cell"><div class="v">~$11</div><div class="l">IBKR: pakiet + CME non-pro / mies. — wymaga konta</div></div>
+      <div class="cell"><div class="v">0</div><div class="l">wskaźników w archiwum, które dziś czytają wolumen</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Problem</div>
+      <h2>Dlaczego wolumen z capital.com nie nadaje się do analiz</h2>
+      <p class="intro">US100 na capital.com to CFD: kontrakt z brokerem, bez giełdowego rejestru transakcji. Liczba przy świecy to aktywność na jego własnym feedzie, a nie to, co przehandlował rynek.</p>
+      <ul class="plain">
+        <li>REST bramki zwraca <code>lastTradedVolume</code>. Dla CFD to wartość po stronie brokera (zwykle liczba zmian ceny), więc inny broker pokaże inną liczbę dla tej samej minuty.</li>
+        <li>Świece ze strumienia mają <code>volume = null</code>, bo ani zdarzenie świecy, ani kwotowania go nie niosą (<code>modules/capital-gateway/README.md</code>).</li>
+        <li>Archiwum świadomie wolumenu nie czyta. <code>time_profile</code> to profil czasowy (TPO), a nie profil wolumenu (<code>modules/workbench/market_data/README.md</code>, „No volume”).</li>
+      </ul>
+      <div class="quote">Indeks nie ma własnego wolumenu. Ma go kontrakt futures na ten indeks.</div>
+      <p><strong>Dla indeksów</strong> prawdziwy wolumen to kontrakty CME Globex: <code>NQ</code>/<code>MNQ</code> (Nasdaq-100, odpowiednik US100) i <code>ES</code>/<code>MES</code> (S&amp;P 500, odpowiednik US500). <strong>Dla spółek</strong> to skonsolidowany tape (SIP), czyli wszystkie giełdy i ATS-y. Feed z jednej giełdy, np. IEX, widzi tylko kilka procent obrotu i do analizy wolumenu się nie nadaje.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Porównanie</div>
+      <h2>Dostawcy, którzy mają prawdziwy wolumen</h2>
+      <p>Ceny dotyczą użytku prywatnego (non-professional) i pochodzą ze stron dostawców i porównywarek z 2026 r. Część źródeł się rozjeżdża, więc każdą cenę trzeba potwierdzić przed zakupem.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dostawca</th><th>Futures CME</th><th>Akcje USA</th><th>Historia</th><th>Dostęp</th><th>Koszt / mies.</th><th>Ocena</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Databento</b></td><td>tak, MDP 3.0 z giełdy: trades, L1–L3, OHLCV 1s/1m/1h/1d</td><td>tak (US Equities: 15 giełd + 30 ATS)</td><td>do 15 lat CME</td><td>API Python/Rust/C++, live + historia, rozdzielczość po kontrakcie i ciągła</td><td class="n">CME $199 Standard; historia też za GB; akcje drożej</td><td><span class="tag ok">najlepszy dla NQ/ES</span></td></tr>
+            <tr><td><b>Interactive Brokers</b></td><td>tak (CME L1 non-pro ok. $1–1,55, głębokość ok. $12)</td><td>tak (pakiet US Securities Snapshot &amp; Futures Value $10, zwalniany przy $30 prowizji)</td><td>ograniczona limitami zapytań historycznych</td><td>TWS / IB Gateway API — trzeba mieć konto i działającą bramkę</td><td class="n">ok. $11</td><td><span class="tag ok">najtańszy live</span></td></tr>
+            <tr><td><b>Massive</b> (dawniej Polygon.io)</td><td>jest, ale tylko top of book; cen planu futures nie potwierdziłem</td><td>tak, pełny tape; real-time od planu Advanced</td><td>5–20+ lat zależnie od planu</td><td>REST + WebSocket, dobre SDK</td><td class="n">$29 / $79 opóźnione, $199 real-time</td><td><span class="tag ok">dobry dla akcji</span></td></tr>
+            <tr><td><b>Alpaca</b></td><td>nie</td><td>SIP w Algo Trader Plus; za darmo tylko IEX lub SIP opóźniony o 15 min</td><td>od 2016</td><td>REST + WebSocket</td><td class="n">$0 / $99</td><td><span class="tag ok">tani tape akcji</span></td></tr>
+            <tr><td><b>DTN IQFeed</b></td><td>tak, tick po tiku</td><td>tak</td><td>długa, tickowa</td><td>klient IQConnect pod Windows, API przez gniazdo lokalne</td><td class="n">ok. $105 + $25 futures + opłaty CME</td><td><span class="tag att">zbyt desktopowy</span></td></tr>
+            <tr><td><b>Rithmic / CQG</b></td><td>tak, jakość handlowa, głęboki arkusz</td><td>nie</td><td>krótka, to feed do handlu</td><td>przez brokera futures; API osobno płatne</td><td class="n">$20–25 + API</td><td><span class="tag att">do handlu, nie do badań</span></td></tr>
+            <tr><td><b>FirstRate Data</b></td><td>pliki 1m/5m/1h/tick dla ok. 130 kontraktów od 2008, po kontrakcie i ciągłe (3 rodzaje rolowania)</td><td>tak (pliki)</td><td>długa</td><td>jednorazowy zakup plików, bez live</td><td class="n">zakup jednorazowy (cena do sprawdzenia)</td><td><span class="tag att">tylko do backtestów</span></td></tr>
+            <tr><td><b>Norgate Data</b></td><td>EOD, ponad 100 rynków, z wygasłymi kontraktami</td><td>EOD</td><td>od lat 80.</td><td>lokalna baza pod Windows + pakiet Python</td><td class="n">abonament</td><td><span class="tag stop">bez intraday</span></td></tr>
+            <tr class="void"><td>Tiingo · FMP · EODHD</td><td>nie</td><td>tak, ale intraday z IEX albo bez jasnego źródła</td><td>różnie</td><td>REST</td><td class="n">$0–100</td><td><span class="tag stop">wolumen niepewny</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Rekomendacja</div>
+      <h2>Od czego zacząć</h2>
+      <div class="fails">
+        <div class="fail ok">
+          <h3>Indeksy: Databento, CME Globex MDP 3.0 <span class="tag ok">pierwszy wybór</span></h3>
+          <p>Dane wprost z giełdy, z wolumenem każdej transakcji. Jest gotowe <code>ohlcv-1m</code> dla <code>NQ</code>/<code>MNQ</code>/<code>ES</code>/<code>MES</code>, są serie ciągłe po kontrakcie najbliższym albo o największym wolumenie i jest historia na lata. Jeden dostawca obsłuży backtesty strategii US100 i bieżące odczyty. Plan Standard kosztuje $199 miesięcznie. Do samych badań wystarczy jednorazowe pobranie historii rozliczane za GB, bez abonamentu.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Akcje: Massive albo Alpaca <span class="tag ok">gdy dojdą spółki</span></h3>
+          <p>Alpaca za $99 to najtańszy pełny tape SIP z API. Massive daje więcej historii i dodatkowe dane, np. wyniki finansowe, ale real-time dopiero za $199. Przy samych backtestach wystarczą dane opóźnione: Massive Developer za $79 albo opóźniony SIP Alpaki za darmo.</p>
+        </div>
+        <div class="fail">
+          <h3>Najtaniej: Interactive Brokers <span class="tag att">jeśli i tak jest konto</span></h3>
+          <p>CME dla klienta prywatnego kosztuje kilka dolarów miesięcznie. Trzeba jednak utrzymywać TWS albo IB Gateway z sesją, a limity zapytań historycznych utrudniają pobranie lat danych minutowych. Do bieżącego podglądu się nada, do archiwum gorzej.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Status: profesjonalny czy prywatny <span class="tag stop">pułapka kosztowa</span></h3>
+          <p>Giełdy liczą opłaty zależnie od statusu klienta. CME u profesjonalisty to rząd $85–145 miesięcznie zamiast $1–12. Status trzeba ustawić świadomie, bo niektórzy dostawcy zaczynają od profesjonalnego.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Zastosowanie</div>
+      <h2>Jak łączyć wolumen NQ z ceną US100</h2>
+      <ul class="plain">
+        <li><strong>Łączyć po czasie, nie po cenie.</strong> NQ różni się od kasowego Nasdaq-100 o premię (koszt finansowania minus dywidendy), a CFD US100 ma jeszcze własny spread. Wolumen z minuty NQ opisuje tę samą minutę na US100, ale poziomy ceny trzeba przeliczać o bieżącą różnicę.</li>
+        <li><strong>Rolowanie co kwartał</strong> (marzec, czerwiec, wrzesień, grudzień): w tygodniu rolowania wolumen przechodzi na następny kontrakt. Seria ciągła po największym wolumenie albo po kalendarzu rolowań usuwa sztuczny spadek obrotu.</li>
+        <li><strong>MNQ to 1/10 NQ.</strong> Pełniejszy obraz dają oba zsumowane, z MNQ przeliczonym na NQ, albo samo NQ jako rynek instytucji.</li>
+        <li><strong>Sesje:</strong> Globex działa prawie całą dobę, ale wolumen skupia się w sesji kasowej, 9:30–16:00 ET. To dobrze pasuje do istniejących strategii z wejściem o 9:35 i wyjściem o 14:00 ET.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · W repozytorium</div>
+      <h2>Co by to zmieniło w systemie</h2>
+      <p>Nowy dostawca to nowy klucz i nowe drzwi na zewnątrz, czyli według zasady „jeden proces na granicę bezpieczeństwa” osobny moduł bramki albo osobny pakiet zbierający w workbenchu. To zmiana OpenSpec: nowe źródło, kontrakt świec z wolumenem i zdjęcie zasady „No volume” w <code>market_data</code> dla instrumentów z tego źródła. Najmniejszy pierwszy krok bez abonamentu to jednorazowe pobranie <code>ohlcv-1m</code> NQ z Databento do plików i backtest, czy filtr wolumenu w ogóle poprawia strategie US100. Dopiero gdy poprawia, warto płacić za live.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Źródła</div>
+      <h2>Skąd te liczby</h2>
+      <ul class="plain src">
+        <li><a href="https://databento.com/blog/introducing-new-cme-pricing-plans">Databento — nowe plany CME</a> · <a href="https://databento.com/blog/updates-to-subscription-pricing">aktualizacja cen (22.06.2026)</a> · <a href="https://databento.com/datasets/GLBX.MDP3">zbiór GLBX.MDP3</a> · <a href="https://databento.com/equities">US Equities</a></li>
+        <li><a href="https://algodataindex.com/vendors/massive/">Massive (dawniej Polygon) — cennik i limity</a> · <a href="https://waylandz.com/quant-book-en/Data-Provider-Comparison/">porównanie Databento / Massive / Barchart</a></li>
+        <li><a href="https://docs.alpaca.markets/docs/market-data-faq">Alpaca — Market Data FAQ</a></li>
+        <li><a href="https://www.interactivebrokers.com/en/pricing/market-data-pricing.php">Interactive Brokers — ceny danych</a> · <a href="https://blog.pickmytrade.io/ibkr-api-cost-every-charge-itemised-2026/">koszty API IBKR 2026</a></li>
+        <li><a href="https://iqhelp.dtn.com/core-service-fees/">DTN IQFeed — opłaty</a> · <a href="https://nexusfi.com/a/platforms/data-feeds-market-data">NexusFi — CQG, Rithmic, IQFeed</a></li>
+        <li><a href="https://blog.pickmytrade.io/rithmic-vs-tradovate-vs-cqg-fees-latency-measured-2026/">Rithmic vs Tradovate vs CQG (2026)</a></li>
+        <li><a href="https://firstratedata.com/">FirstRate Data</a> · <a href="https://norgatedata.com/">Norgate Data</a></li>
+        <li><a href="https://api.tiingo.com/products/iex-api">Tiingo IEX API</a> · <a href="https://www.mql5.com/en/blogs/post/774938">czym jest tick volume</a></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · dostawcy danych z wolumenem</span>
+    <span>31 października 2026 · ceny do weryfikacji</span>
+  </div>
+</footer>

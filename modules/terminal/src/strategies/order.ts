@@ -1,7 +1,7 @@
 /** How the two tabs order and narrow what they list: strategies grouped by instrument and interval, runs by a column
  *  picked and by the filters above them. */
 
-import { RESOLUTION_SECONDS } from "../chart/chartWindow";
+import { RESOLUTION_SECONDS } from "@tradingcenter/chart";
 import type { Resolution } from "../data/types";
 import { formatInstant } from "../ui/formatTime";
 import { interval } from "./present";

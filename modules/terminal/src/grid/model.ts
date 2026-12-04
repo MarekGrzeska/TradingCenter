@@ -4,7 +4,7 @@ import {
   type IndicatorSelection,
   type Resolution,
 } from "../data/types";
-import { isIndicatorColorToken } from "../chart/theme";
+import { isIndicatorColorToken } from "@tradingcenter/chart";
 
 /**
  * Six slots exist at all times with fixed identities; the layout only decides how many are visible. That is what

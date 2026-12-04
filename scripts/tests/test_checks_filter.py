@@ -266,3 +266,17 @@ def test_touching_the_workflow_runs_everything() -> None:
     """A change to how the checks run has to be exercised by running them."""
     decisions = decide([".github/workflows/checks.yml"])
     assert all(decisions.values()), {k: v for k, v in decisions.items() if not v}
+
+
+class TestTheTypeScriptPackage:
+    """`tc-chart` is source two JavaScript consumers take with `file:`; the Python `packages` job knows nothing about it."""
+
+    def test_a_change_to_it_runs_the_terminal_and_no_python_package(self) -> None:
+        decisions = decide(["packages/tc-chart/src/RayPrimitive.ts"])
+        assert decisions["terminal"]
+        assert not decisions["packages"]
+        assert not decisions["workbench"]
+
+    def test_it_is_never_in_the_matrix(self) -> None:
+        assert "tc-chart" not in matrix(["packages/tc-runtime/tc_runtime/db.py", "packages/tc-chart/src/theme.ts"])
+        assert "tc-chart" not in matrix([".github/workflows/checks.yml"])

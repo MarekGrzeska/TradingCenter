@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AreaSeries, ColorType, LineSeries, createChart, type Time } from "lightweight-charts";
-import { readChartColors } from "../chart/theme";
+import { readChartColors } from "@tradingcenter/chart";
 import { formatCrosshairTime } from "../ui/formatTime";
 import { drawdownPoints, equityPoints } from "./curve";
 

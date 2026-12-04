@@ -8,6 +8,13 @@
     "skipLibCheck": true,
 
     "moduleResolution": "bundler",
+    // `tc-chart` is source outside this tree with a copy of the library's types of its own; the primitives must be
+    // attached to a series of *this* copy, so both names resolve here.
+    "baseUrl": ".",
+    "paths": {
+      "lightweight-charts": ["./node_modules/lightweight-charts"],
+      "fancy-canvas": ["./node_modules/fancy-canvas"]
+    },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",

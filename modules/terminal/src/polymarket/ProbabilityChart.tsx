@@ -7,7 +7,7 @@ import {
   type ISeriesApi,
   type Time,
 } from "lightweight-charts";
-import { readChartColors } from "../chart/theme";
+import { readChartColors } from "@tradingcenter/chart";
 import { formatCrosshairTime } from "../ui/formatTime";
 import type { History } from "./polymarketApi";
 import { toLineData } from "./series";

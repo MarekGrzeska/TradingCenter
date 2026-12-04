@@ -14,9 +14,9 @@ import {
 
 import { formatCrosshairTime, formatTickMark } from "../ui/formatTime";
 import type { Bar } from "../data/types";
-import { OLDER_MARGIN_BARS, toCandlestick } from "./chartWindow";
+import { OLDER_MARGIN_BARS, toCandlestick } from "@tradingcenter/chart";
 import type { BarsRange } from "./indicators/useIndicators";
-import { candlestickColors, readChartColors, type ChartColors } from "./theme";
+import { candlestickColors, readChartColors, type ChartColors } from "@tradingcenter/chart";
 
 /** The price pane's own stretch factor, set once at chart creation so an
  *  own-pane oscillator added later does not grow to the price chart's own

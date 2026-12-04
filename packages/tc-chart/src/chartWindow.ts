@@ -1,6 +1,5 @@
 import type { CandlestickData, LogicalRange, Time, UTCTimestamp } from "lightweight-charts";
-import type { Bar, ChartFocusRequest, Resolution } from "../data/types";
-import type { BarsRange } from "./indicators/useIndicators";
+import type { Bar, BarsRange, ChartFocusRequest, Resolution } from "./types";
 
 /**
  * How much of the axis a chart asks for, and where on it a moment sits — arithmetic over bars and ranges,

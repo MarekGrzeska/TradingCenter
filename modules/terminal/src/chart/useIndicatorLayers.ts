@@ -17,12 +17,12 @@ import {
   type WhitespaceData,
 } from "lightweight-charts";
 import type { IndicatorCatalogueEntry } from "../data/types";
-import { RayPrimitive } from "./RayPrimitive";
-import { TimeProfilePrimitive, type ProfileBar } from "./TimeProfilePrimitive";
-import { ZonePrimitive, type DrawnZone } from "./ZonePrimitive";
+import { RayPrimitive } from "@tradingcenter/chart";
+import { TimeProfilePrimitive, type ProfileBar } from "@tradingcenter/chart";
+import { ZonePrimitive, type DrawnZone } from "@tradingcenter/chart";
 import { assignLineColors, drawnInstances } from "./chartLines";
 import type { useIndicators } from "./indicators/useIndicators";
-import { readChartColors, type ChartColors } from "./theme";
+import { readChartColors, type ChartColors } from "@tradingcenter/chart";
 
 const OWN_PANE_STRETCH = 1;
 

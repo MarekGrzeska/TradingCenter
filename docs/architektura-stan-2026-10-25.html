@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architektura TradingCenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  h3.sub {
+    font-family: var(--head); font-weight: 700; font-size: 20px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 30px 0 10px;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); min-width: 720px; }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  td.m { font-family: var(--mono); font-size: 13px; color: var(--ink); white-space: nowrap; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Stan projektu · architektura · technologie · infra</span>
+    <h1>Trzy procesy, jeden serwer</h1>
+    <p class="lede">TradingCenter na dzień 25 października 2026: <b>trzy procesy backendu</b>, dwa ekrany w przeglądarce, dziewięć baz w jednym PostgreSQL i jedna maszyna za Caddym. Ten dokument opisuje, co z czym rozmawia, na czym to jest zbudowane i gdzie działa.</p>
+    <div class="strip">
+      <span>TradingCenter / architektura</span>
+      <span>25 października 2026 · main @ <b>ab90503c</b></span>
+      <span>produkcja: <b>VPS</b> od 14.10.2026</span>
+      <span>rachunek: <b>demo</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">3</div><div class="l">procesy backendu + 2 front-endy</div></div>
+      <div class="cell"><div class="v">10</div><div class="l">pakietów w workbenchu, żaden nie importuje sąsiada</div></div>
+      <div class="cell"><div class="v">9</div><div class="l">baz i ról w jednym PostgreSQL 17</div></div>
+      <div class="cell"><div class="v">119k</div><div class="l">linii kodu produkcyjnego, 79k linii testów</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Kształt</div>
+      <h2>Kto z kim rozmawia</h2>
+      <p class="intro">To monorepo niezależnych modułów. Każdy ma własny punkt wejścia, zależności, testy i README, a z innymi łączy się wyłącznie przez opublikowany kontrakt: HTTP/OpenAPI albo MCP.</p>
+      <p>O tym, gdzie przebiega granica procesu, decyduje jedna reguła: <span class="hl">moduł jest procesem, bo ma regułę zapisu, której nie ma nikt inny</span>. <code>capital-gateway</code> to jedyne wejście do capital.com, a <code>trading-mcp</code> jedyny proces, który porusza rachunkiem. Całą resztę, czyli rozmowę, zespoły agentów, archiwa, wyjście na Telegram, alerty i strategie, obsługuje <code>workbench</code> jako pakiety jednego procesu.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 1060 560" role="img" aria-label="Graf systemu: terminal i pocket w przeglądarce biorą token z Entra ID i wołają przez Caddy workbench oraz capital-gateway; workbench woła trading-mcp przez MCP i gateway przez REST i WebSocket, gateway trzyma sesję demo w capital.com; workbench czyta i pisze dziewięć baz w PostgreSQL i wychodzi HTTPS do OpenAI, Gemini, YouTube, Polymarket, Truth Social i RSS oraz Telegrama">
+            <defs>
+              <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <!-- browsers and Entra -->
+              <rect x="230" y="20" width="170" height="54" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="315" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">terminal</text>
+              <text x="315" y="61" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">React · przeglądarka</text>
+              <rect x="430" y="20" width="170" height="54" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="515" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">pocket</text>
+              <text x="515" y="61" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">React · telefon</text>
+              <rect x="820" y="20" width="220" height="54" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+              <text x="930" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Entra ID</text>
+              <text x="930" y="61" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">logowanie · tokeny · role</text>
+              <line x1="602" y1="47" x2="816" y2="47" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="710" y="39" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">MSAL → token (oba ekrany)</text>
+
+              <!-- Caddy -->
+              <rect x="230" y="130" width="810" height="50" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="635" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Caddy 2 · :443 / :80</text>
+              <text x="635" y="169" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">TLS z ACME · nagłówek X-TC-Edge · CORS · pliki obu SPA · /mcp → 404</text>
+              <line x1="315" y1="76" x2="315" y2="126" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <line x1="515" y1="76" x2="515" y2="126" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="415" y="106" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">HTTPS + Bearer</text>
+
+              <!-- workbench -->
+              <rect x="230" y="240" width="420" height="150" fill="#14306b" stroke="#14306b" stroke-width="1.4"></rect>
+              <text x="440" y="270" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">workbench · 8030</text>
+              <text x="440" y="291" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#f2c313">10 PAKIETÓW · JEDNO FASTAPI · JEDEN LIFESPAN</text>
+              <text x="440" y="322" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="#ffffff" opacity="0.88">agent · teams · teams_tools · market_data · polymarket_data</text>
+              <text x="440" y="340" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="#ffffff" opacity="0.88">social_data · telegram_gateway · youtube_data · alerts · strategies</text>
+              <text x="440" y="372" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="#ffffff" opacity="0.6">REST · strumień czatu · WebSocket świec</text>
+              <line x1="440" y1="182" x2="440" y2="236" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="450" y="214" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">API_HOST</text>
+
+              <!-- gateway, trading-mcp, capital.com -->
+              <rect x="780" y="240" width="260" height="64" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="910" y="266" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">capital-gateway · 8010</text>
+              <text x="910" y="285" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">handel · historia · stream</text>
+              <line x1="910" y1="182" x2="910" y2="236" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="920" y="214" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">GATEWAY_HOST · konto</text>
+
+              <rect x="780" y="340" width="120" height="50" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="840" y="362" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">trading-mcp</text>
+              <text x="840" y="379" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">8060 · demo</text>
+              <rect x="920" y="340" width="120" height="50" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+              <text x="980" y="362" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">capital.com</text>
+              <text x="980" y="379" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">10 req/s / konto</text>
+
+              <line x1="652" y1="272" x2="776" y2="272" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="714" y="264" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">REST + WS · klucz</text>
+              <line x1="652" y1="365" x2="776" y2="365" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="714" y="357" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">MCP · klucz</text>
+              <line x1="840" y1="338" x2="840" y2="308" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="848" y="327" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">REST</text>
+              <line x1="980" y1="306" x2="980" y2="336" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="988" y="327" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">sesja</text>
+
+              <!-- PostgreSQL -->
+              <rect x="230" y="450" width="420" height="58" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="440" y="474" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">PostgreSQL 17 · sieć „data”, bez wyjścia</text>
+              <text x="440" y="493" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">agent teams market_data polymarket social telegram youtube alerts strategies</text>
+              <line x1="440" y1="392" x2="440" y2="446" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="450" y="424" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">asyncpg · rola na bazę</text>
+
+              <!-- outbound providers -->
+              <text x="14" y="230" font-size="10" font-weight="700" font-family="Roboto Mono, monospace" letter-spacing="0.1em" fill="currentColor" opacity="0.55">WYJŚCIE HTTPS Z WORKBENCHA</text>
+              <line x1="228" y1="315" x2="210" y2="315" stroke="currentColor" stroke-width="1.4"></line>
+              <line x1="210" y1="261" x2="210" y2="521" stroke="currentColor" stroke-width="1.4"></line>
+              <g font-size="12" font-weight="700" fill="currentColor">
+                <rect x="14" y="240" width="176" height="42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"></rect>
+                <text x="24" y="258">OpenAI</text>
+                <text x="24" y="273" font-size="9.5" font-weight="400" font-family="Roboto Mono, monospace" opacity="0.6">czat · zespoły · alerty · posty</text>
+                <rect x="14" y="292" width="176" height="42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"></rect>
+                <text x="24" y="310">Google Gemini</text>
+                <text x="24" y="325" font-size="9.5" font-weight="400" font-family="Roboto Mono, monospace" opacity="0.6">transkrypcje filmów</text>
+                <rect x="14" y="344" width="176" height="42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"></rect>
+                <text x="24" y="362">YouTube Data API</text>
+                <text x="24" y="377" font-size="9.5" font-weight="400" font-family="Roboto Mono, monospace" opacity="0.6">kanały · tematy · filmy</text>
+                <rect x="14" y="396" width="176" height="42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"></rect>
+                <text x="24" y="414">Polymarket</text>
+                <text x="24" y="429" font-size="9.5" font-weight="400" font-family="Roboto Mono, monospace" opacity="0.6">Gamma · CLOB, tylko odczyt</text>
+                <rect x="14" y="448" width="176" height="42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"></rect>
+                <text x="24" y="466">Truth Social · RSS</text>
+                <text x="24" y="481" font-size="9.5" font-weight="400" font-family="Roboto Mono, monospace" opacity="0.6">posty · 15 kanałów newsów</text>
+                <rect x="14" y="500" width="176" height="42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"></rect>
+                <text x="24" y="518">Telegram</text>
+                <text x="24" y="533" font-size="9.5" font-weight="400" font-family="Roboto Mono, monospace" opacity="0.6">Bot API · MTProto</text>
+              </g>
+              <g stroke="currentColor" stroke-width="1.2">
+                <line x1="210" y1="261" x2="194" y2="261" marker-end="url(#a1)"></line>
+                <line x1="210" y1="313" x2="194" y2="313" marker-end="url(#a1)"></line>
+                <line x1="210" y1="365" x2="194" y2="365" marker-end="url(#a1)"></line>
+                <line x1="210" y1="417" x2="194" y2="417" marker-end="url(#a1)"></line>
+                <line x1="210" y1="469" x2="194" y2="469" marker-end="url(#a1)"></line>
+                <line x1="210" y1="521" x2="194" y2="521" marker-end="url(#a1)"></line>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 1</b>. Cały system: przerywane ramki to usługi zewnętrzne. Z zewnątrz da się dojść tylko do workbencha i gatewaya, zawsze przez Caddy. <code>trading-mcp</code>, baza i strumień <code>/ws/stream</code> gatewaya nie mają adresu publicznego.</figcaption>
+      </figure>
+      <p>Terminal czyta dane rynkowe przez jeden interfejs z dwiema implementacjami. Świece i strumień na żywo idą z <code>/market</code> workbencha, a katalog instrumentów i stan rachunku prosto z gatewaya. Pocket rozmawia tylko z workbenchem. Oba ekrany korzystają z kontraktów TypeScript wygenerowanych z modeli Pydantic i zapisanych w repozytorium. CI pada, jeśli któryś kontrakt jest nieaktualny.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Moduły</div>
+      <h2>Pięć modułów i cztery pakiety współdzielone</h2>
+      <p>Porty są stałe. 8020, 8040, 8050, 8070, 8080, 8090 i 8100 nie należą do nikogo. To pozostałość po modułach, które weszły do workbencha. Te numery przetrwały jako klucze blokad doradczych migracji.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Moduł</th><th class="n">Port</th><th>Technologia</th><th class="n">Kod / testy</th><th>Reguła zapisu</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>capital-gateway</b></td><td class="n">8010</td><td>Python · FastAPI</td><td class="n">2,6k / 4,6k</td><td>jedyne wejście do capital.com: handel, głęboka historia, stream; bez bazy</td></tr>
+            <tr><td><b>workbench</b></td><td class="n">8030</td><td>Python · FastAPI · LangGraph</td><td class="n">57,5k / 48,3k</td><td>wszystko poza rachunkiem: 10 pakietów, 9 baz</td></tr>
+            <tr><td><b>trading-mcp</b></td><td class="n">8060</td><td>Python · FastMCP</td><td class="n">0,9k / 1,7k</td><td>jedyny proces, który porusza rachunkiem; demo sprawdzane w gatewayu przed otwarciem portu</td></tr>
+            <tr><td><b>terminal</b></td><td class="n">5173</td><td>React 19 · TS · Vite</td><td class="n">48,4k / 21,4k</td><td>ekran operatora; konsumuje, niczego nie publikuje</td></tr>
+            <tr><td><b>pocket</b></td><td class="n">5174</td><td>React 19 · TS · Vite</td><td class="n">7,6k / 1,7k</td><td>archiwum na telefonie i czat; współdzieli tylko kontrakt</td></tr>
+            <tr><td><b>packages/</b> ×4</td><td class="n">—</td><td>Python, wiązane w czasie budowania</td><td class="n">1,8k / 1,8k</td><td><code>tc-runtime</code>, <code>tc-mcp-kit</code>, <code>tc-entra-auth</code>, <code>tc-openai</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:14px">Liczby to linie plików <code>.py</code>, <code>.ts</code> i <code>.tsx</code> śledzonych przez git. Do testów zaliczono katalogi <code>tests/</code>, pliki <code>*.test.*</code> i <code>e2e/</code>. Terminal ma 19 zakładek, między innymi Trading, Data, Instruments, Teams, Alerts, Strategies, Backtests, News, Social, Polymarket, YouTube, Telegram i Users.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Wnętrze workbencha</div>
+      <h2>Pakiety obok siebie, nie jeden pod drugim</h2>
+      <p class="intro">Jeden proces, jeden obraz, jeden plik ustawień. Każdy były moduł jest pakietem z własnym FastAPI, zamontowanym w całości pod swoim prefiksem.</p>
+      <p>Zasadę pilnuje test, a nie umowa: <code>tests/test_layering.py</code> czyta importy i odrzuca każdy import z pakietu do pakietu. Importować wszystkie pakiety może wyłącznie <code>workbench/</code>, czyli złożenie. Narzędzia pakietów trafiają do rozmowy jako funkcje (<code>local_tools.py</code>), bez sieci i bez MCP. Pakiet, który czyta REST innego pakietu, robi to przez <code>httpx.ASGITransport</code> w tym samym procesie, więc nie omija jego kontroli dostępu.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 1000 352" role="img" aria-label="Złożenie workbench montuje dziesięć pakietów pod ich prefiksami, każdy z własną bazą; youtube, alerts i strategies są opcjonalne; import między pakietami odrzuca test warstw">
+            <defs>
+              <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <!-- row 1 -->
+              <g stroke="currentColor" stroke-width="1.4" fill="none">
+                <rect x="12" y="14" width="176" height="84"></rect>
+                <rect x="210" y="14" width="176" height="84"></rect>
+                <rect x="408" y="14" width="176" height="84"></rect>
+                <rect x="606" y="14" width="176" height="84"></rect>
+                <rect x="804" y="14" width="176" height="84"></rect>
+              </g>
+              <g fill="currentColor" text-anchor="middle">
+                <text x="100" y="42" font-size="13.5" font-weight="700">agent</text>
+                <text x="100" y="62" font-size="10.5" font-family="Roboto Mono, monospace">korzeń · rozmowa</text>
+                <text x="100" y="80" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: agent</text>
+                <text x="298" y="42" font-size="13.5" font-weight="700">teams</text>
+                <text x="298" y="62" font-size="10.5" font-family="Roboto Mono, monospace">korzeń · zespoły jako dane</text>
+                <text x="298" y="80" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: teams</text>
+                <text x="496" y="42" font-size="13.5" font-weight="700">teams_tools</text>
+                <text x="496" y="62" font-size="10.5" font-family="Roboto Mono, monospace">narzędzia zespołów</text>
+                <text x="496" y="80" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">bez bazy · ASGITransport</text>
+                <text x="694" y="42" font-size="13.5" font-weight="700">market_data</text>
+                <text x="694" y="62" font-size="10.5" font-family="Roboto Mono, monospace">/market · świece · /ws</text>
+                <text x="694" y="80" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: market_data</text>
+                <text x="892" y="42" font-size="13.5" font-weight="700">polymarket_data</text>
+                <text x="892" y="62" font-size="10.5" font-family="Roboto Mono, monospace">/polymarket</text>
+                <text x="892" y="80" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: polymarket</text>
+              </g>
+
+              <!-- assembly -->
+              <rect x="300" y="150" width="400" height="60" fill="#14306b" stroke="#14306b"></rect>
+              <text x="500" y="176" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">workbench/ · złożenie</text>
+              <text x="500" y="196" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#f2c313">config.py · FastAPI · lifespan · root_access</text>
+
+              <g stroke="currentColor" stroke-width="1.4" fill="none">
+                <line x1="500" y1="150" x2="500" y2="128"></line>
+                <line x1="100" y1="128" x2="892" y2="128"></line>
+                <line x1="500" y1="210" x2="500" y2="232"></line>
+                <line x1="100" y1="232" x2="892" y2="232"></line>
+              </g>
+              <g stroke="currentColor" stroke-width="1.4">
+                <line x1="100" y1="128" x2="100" y2="102" marker-end="url(#a2)"></line>
+                <line x1="298" y1="128" x2="298" y2="102" marker-end="url(#a2)"></line>
+                <line x1="496" y1="128" x2="496" y2="102" marker-end="url(#a2)"></line>
+                <line x1="694" y1="128" x2="694" y2="102" marker-end="url(#a2)"></line>
+                <line x1="892" y1="128" x2="892" y2="102" marker-end="url(#a2)"></line>
+                <line x1="100" y1="232" x2="100" y2="250" marker-end="url(#a2)"></line>
+                <line x1="298" y1="232" x2="298" y2="250" marker-end="url(#a2)"></line>
+                <line x1="496" y1="232" x2="496" y2="250" marker-end="url(#a2)"></line>
+                <line x1="694" y1="232" x2="694" y2="250" marker-end="url(#a2)"></line>
+                <line x1="892" y1="232" x2="892" y2="250" marker-end="url(#a2)"></line>
+              </g>
+              <text x="512" y="143" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">montuje pod prefiksem</text>
+              <text x="512" y="226" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">montuje pod prefiksem</text>
+
+              <!-- side notes -->
+              <text x="12" y="166" font-size="11" font-weight="700" font-family="Roboto Mono, monospace" fill="#b8322a">pakiet → pakiet: import</text>
+              <text x="12" y="184" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">test_layering.py odmawia</text>
+              <text x="12" y="200" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">i CI jest czerwone</text>
+              <text x="988" y="166" text-anchor="end" font-size="11" font-weight="700" font-family="Roboto Mono, monospace" fill="currentColor">local_tools.py</text>
+              <text x="988" y="184" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">narzędzia → funkcje rozmowy</text>
+              <text x="988" y="200" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">bez sieci, bez sesji MCP</text>
+
+              <!-- row 2 -->
+              <g stroke="currentColor" stroke-width="1.4" fill="none">
+                <rect x="12" y="254" width="176" height="84"></rect>
+                <rect x="210" y="254" width="176" height="84"></rect>
+                <rect x="408" y="254" width="176" height="84" stroke-dasharray="6 4"></rect>
+                <rect x="606" y="254" width="176" height="84" stroke-dasharray="6 4"></rect>
+                <rect x="804" y="254" width="176" height="84" stroke-dasharray="6 4"></rect>
+              </g>
+              <g fill="currentColor" text-anchor="middle">
+                <text x="100" y="282" font-size="13.5" font-weight="700">social_data</text>
+                <text x="100" y="302" font-size="10.5" font-family="Roboto Mono, monospace">/social · posty, newsy</text>
+                <text x="100" y="320" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: social</text>
+                <text x="298" y="282" font-size="13.5" font-weight="700">telegram_gateway</text>
+                <text x="298" y="302" font-size="10.5" font-family="Roboto Mono, monospace">/telegram · wyjście</text>
+                <text x="298" y="320" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: telegram</text>
+                <text x="496" y="282" font-size="13.5" font-weight="700">youtube_data</text>
+                <text x="496" y="302" font-size="10.5" font-family="Roboto Mono, monospace">/youtube · opcjonalny</text>
+                <text x="496" y="320" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: youtube</text>
+                <text x="694" y="282" font-size="13.5" font-weight="700">alerts</text>
+                <text x="694" y="302" font-size="10.5" font-family="Roboto Mono, monospace">/alerts · opcjonalny</text>
+                <text x="694" y="320" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: alerts</text>
+                <text x="892" y="282" font-size="13.5" font-weight="700">strategies</text>
+                <text x="892" y="302" font-size="10.5" font-family="Roboto Mono, monospace">/strategies · opcjonalny</text>
+                <text x="892" y="320" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.55">baza: strategies</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 2</b>. Dziesięć pakietów i jedno złożenie. Przerywane ramki oznaczają pakiety montowane tylko wtedy, gdy ustawiono <code>YOUTUBE_</code>, <code>ALERTS_</code> lub <code>STRATEGIES_DATABASE_URL</code>. Na produkcji wszystkie trzy są włączone.</figcaption>
+      </figure>
+      <div class="table-wrap" style="margin-top:22px">
+        <table>
+          <thead><tr><th>Pakiet</th><th>Co robi</th><th>Co może zapisać</th></tr></thead>
+          <tbody>
+            <tr><td class="m">agent</td><td>rozmowa: sesje, transkrypty, strumieniowane tury, narzędzia wykresu, wycena każdego wywołania modelu</td><td>własne sesje i koszty</td></tr>
+            <tr><td class="m">teams · teams_tools</td><td>zespoły agentów jako graf danych, wersjonowany tylko przez dopisywanie; przebiegi, koszty, harmonogram cron</td><td>definicje i przebiegi; narzędzia idą przez routery, nie przez magazyn</td></tr>
+            <tr><td class="m">market_data</td><td>archiwum świec (MINUTE jako źródło rollupów M5–H4), wskaźniki na numpy, WebSocket świec, 11 narzędzi tylko do odczytu</td><td>świece i listę zbieranych instrumentów</td></tr>
+            <tr><td class="m">polymarket_data</td><td>archiwum rynków predykcyjnych, próbki rzedniejące z wiekiem</td><td>listę obserwowanych i jej grupy; nigdy pieniądze</td></tr>
+            <tr><td class="m">social_data</td><td>posty Truth Social z odczytem modelu, nagłówki z 15 kanałów RSS z ich opóźnieniem</td><td>żadne narzędzie nie zapisuje; REST tylko oznacza nagłówek</td></tr>
+            <tr><td class="m">telegram_gateway</td><td>jedyne wyjście na Telegram: boty, odbiorcy, przypisania celów; sesja konta zaszyfrowana Fernetem</td><td>konfigurację; niczego, co wysłał, nie pamięta</td></tr>
+            <tr><td class="m">youtube_data</td><td>kanały i tematy, filmy, transkrypcje z Gemini, analiza modelem, pętla z ustawieniami</td><td>własne archiwum</td></tr>
+            <tr><td class="m">alerts</td><td>reguły „kto się dowiaduje o czym”, zegar, dostarczanie przez Telegram z ponowieniami i limitami, szkic reguły z jednego zdania</td><td>reguły pisze tylko terminal; narzędzie nie zapisuje reguł</td></tr>
+            <tr><td class="m">strategies</td><td>strategie jako dokumenty w języku formuł (parsowanym, nigdy wykonywanym), niezmienne rewizje, backtesty każdy w osobnym procesie, raporty bez werdyktu</td><td>rewizje i kolejkę przebiegów; <strong>żadnej drogi do rachunku</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Stos AI</div>
+      <h2>Modele, narzędzia i ich limity</h2>
+      <p class="intro">Model woła pięć miejsc w workbenchu, przez dwóch dostawców i trzy biblioteki. Żaden inny proces nie rozmawia z modelem: gateway i trading-mcp nie mają kluczy AI.</p>
+      <p>Każdy rodzaj pracy ma osobną ścieżkę. Rozmowa i zespoły potrzebują strumienia i pętli z narzędziami, więc idą przez <code>tc-openai</code> i LangGraph. Posty, filmy i szkice alertów to <span class="hl">jedno wywołanie, bez narzędzi i bez historii, ze ścisłym schematem JSON</span>, więc korzystają z SDK <code>openai</code> bezpośrednio. Transkrypcje filmów robi Gemini, który odsłuchuje film z jego adresu.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 1000 372" role="img" aria-label="Stos AI: agent i teams wołają OpenAI strumieniem z narzędziami przez tc-openai i langchain-openai; social_data, alerts i youtube_data wołają OpenAI pojedynczym wywołaniem ze schematem JSON przez SDK openai; youtube_data woła też Gemini przez google-genai do transkrypcji">
+            <defs>
+              <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <g font-size="10" font-weight="700" font-family="Roboto Mono, monospace" letter-spacing="0.1em" fill="currentColor" opacity="0.55">
+                <text x="12" y="12">KTO WOŁA</text>
+                <text x="360" y="12">PRZEZ CO</text>
+                <text x="740" y="12">DOSTAWCA</text>
+              </g>
+              <!-- callers -->
+              <g fill="none" stroke="currentColor" stroke-width="1.4">
+                <rect x="12" y="22" width="230" height="56"></rect>
+                <rect x="12" y="90" width="230" height="56"></rect>
+                <rect x="12" y="158" width="230" height="56"></rect>
+                <rect x="12" y="226" width="230" height="56"></rect>
+                <rect x="12" y="294" width="230" height="56"></rect>
+              </g>
+              <g fill="currentColor">
+                <text x="24" y="44" font-size="13.5" font-weight="700">agent · rozmowa</text>
+                <text x="24" y="63" font-size="9.5" font-family="Roboto Mono, monospace" opacity="0.6">model ↔ narzędzia · ≤ 8 wywołań/turę</text>
+                <text x="24" y="112" font-size="13.5" font-weight="700">teams · zespoły</text>
+                <text x="24" y="131" font-size="9.5" font-family="Roboto Mono, monospace" opacity="0.6">węzeł na agenta · ≤ 6 rund</text>
+                <text x="24" y="180" font-size="13.5" font-weight="700">social_data</text>
+                <text x="24" y="199" font-size="9.5" font-family="Roboto Mono, monospace" opacity="0.6">tłumaczenie + odczyt postu</text>
+                <text x="24" y="248" font-size="13.5" font-weight="700">alerts</text>
+                <text x="24" y="267" font-size="9.5" font-family="Roboto Mono, monospace" opacity="0.6">reguła ze zdania (szkic)</text>
+                <text x="24" y="316" font-size="13.5" font-weight="700">youtube_data</text>
+                <text x="24" y="335" font-size="9.5" font-family="Roboto Mono, monospace" opacity="0.6">transkrypcja + odczyt filmu</text>
+              </g>
+
+              <!-- integration layer -->
+              <rect x="360" y="34" width="250" height="96" fill="#14306b" stroke="#14306b"></rect>
+              <text x="485" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">tc-openai</text>
+              <text x="485" y="81" text-anchor="middle" font-size="10" font-weight="700" font-family="Roboto Mono, monospace" fill="#f2c313">langchain-openai · LangGraph</text>
+              <text x="485" y="100" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="#ffffff" opacity="0.75">strumień + narzędzia</text>
+              <text x="485" y="115" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="#ffffff" opacity="0.75">Conversation | Briefing</text>
+              <rect x="360" y="190" width="250" height="60" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="485" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">openai SDK</text>
+              <text x="485" y="233" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">jedno wywołanie · ścisły JSON</text>
+              <rect x="360" y="290" width="250" height="60" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="485" y="314" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">google-genai</text>
+              <text x="485" y="333" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">kawałki po 15 min filmu</text>
+
+              <!-- providers -->
+              <rect x="740" y="34" width="248" height="216" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+              <text x="864" y="62" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">OpenAI</text>
+              <g font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" text-anchor="middle">
+                <text x="864" y="92">gpt-6-luna · 0,1 / 0,5 $</text>
+                <text x="864" y="110">gpt-6.1-sol · 2 / 10 $</text>
+                <text x="864" y="128">gpt-6-astra · 10 / 50 $</text>
+                <text x="864" y="146" opacity="0.55">(za 1M tokenów wej. / wyj.)</text>
+                <text x="864" y="184" opacity="0.7">klucze: AGENT_ · TEAMS_</text>
+                <text x="864" y="202" opacity="0.7">SOCIAL_ · ALERTS_ · YOUTUBE_</text>
+                <text x="864" y="226" opacity="0.55">na produkcji 2 różne klucze</text>
+              </g>
+              <rect x="740" y="290" width="248" height="60" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+              <text x="864" y="314" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">Google Gemini</text>
+              <text x="864" y="333" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">gemini-3.1-flash-lite</text>
+
+              <!-- arrows: callers to layer -->
+              <g stroke="currentColor" stroke-width="1.4">
+                <line x1="244" y1="50" x2="356" y2="66" marker-end="url(#a5)"></line>
+                <line x1="244" y1="118" x2="356" y2="102" marker-end="url(#a5)"></line>
+                <line x1="244" y1="186" x2="356" y2="210" marker-end="url(#a5)"></line>
+                <line x1="244" y1="254" x2="356" y2="228" marker-end="url(#a5)"></line>
+                <line x1="244" y1="312" x2="356" y2="242" marker-end="url(#a5)"></line>
+                <line x1="244" y1="328" x2="356" y2="320" marker-end="url(#a5)"></line>
+              </g>
+              <g font-size="9" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">
+                <text x="300" y="50" text-anchor="middle">tura</text>
+                <text x="300" y="100" text-anchor="middle">przebieg</text>
+                <text x="300" y="186" text-anchor="middle">post</text>
+                <text x="296" y="234" text-anchor="middle">zdanie</text>
+                <text x="306" y="345" text-anchor="middle">film</text>
+              </g>
+
+              <!-- arrows: layer to providers -->
+              <g stroke="currentColor" stroke-width="1.4">
+                <line x1="612" y1="82" x2="736" y2="82" marker-end="url(#a5)"></line>
+                <line x1="612" y1="220" x2="736" y2="220" marker-end="url(#a5)"></line>
+                <line x1="612" y1="320" x2="736" y2="320" marker-end="url(#a5)"></line>
+              </g>
+              <g font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75" text-anchor="middle">
+                <text x="674" y="74">stream · tools</text>
+                <text x="674" y="212">JSON schema</text>
+                <text x="674" y="312">URL filmu</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 3</b>. Pięć miejsc, które wołają model. Ceny i nazwy modeli pochodzą z katalogów <code>AGENT_MODELS</code> i <code>TEAMS_MODELS</code> w <code>.env.example</code>, a na produkcji ze zmiennych środowiska <code>vps</code>. Na serwerze klucze <code>SOCIAL_</code>, <code>ALERTS_</code> i <code>YOUTUBE_OPENAI</code> to ten sam klucz co <code>AGENT_</code>, więc osobno widać tylko koszt zespołów.</figcaption>
+      </figure>
+
+      <h3 class="sub">Wywołania modelu</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Miejsce</th><th>Model domyślny</th><th>Kształt wywołania</th><th>Limit</th></tr></thead>
+          <tbody>
+            <tr><td class="m">agent</td><td class="m">gpt-6-luna, do wyboru w turze</td><td>graf LangGraph <code>model → tools → model</code>, strumień do terminala i pocketu, transkrypt sesji jako historia, prompt w tabeli (wersjonowany, edytowalny bez deployu)</td><td><code>TOOL_CALL_CEILING = 8</code> na turę; koszt każdego wywołania liczony w chwili wywołania</td></tr>
+            <tr><td class="m">teams</td><td class="m">każdy agent w rewizji nazywa swój</td><td>graf LangGraph z węzłem na agenta i krawędziami operatora; agent widzi wnioski poprzedników (<code>Briefing</code>), nie historię przebiegu; harmonogram cron</td><td><code>ROUND_CEILING = 6</code> na agenta, <code>RUN_TIMEOUT_SECONDS=900</code>, dzienny limit kosztu zespołu, limity zleceń na przebieg i na dzień</td></tr>
+            <tr><td class="m">social_data</td><td class="m">luna tłumaczy, sol analizuje</td><td>jeden post, stały schemat odpowiedzi; odczyt oznaczony modelem i nadpisywany, nie wersjonowany</td><td>na post, bez backfillu</td></tr>
+            <tr><td class="m">alerts</td><td class="m">gpt-6-luna</td><td>zdanie operatora → szkic reguły, który operator sprawdza w terminalu</td><td><code>ALERTS_DRAFT_DAILY_TOKEN_LIMIT</code> (200k)</td></tr>
+            <tr><td class="m">youtube_data</td><td class="m">Gemini flash-lite + gpt-6-luna</td><td>Gemini zapisuje transkrypcję z adresu filmu w kawałkach po 15 min, potem jedno wywołanie OpenAI na film według promptu kanału lub tematu</td><td>8 h filmu dziennie (<code>DAILY_VIDEO_SECONDS</code>), 2M tokenów dziennie, pauza po odmowie</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Narzędzia modelu</h3>
+      <p>Rozmowa ma do dyspozycji około 80 narzędzi. Tylko narzędzia <strong>trading-mcp</strong> idą przez sieć, protokołem MCP (<code>mcp==1.27.0</code>, transport HTTP, jeden znany wywołujący). Pozostałe to narzędzia FastMCP pakietów, wołane jako funkcje w tym samym procesie (<code>workbench/local_tools.py</code>), z tymi samymi nazwami, opisami, limitami i odmowami, ale bez adresu i bez sesji. Schematy narzędzi przycina <code>tc-mcp-kit</code>, a sumaryczny rozmiar powierzchni narzędzi ma w testach sufit.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Źródło</th><th class="n">Narzędzi</th><th>Transport</th><th>Co mogą zapisać</th></tr></thead>
+          <tbody>
+            <tr><td class="m">market_data</td><td class="n">11</td><td>funkcja</td><td>nic: świece, pokrycie, wskaźniki, poziomy (<code>readOnlyHint</code>)</td></tr>
+            <tr><td class="m">polymarket_data</td><td class="n">12</td><td>funkcja</td><td>5 pisze listę obserwowanych i jej grupy; nigdy próbki ani pieniądze</td></tr>
+            <tr><td class="m">social_data</td><td class="n">4</td><td>funkcja</td><td>nic</td></tr>
+            <tr><td class="m">youtube_data</td><td class="n">8</td><td>funkcja</td><td>dodaje kanały i tematy (<code>added_by = agent</code>); usuwa tylko REST</td></tr>
+            <tr><td class="m">telegram_gateway</td><td class="n">2</td><td>funkcja</td><td>wysyła wiadomość do operatora</td></tr>
+            <tr><td class="m">alerts</td><td class="n">3</td><td>funkcja</td><td>czyta reguły i odpalenia; zmianę reguły tylko proponuje</td></tr>
+            <tr><td class="m">strategies</td><td class="n">9</td><td>funkcja, tylko rozmowa</td><td>szkice i rewizje strategii, kolejka backtestów; nie ustawia kosztów</td></tr>
+            <tr><td class="m">teams_tools</td><td class="n">18</td><td>funkcja → routery przez <code>ASGITransport</code></td><td>zespoły, rewizje, harmonogramy, przebiegi; przez te same kontrole co REST</td></tr>
+            <tr><td class="m">agent (własne)</td><td class="n">—</td><td>w procesie</td><td>wykres i rysunki na wykresie operatora</td></tr>
+            <tr><td><b>trading-mcp</b></td><td class="n">12</td><td><b>MCP po sieci</b></td><td>pozycje, saldo, zlecenia: otwiera, zmienia, zamyka i anuluje, <strong>tylko na rachunku demo</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="fails" style="margin-top:22px">
+        <div class="fail ok">
+          <h3>Model symulowany <span class="tag ok">AGENT_PROVIDER=sim</span></h3>
+          <p>Rozmowa odpowiada z pliku scenariusza (<code>agent/simulation.py</code>, <code>e2e/agent-scenario.json</code>) prawdziwymi narzędziami, bez sieci i bez kosztu. Na nim stoi stos Playwright. Gdy ustawiony jest <code>DATABASE_USER</code>, proces odmawia startu w tym trybie, więc symulacja nie trafi na produkcję. YouTube ma własnych dostawców <code>sim</code> z awariami, jakie mają prawdziwi dostawcy.</p>
+        </div>
+        <div class="fail">
+          <h3>Brak klucza też jest konfiguracją <span class="tag att">działa bez</span></h3>
+          <p>Bez klucza alertów działa wszystko poza szkicowaniem reguł. Bez klucza YouTube filmy są znajdowane i transkrybowane, ale ich odczyty zostają puste. Bez <code>TRADING_MCP_URL</code> rozmowa nie ma narzędzi rachunku, a zespół, któremu je przypisano, odmawia uruchomienia.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Silnik strategii nie pyta modelu <span class="tag stop">bez AI w liczeniu</span></h3>
+          <p>Strategię pisze agent, a backtest liczy deterministyczny silnik: formuła jest parsowana, nigdy wykonywana, a każdy przebieg działa w osobnym procesie, który można zatrzymać. Raport nie wydaje werdyktu i nie prowadzi do rachunku.</p>
+        </div>
+      </div>
+
+      <h3 class="sub">AI przy budowaniu</h3>
+      <p>Repozytorium jest pisane razem z <strong>Claude Code</strong>. Prawie każdy commit niebędący merge'em ma stopkę <code>Co-Authored-By: Claude</code>. Pracę przy kodzie organizują trzy warstwy:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Warstwa</th><th>Co to jest</th></tr></thead>
+          <tbody>
+            <tr><td><b>CLAUDE.md</b></td><td>mapa repozytorium i pułapki; jego długość ma sufit pilnowany testem (<code>scripts/tests/test_guide_ceiling.py</code>), bo agent czyta go w każdej sesji</td></tr>
+            <tr><td><b>.claude/skills</b></td><td>11 procedur ładowanych tylko wtedy, gdy są potrzebne: <code>contract-sync</code>, <code>db-cost-check</code>, <code>deploy-watch</code>, <code>prod-health</code>, <code>system-review</code> i sześć <code>openspec-*</code></td></tr>
+            <tr><td><b>OpenSpec</b></td><td>wymagania jako źródło prawdy (102 specyfikacje). Zmiana wymagania, kontraktu, infrastruktury albo reguły nośnej zaczyna się od <code>proposal.md</code>, a kończy na <code>review.md</code> i archiwum</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Biblioteki</div>
+      <h2>Na czym to jest zbudowane</h2>
+      <p class="intro">Backend to Python 3.12 bez ORM w ścieżce wykonania. SQLAlchemy Core służy wyłącznie Alembicowi, a wszystkie zapytania idą prosto przez asyncpg. Front-end to React 19 z Vite. Pocket ma tylko dwie zależności poza Reactem.</p>
+
+      <h3 class="sub">Backend · Python</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Biblioteka</th><th>Wersja</th><th>Do czego</th><th>Gdzie</th></tr></thead>
+          <tbody>
+            <tr><td class="m">fastapi · uvicorn</td><td class="m">≥0.110 · ≥0.29</td><td>serwer HTTP i WebSocket, OpenAPI jako kontrakt</td><td>gateway, workbench, tc-runtime</td></tr>
+            <tr><td class="m">pydantic · pydantic-settings</td><td class="m">v2 · ≥2.2</td><td>modele kontraktów (z nich powstaje TypeScript), ustawienia z <code>.env</code></td><td>wszędzie</td></tr>
+            <tr><td class="m">asyncpg</td><td class="m">≥0.30</td><td>wszystkie zapytania; jedna pula na bazę</td><td>workbench, tc-runtime</td></tr>
+            <tr><td class="m">alembic · sqlalchemy[asyncio]</td><td class="m">≥1.14 · 2.x</td><td>migracje, 9 łańcuchów, każdy pod własną blokadą doradczą</td><td>workbench, tc-runtime</td></tr>
+            <tr><td class="m">httpx · websockets</td><td class="m">≥0.27 · ≥13</td><td>klient do capital.com, dostawców i gatewaya; strumień świec</td><td>wszędzie</td></tr>
+            <tr><td class="m">mcp (FastMCP)</td><td class="m">==1.27.0</td><td>serwer narzędzi trading-mcp i klient po stronie workbencha; przypięty, bo 2.0 przesunęła publiczne nazwy</td><td>trading-mcp, workbench, tc-mcp-kit</td></tr>
+            <tr><td class="m">langgraph · langchain-openai</td><td class="m">≥0.2</td><td>pętla model ↔ narzędzia rozmowy, węzeł na agenta w zespole</td><td>workbench, tc-openai</td></tr>
+            <tr><td class="m">openai</td><td class="m">≥1.60</td><td>pojedyncze wywołania ze stałym schematem odpowiedzi (posty, alerty)</td><td>workbench</td></tr>
+            <tr><td class="m">google-genai</td><td class="m">≥2.29</td><td>Gemini: transkrypcje filmów YouTube</td><td>workbench</td></tr>
+            <tr><td class="m">telethon</td><td class="m">≥1.44</td><td>MTProto: zakładanie botów przez @BotFather; ładowany leniwie</td><td>workbench</td></tr>
+            <tr><td class="m">numpy</td><td class="m">≥2.0</td><td>jedyna zależność jądra wskaźników (plik golden w CI)</td><td>workbench</td></tr>
+            <tr><td class="m">jsonschema · croniter · tzdata</td><td class="m">≥4.20 · ≥3.0 · 2024.1+</td><td>argumenty reguł wg schematu narzędzia; harmonogram zespołów; strefy czasowe w obrazie slim</td><td>workbench</td></tr>
+            <tr><td class="m">defusedxml · cryptography</td><td class="m">≥0.7 · ≥42</td><td>bezpieczny parser RSS; Fernet dla sesji Telegrama</td><td>workbench</td></tr>
+            <tr><td class="m">pyjwt[crypto]</td><td class="m">≥2.8</td><td>weryfikacja tokenu Entra (RS256, JWKS dzierżawy) w procesie</td><td>tc-entra-auth</td></tr>
+            <tr><td class="m">starlette</td><td class="m">≥0.37</td><td>surowe ASGI dla <code>EdgeAuth</code> i tożsamości wywołującego</td><td>tc-entra-auth, tc-mcp-kit</td></tr>
+            <tr class="void"><td class="m">azure-identity · aiohttp · azure-monitor-opentelemetry</td><td class="m">≥1.19 · ≥3.10 · ≥1.6</td><td>pozostałość po Azure. Na VPS-ie nie ma connection stringa, więc eksporter telemetrii jest nieaktywny</td><td>pięć pyproject</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Front-end · TypeScript</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Biblioteka</th><th>Wersja</th><th>Do czego</th><th>Gdzie</th></tr></thead>
+          <tbody>
+            <tr><td class="m">react · react-dom</td><td class="m">^19.1</td><td>widoki</td><td>terminal, pocket</td></tr>
+            <tr><td class="m">@azure/msal-browser</td><td class="m">^5.18 / ^5.20</td><td>logowanie do Entra, osobny token na każde audience</td><td>terminal, pocket</td></tr>
+            <tr><td class="m">react-router</td><td class="m">^7.9</td><td>zakładki jako trasy</td><td>terminal</td></tr>
+            <tr><td class="m">@tanstack/react-query</td><td class="m">^5.101</td><td>cache i odświeżanie odczytów REST</td><td>terminal</td></tr>
+            <tr><td class="m">lightweight-charts</td><td class="m">5.0.9 (przypięty)</td><td>wykresy świecowe, rysunki, strefy sesji</td><td>terminal</td></tr>
+            <tr><td class="m">@xyflow/react</td><td class="m">^12.11</td><td>edytor grafu zespołu agentów</td><td>terminal</td></tr>
+            <tr><td class="m">@codemirror/* (6)</td><td class="m">^6</td><td>edytor dokumentu strategii: JSON, podpowiedzi, lint</td><td>terminal</td></tr>
+            <tr><td class="m">react-markdown · remark-gfm · remend</td><td class="m">^10 · ^4 · ^1.3</td><td>odpowiedzi modelu jako Markdown, także w trakcie strumienia</td><td>terminal</td></tr>
+            <tr><td class="m">qrcode</td><td class="m">^1.5</td><td>kod QR do zalogowania konta Telegrama</td><td>terminal</td></tr>
+            <tr><td class="m">tailwindcss · @tailwindcss/vite</td><td class="m">^4.1</td><td>style terminala</td><td>terminal</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Narzędzia budowania i testów</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Warstwa</th><th>Narzędzia</th></tr></thead>
+          <tbody>
+            <tr><td><b>Python</b></td><td><code>uv</code> (lock na moduł, pakiety jako path dependencies) · <code>ruff</code> · <code>pyright</code> · <code>pytest</code> z markerami <code>db</code> (testcontainers, PostgreSQL na chwilę) i <code>live</code> (prawdziwa sesja demo, nigdy w CI)</td></tr>
+            <tr><td><b>TypeScript</b></td><td>Node 22 · <code>pnpm</code> · Vite 7 · TypeScript 5.9 · ESLint 9 · Vitest 3 + Testing Library + jsdom · <code>openapi-typescript</code> do generowania kontraktów</td></tr>
+            <tr><td><b>E2E</b></td><td>Playwright 1.64 na własnym stosie (porty 15173, 18030, 55442), obok stosu dev; model symulowany <code>AGENT_PROVIDER=sim</code>, więc za model nic się nie płaci</td></tr>
+            <tr><td><b>Specyfikacje</b></td><td>OpenSpec: 102 specyfikacje w <code>openspec/specs</code>, zmiany po polsku ze strukturą po angielsku, <code>openspec validate --strict</code> lokalnie, a w CI <code>trim-openspec-archive.sh --check</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Infrastruktura</div>
+      <h2>Jedna maszyna, trzy sieci</h2>
+      <p class="intro">Od 14 października 2026 cały system działa na jednym serwerze Ubuntu 24.04 w Docker Compose. Z Azure została tylko usługa Entra ID do logowania i jej rejestracje w Terraformie.</p>
+      <p>Zasada sieci: <span class="hl">tylko Caddy ma <code>ports:</code></span>. Pilnuje tego test (<code>scripts/tests/test_deploy_compose.py</code>), bo znacznik <code>X-TC-Edge</code>, któremu ufają aplikacje, jest wiarygodny tylko wtedy, gdy każde żądanie z zewnątrz przechodzi przez Caddy.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 1000 336" role="img" aria-label="Serwer: trzy sieci Docker. edge łączy Caddy z workbenchem i gatewayem, services łączy workbench, gateway i trading-mcp, data jest wewnętrzna i łączy workbench z PostgreSQL i db-init. Tylko Caddy publikuje porty 80 i 443">
+            <defs>
+              <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <text x="210" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">internet</text>
+              <line x1="210" y1="26" x2="210" y2="68" stroke="currentColor" stroke-width="1.4" marker-end="url(#a3)"></line>
+              <text x="222" y="50" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">:80 · :443 tcp+udp</text>
+
+              <!-- lanes -->
+              <g fill="none" stroke="currentColor" stroke-width="1" opacity="0.35" stroke-dasharray="3 4">
+                <rect x="140" y="60" width="850" height="84"></rect>
+                <rect x="140" y="152" width="850" height="84"></rect>
+                <rect x="140" y="244" width="850" height="84"></rect>
+              </g>
+              <g font-family="Roboto Mono, monospace" fill="currentColor">
+                <text x="14" y="94" font-size="11" font-weight="700" letter-spacing="0.1em">EDGE</text>
+                <text x="14" y="111" font-size="9.5" opacity="0.6">Caddy ↔ aplikacje</text>
+                <text x="14" y="186" font-size="11" font-weight="700" letter-spacing="0.1em">SERVICES</text>
+                <text x="14" y="203" font-size="9.5" opacity="0.6">po nazwie + klucz</text>
+                <text x="14" y="218" font-size="9.5" opacity="0.6">wyjście w świat</text>
+                <text x="14" y="278" font-size="11" font-weight="700" letter-spacing="0.1em">DATA</text>
+                <text x="14" y="295" font-size="9.5" opacity="0.6">internal: true</text>
+                <text x="14" y="310" font-size="9.5" opacity="0.6">bez trasy na zewnątrz</text>
+              </g>
+
+              <!-- caddy -->
+              <rect x="150" y="72" width="120" height="60" fill="#14306b" stroke="#14306b"></rect>
+              <text x="210" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">caddy</text>
+              <text x="210" y="114" text-anchor="middle" font-size="10" font-weight="700" font-family="Roboto Mono, monospace" fill="#f2c313">jedyne ports:</text>
+              <text x="210" y="127" text-anchor="middle" font-size="9" font-family="Roboto Mono, monospace" fill="#ffffff" opacity="0.7">256 MB</text>
+
+              <!-- workbench spans 3 lanes -->
+              <rect x="330" y="72" width="150" height="244" fill="#ffffff" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="405" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">workbench</text>
+              <text x="405" y="208" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">3 GB · 9 pul asyncpg</text>
+              <text x="405" y="223" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">start_period 1500 s</text>
+              <line x1="272" y1="102" x2="326" y2="102" stroke="currentColor" stroke-width="1.4" marker-end="url(#a3)"></line>
+              <text x="299" y="94" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">proxy</text>
+
+              <!-- gateway spans edge + services -->
+              <rect x="540" y="72" width="150" height="152" fill="#ffffff" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="615" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">capital-gateway</text>
+              <text x="615" y="158" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">512 MB · bez bazy</text>
+
+              <!-- trading-mcp in services -->
+              <rect x="750" y="164" width="120" height="60" fill="#ffffff" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="810" y="190" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">trading-mcp</text>
+              <text x="810" y="207" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">512 MB</text>
+
+              <!-- postgres and db-init in data -->
+              <rect x="750" y="256" width="120" height="60" fill="#ffffff" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="810" y="281" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">postgres 17</text>
+              <text x="810" y="298" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">2 GB · 9 baz</text>
+              <rect x="904" y="256" width="78" height="60" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"></rect>
+              <text x="943" y="281" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">db-init</text>
+              <text x="943" y="298" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">role, bazy</text>
+              <line x1="902" y1="286" x2="874" y2="286" stroke="currentColor" stroke-width="1.4" marker-end="url(#a3)"></line>
+              <text x="888" y="250" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">co deploy</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 4</b>. Kontener sięga w pionie przez sieci, do których należy. Workbench jest we wszystkich trzech, gateway w dwóch, baza tylko w <code>data</code>, która nie ma wyjścia na zewnątrz. Operator łączy się z bazą tunelem SSH na czas sesji.</figcaption>
+      </figure>
+
+      <div class="table-wrap" style="margin-top:22px">
+        <table>
+          <thead><tr><th>Warstwa</th><th>Co tam jest</th></tr></thead>
+          <tbody>
+            <tr><td><b>Maszyna</b></td><td>Ubuntu 24.04, ≥ 4 vCPU, 8 GB, 80 GB, w UE, bez przywiązania do dostawcy. <code>cloud-init.yaml</code> zakłada użytkowników i politykę SSH, a Ansible (<code>deploy/ansible/site.yml</code>) robi resztę: Docker i Compose v2, <code>ufw</code> (port 22 tylko z podanych adresów), <code>unattended-upgrades</code>, katalogi, klucz deploy i crony.</td></tr>
+            <tr><td><b>Brzeg</b></td><td>Caddy 2 (alpine): certyfikaty ACME dla czterech nazw (API, gateway, terminal, pocket), HTTP/3, HSTS, <code>nosniff</code>, CORS tylko dla dwóch originów, <code>/mcp</code> i <code>/ws/stream</code> → 404, statyczne SPA z <code>no-cache</code> na stronie i <code>immutable</code> na zasobach.</td></tr>
+            <tr><td><b>Baza</b></td><td>PostgreSQL 17 (alpine), <code>pg_stat_statements</code>, <code>shared_buffers=768MB</code>, <code>max_connections=100</code>. Dziewięć ról, każda właścicielem swojej bazy, tworzonych idempotentnie przy każdym deployu (<code>ensure-databases.sh</code>). Migracje uruchamia sam proces w <code>lifespan</code>, nigdy operator.</td></tr>
+            <tr><td><b>Kopie</b></td><td>Co noc dump każdej bazy, trzymany 14 dni w <code>/var/backups/tradingcenter</code>. Komputer operatora pobiera dumpy kluczem, który pozwala tylko na <code>list</code>, <code>get</code> i <code>ack</code>. Jeśli przez 3 dni nikt ich nie pobierze albo brakuje dzisiejszego dumpu, serwer wysyła wiadomość na Telegram.</td></tr>
+            <tr><td><b>Obserwacja</b></td><td>Logi <code>json-file</code> 10 MB × 5 na kontener, alert dysku i alert kopii przez Bot API Telegrama (<code>alert.sh</code>), <code>scripts/vps_probe.py</code> po każdym wdrożeniu. Application Insights odpadło razem z Azure.</td></tr>
+            <tr><td><b>Sekrety</b></td><td>Środowisko GitHub <code>vps</code>. Przy każdym deployu <code>.env</code> jest składany od nowa (<code>assemble_env.py</code>), a brak nazwy z <code>env.required</code> zatrzymuje wdrożenie, zanim cokolwiek zostanie wysłane.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Tożsamość</div>
+      <h2>Kontrola dostępu jest w procesie</h2>
+      <p>Na serwerze nie ma platformowego uwierzytelniacza, więc robi to <code>packages/tc-entra-auth</code> (<code>EdgeAuth</code>, <code>SERVER_MODE</code>). Każda trasa sama decyduje, czego wymaga. Tryby dostępu i ich zabezpieczenia:</p>
+      <div class="fails">
+        <div class="fail ok">
+          <h3>Żądanie z zewnątrz <span class="tag ok">token Entra</span></h3>
+          <p>Caddy dopisuje <code>X-TC-Edge</code> i usuwa wszystkie <code>X-MS-CLIENT-PRINCIPAL*</code>. Proces sprawdza podpis, wystawcę, audience i ważność, a potem rolę z <code>roles</code>: <code>admin</code> może wszystko, <code>viewer</code> tylko <code>GET</code> pod <code>/social</code> i <code>/polymarket</code>. Kto nie ma roli, dostaje odmowę.</p>
+        </div>
+        <div class="fail">
+          <h3>Żądanie z sieci wewnętrznej <span class="tag att">wspólny klucz</span></h3>
+          <p>Bez znacznika obowiązuje <code>GATEWAY_API_KEY</code>. Ten sam klucz sprawdza trading-mcp, także na loopbacku. Lokalnie nie ma ani znacznika, ani <code>SERVER_MODE</code>, więc klucz jest jedynym poświadczeniem.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Rekordy wywołujących <span class="tag stop">fail-closed</span></h3>
+          <p>Każdy pakiet ma własny <code>caller_access.py</code>: aplikacja (<code>azp</code>/<code>appid</code>) przypisana do trasy. Ścieżka, której rekord nie wymienia, dostaje odmowę. Rekord wskazuje aplikację, rola wskazuje osobę.</p>
+        </div>
+      </div>
+      <p style="margin-top:18px"><strong>Terraform (<code>infra/</code>)</strong> zarządza dziś tylko Entra: dwoma audience API (workbench, gateway), rejestracjami terminala i pocketu z pre-autoryzacjami, rolami aplikacji <code>admin</code>/<code>viewer</code> i tożsamością CI przez OIDC (federacja dla <code>main</code>, PR-ów i środowiska). Providery to <code>azuread</code>, <code>azurerm</code> (tylko stan w Azure Storage) i <code>random</code>. <code>apply</code> wykonuje zawsze operator, nigdy CI.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Dostarczanie</div>
+      <h2>Od pull requesta do serwera</h2>
+      <p>Wdrożenie rusza dopiero po zielonym <code>checks</code> tego samego commita. Na serwer trafia przez SSH jedną komendą, na którą pozwala klucz deploy. Jeśli nowe kontenery nie staną się zdrowe, serwer sam przywraca poprzednie obrazy.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 1040 214" role="img" aria-label="Potok: pull request uruchamia checks.yml, zielony wynik uruchamia deploy-vps.yml, ten buduje trzy obrazy do GHCR i dwa SPA, potem przez SSH deploy.sh release; zdrowe kontenery kończą się sondą vps_probe, niezdrowe rollbackiem">
+            <defs>
+              <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <g fill="none" stroke="currentColor" stroke-width="1.4">
+                <rect x="12" y="40" width="150" height="60"></rect>
+                <rect x="212" y="40" width="150" height="60"></rect>
+                <rect x="412" y="40" width="150" height="60"></rect>
+                <rect x="612" y="40" width="150" height="60"></rect>
+              </g>
+              <g fill="currentColor" text-anchor="middle">
+                <text x="87" y="66" font-size="13.5" font-weight="700">pull request</text>
+                <text x="87" y="84" font-size="10" font-family="Roboto Mono, monospace" opacity="0.6">lub push na main</text>
+                <text x="287" y="66" font-size="13.5" font-weight="700">checks.yml</text>
+                <text x="287" y="84" font-size="10" font-family="Roboto Mono, monospace" opacity="0.6">changes → job/moduł</text>
+                <text x="487" y="66" font-size="13.5" font-weight="700">deploy-vps.yml</text>
+                <text x="487" y="84" font-size="10" font-family="Roboto Mono, monospace" opacity="0.6">deploy_gate.py</text>
+                <text x="687" y="66" font-size="13.5" font-weight="700">build</text>
+                <text x="687" y="84" font-size="10" font-family="Roboto Mono, monospace" opacity="0.6">3 obrazy → GHCR · 2 SPA</text>
+              </g>
+              <rect x="812" y="40" width="216" height="60" fill="#14306b" stroke="#14306b"></rect>
+              <text x="920" y="66" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">deploy.sh na serwerze</text>
+              <text x="920" y="84" text-anchor="middle" font-size="10" font-weight="700" font-family="Roboto Mono, monospace" fill="#f2c313">env · sync · www · release</text>
+
+              <g stroke="currentColor" stroke-width="1.4">
+                <line x1="164" y1="70" x2="208" y2="70" marker-end="url(#a4)"></line>
+                <line x1="364" y1="70" x2="408" y2="70" marker-end="url(#a4)"></line>
+                <line x1="564" y1="70" x2="608" y2="70" marker-end="url(#a4)"></line>
+                <line x1="764" y1="70" x2="808" y2="70" marker-end="url(#a4)"></line>
+              </g>
+              <g font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75" text-anchor="middle">
+                <text x="187" y="30">push</text>
+                <text x="387" y="30">workflow_run</text>
+                <text x="587" y="30">bramka ok</text>
+                <text x="787" y="30">SSH</text>
+              </g>
+              <text x="287" y="122" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.5">tylko moduły, które diff mógł zepsuć</text>
+
+              <rect x="612" y="150" width="190" height="48" fill="#e0f0e8" stroke="#17734c" stroke-width="1.4"></rect>
+              <text x="707" y="171" text-anchor="middle" font-size="12.5" font-weight="700" fill="#17734c">zdrowe → vps_probe.py</text>
+              <text x="707" y="187" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="#17734c">te obrazy · cztery adresy</text>
+              <rect x="838" y="150" width="190" height="48" fill="#fae7e4" stroke="#b8322a" stroke-width="1.4"></rect>
+              <text x="933" y="171" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b8322a">niezdrowe → rollback</text>
+              <text x="933" y="187" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="#b8322a">poprzednie tagi z tags.env</text>
+              <g stroke="currentColor" stroke-width="1.4">
+                <line x1="880" y1="102" x2="720" y2="146" marker-end="url(#a4)"></line>
+                <line x1="950" y1="102" x2="940" y2="146" marker-end="url(#a4)"></line>
+              </g>
+              <text x="790" y="132" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">healthy</text>
+              <text x="1000" y="132" text-anchor="middle" font-size="9.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">nie</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 5</b>. Potok wdrożenia. <code>workflow_dispatch</code> pozwala ominąć bramkę ręcznie. Repozytorium nie ma ochrony gałęzi, więc pominięty job niczego nie blokuje.</figcaption>
+      </figure>
+      <div class="quote">Merge do main musi zostawić działającą produkcję, bez żadnego kroku operatora pomiędzy.</div>
+      <p>Na tej regule opiera się całe wdrożenie. Migracje uruchamia każdy proces sam, pod blokadą doradczą. Nowe bazy zakłada <code>db-init</code> przy każdym deployu. <code>deploy.sh</code> czeka, aż każdy kontener będzie zdrowy, a jego healthcheck zwraca 200 dopiero po przejściu wszystkich łańcuchów migracji.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · Stan na dziś</div>
+      <h2>Co doszło, co jest otwarte</h2>
+      <p>Od poprzedniego przeglądu stanu (12 października) zmergowano 104 pull requesty, łącznie jest 1199 commitów na <code>main</code>. Główne kierunki:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Obszar</th><th>Co się zmieniło</th><th>Stan</th></tr></thead>
+          <tbody>
+            <tr><td><b>Przeniesienie na VPS</b></td><td>Azure App Service, Easy Auth, managed identity i Application Insights zastąpione Compose, Caddym i <code>tc-entra-auth</code></td><td><span class="tag ok">produkcja</span></td></tr>
+            <tr><td><b>Silnik strategii</b></td><td>pakiet <code>strategies</code> napisany od nowa 24–25.10 (#349–#369): język formuł, dokumenty, silnik, raporty, koszty od brokera, zakładka Backtests, porównanie przebiegów, szkice agenta w edytorze</td><td><span class="tag ok">wdrożony</span></td></tr>
+            <tr><td><b>YouTube</b></td><td>tematy z kandydatami, ustawienia pętli, historia przebiegów dziennie, backoff wyszukiwania, transkrypcje wyłącznie przez Gemini</td><td><span class="tag ok">produkcja</span></td></tr>
+            <tr><td><b>Testy E2E</b></td><td>Playwright fazy 0–3: alerty, panel agenta, zespoły, social, news, Polymarket, pocket; dostawca <code>sim</code> zamiast OpenAI</td><td><span class="tag att">lokalnie, poza CI</span></td></tr>
+            <tr><td><b>Sesja w języku strategii</b></td><td><code>a-trade-held-through-the-session</code>: sesje <code>NEW_YORK</code>/<code>LONDON</code>/<code>TOKYO</code>, <code>session_bar</code>, <code>minutes_to_session_close</code>, wyjście o porze sesji bez SL</td><td><span class="tag att">propozycja</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Rozjazdy między dokumentacją a kodem</h3>
+      <div class="fails">
+        <div class="fail">
+          <h3>„Osiem baz” w docs/architecture.md <span class="tag att">nieaktualne</span></h3>
+          <p>Sekcja „Where it runs” i <code>deploy/README.md</code> mówią o ośmiu bazach i rolach, a <code>docker-compose.yml</code> ma ich dziewięć, bo doszło <code>strategies</code>. To samo dotyczy zdania, że platformę strategii usunięto: już wróciła jako pakiet dokumentów.</p>
+        </div>
+        <div class="fail">
+          <h3>Zależności po Azure <span class="tag att">martwy ciężar</span></h3>
+          <p><code>azure-identity</code>, <code>aiohttp</code> i <code>azure-monitor-opentelemetry</code> nadal są w pyproject gatewaya, trading-mcp, workbencha i <code>tc-runtime</code>. Na serwerze są nieaktywne, a w <code>infra/</code> zostały moduły <code>easy-auth-app</code>. Warto to sprawdzić przy następnym <code>system-review</code>.</p>
+        </div>
+        <div class="fail">
+          <h3>21 zmian w <code>openspec/changes</code> poza archiwum <span class="tag att">do posprzątania</span></h3>
+          <p>Część z nich to prace już wdrożone (YouTube, alerty, <code>move-from-azure-to-vps</code>), które czekają na <code>review.md</code> i <code>/opsx:archive</code>.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · stan architektury na 25.10.2026 · main @ ab90503c</span>
+    <span>Źródła: docs/architecture.md, modules/workbench/README.md, deploy/, infra/, pyproject.toml, package.json</span>
+  </div>
+</footer>
+</body>
+</html>

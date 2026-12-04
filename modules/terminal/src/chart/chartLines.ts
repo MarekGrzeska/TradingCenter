@@ -1,4 +1,4 @@
-import { indicatorColorFromToken, indicatorLineColor, type ChartColors } from "./theme";
+import { indicatorColorFromToken, indicatorLineColor, type ChartColors } from "@tradingcenter/chart";
 import type {
   IndicatorCatalogueEntry,
   IndicatorResult,

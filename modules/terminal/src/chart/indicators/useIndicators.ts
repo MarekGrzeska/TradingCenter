@@ -16,10 +16,8 @@ export interface IndicatorsState {
   retry(): void;
 }
 
-export interface BarsRange {
-  from: number;
-  to: number;
-}
+export type { BarsRange } from "@tradingcenter/chart";
+import type { BarsRange } from "@tradingcenter/chart";
 
 const IDLE: IndicatorsState = {
   status: "idle",

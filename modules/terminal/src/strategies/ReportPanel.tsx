@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Chart, type ChartLevel, type ChartMark } from "../chart/Chart";
-import { RESOLUTION_SECONDS } from "../chart/chartWindow";
-import { readChartColors } from "../chart/theme";
+import { RESOLUTION_SECONDS } from "@tradingcenter/chart";
+import { readChartColors } from "@tradingcenter/chart";
 import { marketData } from "../data/marketData";
 import { messageOf, useRead } from "../data/query";
 import type { ChartFocusRequest, Resolution } from "../data/types";

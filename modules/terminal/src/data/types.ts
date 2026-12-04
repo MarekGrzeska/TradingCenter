@@ -3,18 +3,9 @@
  * `gatewaySource.ts`) are the only places that see a payload (design.md, "Terminal składa jedno źródło z dwóch").
  */
 
-export const RESOLUTIONS = [
-  "MINUTE",
-  "MINUTE_5",
-  "MINUTE_15",
-  "MINUTE_30",
-  "HOUR",
-  "HOUR_4",
-  "DAY",
-  "WEEK",
-] as const;
-
-export type Resolution = (typeof RESOLUTIONS)[number];
+export { RESOLUTIONS } from "@tradingcenter/chart";
+export type { Bar, BarsRange, ChartFocusRequest, Resolution } from "@tradingcenter/chart";
+import type { Bar, Resolution } from "@tradingcenter/chart";
 
 // Deliberately absent: a per-resolution period length. A daily candle starts at the venue's session open
 // rather than UTC midnight, so computing one locally would be wrong exactly where it mattered (design.md).
@@ -42,23 +33,6 @@ export interface InstrumentPage {
   /** True when the catalogue walk was cut short — a partial list must never be
    *  mistaken for a complete one (terminal-instruments spec). */
   truncated: boolean;
-}
-
-/** One candle, in the terminal's one time representation: epoch seconds at the start of the period, which is
- *  what lightweight-charts indexes by. REST's ISO `ts` is converted on the way in — see time.ts. */
-export interface Bar {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  /** null means "this source doesn't carry volume here" (e.g. the WebSocket
-   *  feed), never zero. */
-  volume: number | null;
-  /** True while this bar is still being assembled from quotes and can still
-   *  change — see terminal-market-data spec, "Świeca w budowie jest oznaczona
-   *  jako niepewna". */
-  forming: boolean;
 }
 
 export type ConnectionState = "connecting" | "connected" | "reconnecting" | "closed";
@@ -369,18 +343,6 @@ export interface IndicatorSelection {
    *  follows the theme, and a saved slot outlives whatever the token resolved to when it
    *  was chosen. Null means the chart assigns one from its own cycle, as it always did. */
   color: string | null;
-}
-
-/** A one-off request to show a fragment of a chart's time axis — epoch seconds,
- *  exactly one of the three shapes filled: a `from`/`to` range, an `around`/`bars`
- *  point, or `lastBars` alone. Not part of a saved selection — it is what the chart
- *  should be shown next, not something it remembers having. */
-export interface ChartFocusRequest {
-  from: number | null;
-  to: number | null;
-  around: number | null;
-  bars: number | null;
-  lastBars: number | null;
 }
 
 /** The visible span, in the drawn series' own bar times (epoch seconds) — what a caller

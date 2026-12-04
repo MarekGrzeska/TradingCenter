@@ -27,6 +27,7 @@ to need something a package cannot give it, the change is wrong, not the rule.
 | `modules/claude-agent` | the operator's Claude Code in tmux on the server, reached from Telegram: the tool surfaces through Caddy like the desk client, as its own application with the operator's token; no port, no secret of the system, account writes off unless `AGENT_ACCOUNT_WRITES=on`. `modules/claude-agent/README.md`. |
 | `modules/terminal` | React+TS · the operator's screen. Consumes the others, publishes nothing. Call it the **terminal**, never a "console" or "dashboard". |
 | `modules/pocket` | React+TS · the archive on a phone, and a chat with the workbench beside it. A second consumer, sharing the terminal's generated contract and none of its code. |
+| `packages/tc-chart` | TypeScript source, the one package without `pyproject.toml`: the chart's drawing primitives, window arithmetic and candle merge, taken with `file:` by `modules/terminal` and the chart page of the iPhone app. `packages/tc-chart/README.md`. |
 | `packages/tc-runtime` | database, migrations, schema check, the caller-access machinery, the OpenAPI response rule. |
 | `packages/tc-mcp-kit` | caller identity both ways, the upstream-refusal helper, the tool-schema slimmer, mounting a FastMCP at `/mcp`. |
 | `packages/tc-entra-auth` | the Entra token check in the process and `EdgeAuth`, for a server with no platform authenticator (`SERVER_MODE`; the gateway, trading-mcp and the workbench). `openspec/changes/move-from-azure-to-vps`. |
