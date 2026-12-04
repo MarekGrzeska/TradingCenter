@@ -1,6 +1,6 @@
 // Sygnały: today's alerts and the rules behind them, the strategies' reports (read only — the phone starts no backtest), and
 // the teams' runs with a manual start. Everything here is for an admin; a viewer never reaches this tab.
-import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Switch, Text, View } from "react-native";
 import { useApp } from "../app-context.tsx";
@@ -28,13 +28,21 @@ const FIRE_TONE = { delivered: colors.up, pending: colors.warn, refused: colors.
 function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
   const client = useQueryClient();
   const rules = useRead<Rule[]>(http, "/alerts/rules");
-  const histories = useQueries({ queries: (rules.data ?? []).slice(0, 30).map((r) => ({ queryKey: ["read", http.base, "history", r.id], queryFn: ({ signal }: { signal: AbortSignal }) => http.json<History>(`/alerts/rules/${r.id}/history`, { signal }) })) });
+  // One read for every rule's history, so today's list appears whole and not rule by rule.
+  const fires = useQuery({
+    queryKey: ["read", http.base, "fires", (rules.data ?? []).map((r) => r.id).join(",")],
+    enabled: rules.data !== undefined,
+    queryFn: async ({ signal }) => {
+      const found = await Promise.all((rules.data ?? []).slice(0, 30).map(async (rule) => ({ rule, history: await http.json<History>(`/alerts/rules/${rule.id}/history`, { signal }) })));
+      return found.flatMap(({ rule, history }) => history.fires.map((fire) => ({ rule, fire })));
+    },
+  });
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) => http.json<Rule>(`/alerts/rules/${id}`, { method: "PATCH", body: { enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["read", http.base, "/alerts/rules"] }),
   });
 
-  const today = (rules.data ?? []).flatMap((rule, i) => (histories[i]?.data?.fires ?? []).filter((f) => isToday(f.at, now())).map((f) => ({ rule, fire: f })));
+  const today = (fires.data ?? []).filter(({ fire }) => isToday(fire.at, now()));
   today.sort((a, b) => b.fire.at.localeCompare(a.fire.at));
 
   return (
