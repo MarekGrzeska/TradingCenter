@@ -1,6 +1,6 @@
 import type { Bar } from "../data/types";
 import type { DrawnInstance } from "./chartLines";
-import type { ChartColors } from "./theme";
+import type { ChartColors } from "@tradingcenter/chart";
 
 /**
  * What the crosshair is standing on, in numbers — the bar itself and every indicator line's value at it.

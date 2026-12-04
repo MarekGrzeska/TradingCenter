@@ -4,9 +4,9 @@ import type { IChartApi } from "lightweight-charts";
 import type { IndicatorSource } from "../data/source";
 import type { Bar, IndicatorSelection, Resolution } from "../data/types";
 import { showToast } from "../ui/toastStore";
-import { readChartColors, type ChartColors } from "./theme";
+import { readChartColors, type ChartColors } from "@tradingcenter/chart";
 import { assignLineColors, drawnInstances } from "./chartLines";
-import { indicatorWindow, windowStillCovers } from "./chartWindow";
+import { indicatorWindow, windowStillCovers } from "@tradingcenter/chart";
 import {
   type BarsRange,
   type IndicatorsState,

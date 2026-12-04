@@ -4,7 +4,7 @@ import {
   type IndicatorCatalogueEntry,
   type IndicatorSelection,
 } from "../../data/types";
-import { INDICATOR_LINE_TOKENS } from "../theme";
+import { INDICATOR_LINE_TOKENS } from "@tradingcenter/chart";
 import { Button } from "../../ui/Button";
 
 export interface IndicatorPickerProps {

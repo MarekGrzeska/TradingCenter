@@ -1,0 +1,587 @@
+<title>Pierwsza M5 a handel 23/5</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Strategie · US100 · analiza zmiany rynku</span>
+    <h1>Pierwsza M5 a handel 23/5</h1>
+    <p class="lede">Od nocy z 6 na 7 grudnia akcje z Nasdaq mają być notowane 23 godziny na dobę. Strategia 6 i #34 czytają pierwszą świecę M5 po 9:30 ET. Wniosek: <b>mechanizm się nie zmienia</b>, bo 9:30 zostaje chwilą, w której wchodzi płynność, a przesuwanie się odkrywania ceny na noc trwa od dwóch lat i przewagi strategii nie zjadło.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>29 listopada 2026</span>
+      <span>US100 M5 · <b>2024-01 → 2026-11</b> · 210 535 świec</span>
+      <span>replika poza silnikiem, ceny bid, <b>brutto</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">9:30</div><div class="l">Opening Cross i oficjalne otwarcie bez zmian</div></div>
+      <div class="cell"><div class="v">0,9%</div><div class="l">udział nocy w obrocie akcjami USA, sierpień 2026</div></div>
+      <div class="cell"><div class="v">10→22%</div><div class="l">udział nocy w zmienności dziennej US100, 2024-Q1 → 2026-Q3</div></div>
+      <div class="cell"><div class="v">20 / 22 / 22</div><div class="l">#34, pb na transakcję w latach 2024 / 2025 / 2026</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Werdykt</div>
+      <h2>Nie zmieniać dokumentu, za to obserwować trzy liczby</h2>
+      <p class="intro">Zmiana dotyczy rynku kasowego akcji. Nie zmienia tych zjawisk, które robią z 9:30 moment szczególny: aukcji otwarcia, startu indeksu, zleceń MOO, benchmarków VWAP i ochrony Reg NMS. Wszystkie dalej wiszą na sesji 9:30–16:00.</p>
+      <div class="fails">
+        <div class="fail ok">
+          <h3>Co zostaje <span class="tag ok">rdzeń sygnału</span></h3>
+          <p>Wejście na zamknięciu świecy 9:30–9:35 ET, porównanie z EMA12 z ostatniej godziny przed otwarciem, wyjście o 14:00 ET. W silniku <code>session_bar(NEW_YORK)</code> liczy sesję zegarem 9:30–16:00, więc nowa sesja nocna nie przesunie mu „pierwszej świecy”.</p>
+        </div>
+        <div class="fail">
+          <h3>Co może się zmienić <span class="tag att">powoli</span></h3>
+          <p>Część informacji, która dziś czeka na 9:30, może zostać wyceniona w nocy. Wtedy pierwsza M5 niosłaby mniejszą „niespodziankę”. Ten proces jednak już trwa (rozdział 05), a przewaga #34 przez cały ten czas trzyma się na tym samym poziomie.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Czego nie da się szybko sprawdzić <span class="tag stop">moc testu</span></h3>
+          <p>Przy odchyleniu 95 pb na transakcję i ok. 8 transakcjach #34 w miesiącu potrzeba ~80 transakcji, czyli około 10 miesięcy, żeby wynik w ogóle odróżnić od zera. Dlatego do marca o zmianie powiedzą coś tylko wskaźniki mechanizmu, a nie wynik strategii (rozdział 07).</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Co się zmienia 6 grudnia</div>
+      <h2>Nowa jest tylko noc, a dzień zostaje jak był</h2>
+      <p>Nasdaq łączy dotychczasowe pre-market, sesję regularną i after-hours w jedną <strong>Day Session 4:00–20:00 ET</strong>, a do tego dodaje <strong>Night Session 21:00–4:00 ET</strong> z godzinną przerwą 20:00–21:00. NYSE Arca robi to samo w osobnych sesjach. Sama NYSE godzin nie wydłuża. Godziny 4:00–9:30 były już otwarte wcześniej, <span class="hl">więc nowe są tylko godziny 21:00–4:00</span>, w których i tak dotąd handlowały ATS-y (Blue Ocean, Bruce, MOON).</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 980 268" role="img" aria-label="Oś doby w czasie nowojorskim. Do 5 grudnia Nasdaq: pre-market 4 do 9:30, sesja 9:30 do 16, after-hours do 20, noc tylko na ATS. Od 6 grudnia: Night Session 21 do 4, Day Session 4 do 20 z przerwą 20 do 21. CFD US100 i kontrakty NQ handlują prawie całą dobę z przerwą 17 do 18. Linia 9:30 przecina wszystkie wiersze: aukcja otwarcia bez zmian.">
+            <g font-family="Karla, sans-serif" font-size="12.5" fill="currentColor">
+              <g font-family="Roboto Mono, monospace" font-size="10.5" opacity="0.65" text-anchor="middle">
+                <text x="150" y="230">0:00</text><text x="283" y="230">4:00</text><text x="417" y="230">8:00</text><text x="550" y="230">12:00</text><text x="683" y="230">16:00</text><text x="817" y="230">20:00</text><text x="950" y="230">24:00</text>
+              </g>
+              <line x1="150" x2="950" y1="215" y2="215" stroke="currentColor" stroke-opacity="0.3"/>
+              <text x="0" y="56" font-weight="700">Nasdaq do 5.12</text>
+              <rect x="150" y="38" width="133" height="26" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-dasharray="4 3"/>
+              <text x="216" y="55" text-anchor="middle" font-size="11" opacity="0.7">tylko ATS</text>
+              <rect x="283" y="38" width="184" height="26" fill="#e6ebf5"/>
+              <text x="375" y="55" text-anchor="middle" font-size="11">pre-market</text>
+              <rect x="467" y="38" width="216" height="26" fill="#14306b"/>
+              <text x="575" y="55" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="700">sesja regularna</text>
+              <rect x="683" y="38" width="134" height="26" fill="#e6ebf5"/>
+              <text x="750" y="55" text-anchor="middle" font-size="11">after-hours</text>
+              <rect x="817" y="38" width="133" height="26" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-dasharray="4 3"/>
+              <text x="883" y="55" text-anchor="middle" font-size="11" opacity="0.7">tylko ATS</text>
+
+              <text x="0" y="116" font-weight="700">Nasdaq od 6.12</text>
+              <rect x="150" y="98" width="133" height="26" fill="#5b7bbd"/>
+              <text x="216" y="115" text-anchor="middle" font-size="11" fill="#ffffff">Night Session</text>
+              <rect x="283" y="98" width="534" height="26" fill="#e6ebf5"/>
+              <rect x="467" y="98" width="216" height="26" fill="#14306b"/>
+              <text x="375" y="115" text-anchor="middle" font-size="11">Day Session</text>
+              <text x="575" y="115" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="700">9:30–16:00 jak dziś</text>
+              <rect x="817" y="98" width="33" height="26" fill="#fae7e4"/>
+              <text x="833" y="140" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="#b8322a">przerwa</text>
+              <rect x="850" y="98" width="100" height="26" fill="#5b7bbd"/>
+              <text x="900" y="115" text-anchor="middle" font-size="11" fill="#ffffff">Night</text>
+
+              <text x="0" y="176" font-weight="700">CFD US100 · NQ</text>
+              <rect x="150" y="158" width="567" height="26" fill="#c9cfdc"/>
+              <rect x="750" y="158" width="200" height="26" fill="#c9cfdc"/>
+              <text x="430" y="175" text-anchor="middle" font-size="11">notowany prawie całą dobę, bez zmian</text>
+              <text x="733" y="200" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" opacity="0.7">17–18</text>
+
+              <line x1="467" x2="467" y1="22" y2="215" stroke="#f2c313" stroke-width="3"/>
+              <line x1="683" x2="683" y1="22" y2="215" stroke="#f2c313" stroke-width="3" stroke-opacity="0.6"/>
+              <rect x="372" y="4" width="190" height="18" fill="#f2c313"/>
+              <text x="467" y="17" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">9:30 OPENING CROSS</text>
+              <text x="690" y="17" font-size="10.5" font-family="Roboto Mono, monospace" opacity="0.75">16:00 Closing Cross</text>
+              <text x="150" y="258" font-size="11.5" opacity="0.7">Czas nowojorski (ET). W Polsce 9:30 ET to 15:30, a Night Session zaczyna się o 3:00 w nocy z niedzieli na poniedziałek.</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 1</b> — żółta linia przecina wszystkie trzy wiersze bez zmian. Instrument, na którym gra strategia (CFD US100), już dziś handluje się nocą, bo idzie za kontraktem NQ. 6 grudnia zmienia się rynek kasowy pod indeksem, a nie samo notowanie indeksu.</figcaption>
+      </figure>
+      <div class="table-wrap" style="margin-top:22px">
+        <table>
+          <thead><tr><th>Element</th><th>Po 6 grudnia</th><th>Znaczenie dla pierwszej M5</th></tr></thead>
+          <tbody>
+            <tr><td><b>Aukcja otwarcia</b></td><td>Opening Cross o 9:30 i oficjalna cena otwarcia bez zmian</td><td><span class="tag ok">bez zmian</span> skok płynności zostaje o 9:30</td></tr>
+            <tr><td><b>Indeks i VWAP</b></td><td>benchmarki indeksowe, VWAP sesji i max/min dnia dalej liczone z 9:30–16:00; transakcje nocne nie aktualizują last sale</td><td><span class="tag ok">bez zmian</span> NDX „startuje” o 9:30 jak dotąd</td></tr>
+            <tr><td><b>Zlecenia nocą</b></td><td>na Nasdaq tylko limitowe; bez rynkowych, MOO/LOC i peg; pasma ±20% od ceny odniesienia; niewykonane zlecenia anulowane o 4:00</td><td><span class="tag ok">bez zmian</span> zlecenia MOO dalej trafiają do aukcji 9:30</td></tr>
+            <tr><td><b>LULD i Reg NMS 611</b></td><td>tylko 9:30–16:00</td><td><span class="tag ok">bez zmian</span> ochrona kursu i pełny NBBO tylko w dzień</td></tr>
+            <tr><td><b>Wyniki spółek</b></td><td>doradcy (Gibson Dunn) zalecają publikację jak dotąd: przed 9:30 albo po 16:00; godziny EDGAR bez zmian</td><td><span class="tag ok">bez zmian</span> w krótkim terminie</td></tr>
+            <tr><td><b>Obrót nocny</b></td><td>&lt; 1% wolumenu akcji (sierpień 2026), +359% r/r; głównie detal i inwestorzy z Azji; instytucji nie oczekuje się szybko</td><td><span class="tag att">powolny trend</span> część informacji wcześniej w cenie</td></tr>
+            <tr><td><b>Data startu</b></td><td>„scheduled”; część reguł opłat była jeszcze w toku; 24X ma termin rezerwowy 24.01.2027, gdyby SIP-y nie zdążyły</td><td><span class="tag att">ryzyko operacyjne</span> pierwszy tydzień do obserwacji</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Aukcja otwarcia</div>
+      <h2>Co się dzieje o 9:30 i dlaczego to nie jest zwykła minuta</h2>
+      <p class="intro">Przez większość dnia giełda działa w notowaniach ciągłych: zlecenie, które trafi na zlecenie przeciwne, wykonuje się od razu, po cenie, która akurat jest w arkuszu. Otwarcie jest inne. Nasdaq przez kilka minut <strong>zbiera</strong> zlecenia i o 9:30 wykonuje je wszystkie naraz, po jednej cenie. To jest Opening Cross, czyli aukcja otwarcia.</p>
+
+      <h2 style="margin-top:34px;font-size:24px">Na czym są te zlecenia i dlaczego czekają</h2>
+      <p>Wszystko w tym rozdziale dotyczy <strong>akcji pojedynczych spółek</strong> (Apple, Microsoft, Nvidia…) na giełdzie Nasdaq, a nie indeksu. US100 to tylko liczba wyliczana z cen około stu takich akcji. Kontrakt NQ na CME i CFD US100 u brokera to osobne instrumenty, zakłady na wartość tej liczby, i handluje się nimi prawie całą dobę od lat. Kto chce mieć tylko ekspozycję na indeks, gra kontraktem. Kto musi naprawdę <em>posiadać akcje</em> (fundusz indeksowy, ETF QQQ, fundusz emerytalny), musi kupić każdą spółkę osobno, na rynku akcji.</p>
+      <p>Technicznie te akcje można kupić wcześniej: pre-market działa od 4:00, a od 6 grudnia także noc. Duzi gracze czekają z wyboru, z czterech powodów:</p>
+      <div class="fails">
+        <div class="fail"><h3>Potrzebują konkretnej ceny, a nie dowolnej</h3><p>Fundusz indeksowy jest rozliczany z tego, jak blisko trzyma się indeksu, a indeks liczy się z oficjalnych cen sesji. Kupno o 7:00 po innej cenie to odchylenie od benchmarku, z którego fundusz musi się tłumaczyć. Zlecenie MOO znaczy dosłownie „po cenie otwarcia”, więc nie da się go wykonać wcześniej, bo tej ceny jeszcze nie ma.</p></div>
+        <div class="fail"><h3>Przed sesją nie ma z kim handlować</h3><p>W pre-markecie spread jest szeroki, a w arkuszu stoi mało akcji. Zlecenie za 500 mln dolarów złożone o 7:00 przesunęłoby cenę o kilka procent przeciwko kupującemu. O 9:30 te same zlecenia spotykają się z tysiącami innych naraz, więc koszt wykonania jest najmniejszy. Płynność przyciąga płynność: wszyscy przychodzą o 9:30, bo wszyscy inni też wtedy przychodzą.</p></div>
+        <div class="fail"><h3>Poza sesją są słabsze zabezpieczenia</h3><p>Ochrona najlepszej ceny między giełdami (Reg NMS 611), wstrzymania przy gwałtownych ruchach (LULD) i zlecenia rynkowe działają tylko 9:30–16:00. Wiele mandatów inwestycyjnych i polityk najlepszego wykonania po prostu zabrania handlu poza sesją regularną.</p></div>
+        <div class="fail"><h3>Informacja zbiera się przez noc</h3><p>Wyniki spółek po 16:00, dane z Azji i Europy, zlecenia klientów złożone wieczorem: to wszystko spływa do arkusza i rozlicza się jednym ruchem, zamiast stu małymi w cienkim handlu.</p></div>
+      </div>
+      <p style="margin-top:16px"><span class="hl">Handel 23/5 daje możliwość handlu w nocy, ale żaden z tych czterech powodów nie znika.</span> Podobnie jest z targiem: sprzedawać można o każdej porze, tylko kupujący i tak przychodzą w dzień targowy.</p>
+
+      <h2 style="margin-top:34px;font-size:24px">Kto do niej przychodzi</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Zlecenie</th><th>Co znaczy</th><th>Kto go używa</th></tr></thead>
+          <tbody>
+            <tr><td><b>MOO</b> · market-on-open</td><td>„kup/sprzedaj po cenie otwarcia, jakakolwiek będzie”</td><td>fundusze indeksowe i ETF-y, rebalansowanie, zlecenia klientów zebrane przez noc, rozliczenia odniesione do ceny otwarcia</td></tr>
+            <tr><td><b>LOO</b> · limit-on-open</td><td>to samo, ale z limitem ceny</td><td>instytucje, które chcą otwarcia, ale nie za każdą cenę</td></tr>
+            <tr><td><b>IO</b> · imbalance-only</td><td>płynność tylko do zrównoważenia nadwyżki jednej strony, nie po cenie gorszej niż wskazana</td><td>animatorzy rynku i arbitrażyści</td></tr>
+            <tr><td>zlecenia z pre-marketu</td><td>zlecenia limitowe złożone od 4:00, które jeszcze się nie wykonały</td><td>wszyscy, którzy handlowali przed sesją</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style="margin-top:34px;font-size:24px">Jak wyznacza się cenę</h2>
+      <p>Giełda szuka jednej ceny, przy której <strong>najwięcej akcji zmieni właściciela</strong>. Przy remisie wybiera tę, przy której zostaje najmniejsza nadwyżka niewykonanych zleceń, a potem tę najbliżej ceny odniesienia. Przykład z wymyślonym arkuszem jednej spółki:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="n">Cena</th><th class="n">Chętni kupić po tej cenie lub wyższej</th><th class="n">Chętni sprzedać po tej cenie lub niższej</th><th class="n">Wykonane</th><th class="n">Nadwyżka</th></tr></thead>
+          <tbody>
+            <tr><td class="n">100,40</td><td class="n">2 000</td><td class="n">9 000</td><td class="n">2 000</td><td class="n">7 000 sprzedaż</td></tr>
+            <tr><td class="n">100,30</td><td class="n">3 500</td><td class="n">7 000</td><td class="n">3 500</td><td class="n">3 500 sprzedaż</td></tr>
+            <tr style="background:var(--yellow-soft)"><td class="n"><b>100,20</b></td><td class="n">5 000</td><td class="n">5 500</td><td class="n"><b>5 000</b></td><td class="n">500 sprzedaż</td></tr>
+            <tr><td class="n">100,10</td><td class="n">6 500</td><td class="n">4 000</td><td class="n">4 000</td><td class="n">2 500 kupno</td></tr>
+            <tr><td class="n">100,00</td><td class="n">8 000</td><td class="n">2 500</td><td class="n">2 500</td><td class="n">5 500 kupno</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:16px">Otwarcie wypada na 100,20: 5 000 akcji przechodzi w jednej chwili, a 500 akcji sprzedaży zostaje i trafia do notowań ciągłych. Ta cena staje się <strong>oficjalną ceną otwarcia</strong> (Nasdaq Official Opening Price). Liczy się od niej wyniki funduszy, rozliczenie części instrumentów pochodnych na indeksie (miesięczne opcje na NDX rozlicza się na wartości z cen otwarcia składników) i porównuje egzekucję zleceń.</p>
+
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 980 190" role="img" aria-label="Oś czasu od 9:00 do 9:40 ET. Od 4:00 zlecenia z pre-marketu czekają w arkuszu. Od 9:25 giełda co chwilę publikuje NOII, czyli ile akcji przeszłoby w aukcji i jaka jest nadwyżka. Kilka minut przed 9:30 mija termin zleceń MOO. O 9:30 aukcja wykonuje wszystko po jednej cenie. Świeca 9:30–9:35 to świeca sygnału strategii, a EMA12 obejmuje godzinę przed nią.">
+            <g font-family="Karla, sans-serif" font-size="12" fill="currentColor">
+              <line x1="40" x2="950" y1="120" y2="120" stroke="currentColor" stroke-opacity="0.35"/>
+              <g font-family="Roboto Mono, monospace" font-size="10.5" opacity="0.65" text-anchor="middle">
+                <text x="40" y="140">9:00</text><text x="267" y="140">9:10</text><text x="495" y="140">9:20</text><text x="608" y="140">9:25</text><text x="722" y="140">9:30</text><text x="836" y="140">9:35</text><text x="950" y="140">9:40</text>
+              </g>
+              <rect x="40" y="96" width="682" height="18" fill="#e6ebf5"/>
+              <text x="50" y="109" font-size="11">notowania ciągłe pre-marketu (od 4:00); kontrakty i CFD wyceniają indeks</text>
+              <rect x="608" y="60" width="114" height="30" fill="#5b7bbd"/>
+              <text x="665" y="72" text-anchor="middle" font-size="10.5" fill="#ffffff" font-weight="700">NOII</text>
+              <text x="665" y="85" text-anchor="middle" font-size="9.5" fill="#ffffff">nadwyżka jawna</text>
+              <line x1="677" x2="677" y1="30" y2="120" stroke="#b8322a" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <text x="672" y="26" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="#b8322a">~9:28 koniec MOO</text>
+              <line x1="722" x2="722" y1="16" y2="120" stroke="#f2c313" stroke-width="4"/>
+              <text x="728" y="26" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">9:30 AUKCJA</text>
+              <rect x="722" y="96" width="114" height="18" fill="#14306b"/>
+              <text x="779" y="109" text-anchor="middle" font-size="10.5" fill="#ffffff" font-weight="700">świeca sygnału</text>
+              <rect x="836" y="96" width="114" height="18" fill="#c9cfdc"/>
+              <text x="893" y="109" text-anchor="middle" font-size="10.5">sesja</text>
+              <line x1="40" x2="722" y1="160" y2="160" stroke="#14306b" stroke-width="2"/>
+              <line x1="40" x2="40" y1="154" y2="166" stroke="#14306b" stroke-width="2"/>
+              <line x1="722" x2="722" y1="154" y2="166" stroke="#14306b" stroke-width="2"/>
+              <text x="381" y="180" text-anchor="middle" font-size="11.5" fill="#14306b">EMA12 na M5 ≈ godzina 8:30–9:30, czyli cena ustalona przed aukcją</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 2</b> — od 9:25 giełda publikuje NOII (Net Order Imbalance Indicator): ile akcji przeszłoby w aukcji i po której stronie jest nadwyżka. Termin zleceń MOO to według materiałów Nasdaq Trader ok. 9:28. Dokładne godziny graniczne zmieniały się w ostatnich latach.</figcaption>
+      </figure>
+
+      <h2 style="margin-top:34px;font-size:24px">Co to ma wspólnego z pierwszą M5</h2>
+      <p>Przed 9:30 cenę indeksu ustalają kontrakty NQ (i idący za nimi CFD US100) w cienkim handlu. O 9:30 do gry wchodzą naraz wszystkie zlecenia zebrane przez noc i poranek: fundusze, rebalansowanie, zlecenia detalu złożone wieczorem. Cena otwarcia setki spółek z Nasdaq-100 ustala się w jednej chwili, oficjalny indeks zaczyna się liczyć, a kontrakty dostosowują się do tego, co pokazała aukcja. <span class="hl">Świeca 9:30–9:35 to zapis tego zderzenia</span>: czy prawdziwy przepływ akcji potwierdził cenę z pre-marketu (EMA12), czy przesunął ją wyraźnie w jedną stronę. Strategia 6 zakłada, że takie wyraźne przesunięcie ma ciąg dalszy do 14:00.</p>
+      <p>Część informacji przecieka wcześniej. NOII od 9:25 pokazuje nadwyżkę, więc kontrakty zaczynają ją wyceniać, zanim aukcja się odbędzie, i te świece wchodzą do EMA12. Sygnał mierzy więc to, czego <em>nie dało się</em> wycenić przed 9:30.</p>
+
+      <h2 style="margin-top:34px;font-size:24px">Co 23/5 zmienia w aukcji</h2>
+      <div class="fails">
+        <div class="fail ok"><h3>Aukcja zostaje o 9:30 <span class="tag ok">bez zmian</span></h3><p>Opening Cross, oficjalna cena otwarcia i NOII działają jak dotąd. W nowej Day Session 9:30 dalej jest granicą sesji regularnej.</p></div>
+        <div class="fail ok"><h3>Noc nie podbiera zleceń aukcyjnych <span class="tag ok">bez zmian</span></h3><p>W Night Session Nasdaq nie przyjmuje MOO ani LOC, a niewykonane zlecenia nocne anuluje o 4:00. Kto chce ceny otwarcia, dalej musi przyjść o 9:30.</p></div>
+        <div class="fail ok"><h3>Sesja nocna nie ma własnej aukcji <span class="tag ok">nic nie konkuruje</span></h3><p>O 21:00 nie ma aukcji otwarcia, handel nocny po prostu rusza. Nowa jest tylko aukcja o 8:00, dla spółek wstrzymanych na noc z powodu operacji korporacyjnej (split, spin-off, fuzja). Dotyczy pojedynczych spółek i nie wpływa na 9:30.</p></div>
+        <div class="fail"><h3>Mniejsza nadwyżka w aukcji <span class="tag att">ryzyko długoterminowe</span></h3><p>Jeśli więcej zleceń wykona się w nocy, do 9:30 zostanie mniej nierównowagi do wyrównania i aukcja przesunie cenę mniej. Wtedy pierwsza M5 straci udział w zmienności dnia. Dlatego ten udział jest pierwszym wskaźnikiem w planie obserwacji (rozdział 07).</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Skąd bierze się przewaga</div>
+      <h2>Sygnał to pierwsze minuty płynności zestawione z godziną przed nimi</h2>
+      <p>Strategia 6 porównuje zamknięcie świecy 9:30–9:35 z EMA12 z poprzednich świec M5. EMA12 na M5 to w praktyce średnia z ostatniej godziny przed otwarciem, gdy indeks wycenia głównie rynek kontraktów. Sygnał mówi więc: <em>w którą stronę rynek kasowy, który właśnie otworzył się z pełną płynnością, przesunął cenę względem tego, co kontrakty ustaliły w cienkim pre-markecie</em>. Wejście jest tylko wtedy, gdy przesunięcie przekracza 0,075 ATR dziennego. #34 odrzuca do tego shorty po spadkowej sesji.</p>
+      <p>Na tę przewagę składają się trzy rzeczy, a 23/5 nie rusza żadnej z nich:</p>
+      <div class="fails">
+        <div class="fail ok"><h3>Aukcja i zlecenia na otwarcie</h3><p>Zlecenia MOO funduszy, rebalansowanie i obsługa przepływów ETF realizują się w Opening Cross. Nocą Nasdaq tych typów zleceń nie przyjmuje.</p></div>
+        <div class="fail ok"><h3>Start indeksu i instrumentów pochodnych na nim</h3><p>Rozliczenia, VWAP i algorytmy wykonawcze instytucji odnoszą się do 9:30–16:00. Instytucje, które przesuwają duże pozycje, dalej wchodzą o 9:30.</p></div>
+        <div class="fail ok"><h3>Skok płynności</h3><p>Noc to dziś ok. 0,9% wolumenu, a dziesięć najaktywniejszych spółek robi 43% z tego. Nawet kilkukrotny wzrost zostawia noc rynkiem cienkim w porównaniu z pierwszymi minutami sesji.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Dane: przesunięcie już trwa</div>
+      <h2>Noc niesie dwa razy więcej zmienności niż w 2024, a pierwsza M5 tyle samo</h2>
+      <p>Najlepszym przybliżeniem tego, co da 23/5, jest to, co działo się, gdy handel nocny akcjami rósł (Blue Ocean od 2021, brokerzy 24/5, +359% r/r do sierpnia 2026). Dla każdego dnia rozłożyłem wariancję zwrotów 5-minutowych US100 na okna doby (ET) i uśredniłem udziały w kwartałach.</p>
+      <figure>
+        <div class="scroll">
+<svg viewBox="0 0 980 370" role="img" aria-label="Udział okien doby w dziennej wariancji US100, kwartały 2024–2026: noc rośnie z około 10 do 22 procent, pierwsza M5 stoi na 3–5 procentach">
+<g font-family="Roboto Mono, monospace" font-size="10.5" fill="currentColor">
+<line x1="60" x2="960" y1="270.0" y2="270.0" stroke="currentColor" stroke-opacity="0.12"/><text x="52" y="274.0" text-anchor="end" opacity="0.6">0%</text>
+<line x1="60" x2="960" y1="207.5" y2="207.5" stroke="currentColor" stroke-opacity="0.12"/><text x="52" y="211.5" text-anchor="end" opacity="0.6">25%</text>
+<line x1="60" x2="960" y1="145.0" y2="145.0" stroke="currentColor" stroke-opacity="0.12"/><text x="52" y="149.0" text-anchor="end" opacity="0.6">50%</text>
+<line x1="60" x2="960" y1="82.5" y2="82.5" stroke="currentColor" stroke-opacity="0.12"/><text x="52" y="86.5" text-anchor="end" opacity="0.6">75%</text>
+<line x1="60" x2="960" y1="20.0" y2="20.0" stroke="currentColor" stroke-opacity="0.12"/><text x="52" y="24.0" text-anchor="end" opacity="0.6">100%</text>
+<rect x="66.0" y="245.4" width="63.0" height="24.6" fill="#14306b"><title>2024-Q1 night 9.8%</title></rect>
+<text x="97.5" y="261.7" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">10</text>
+<rect x="66.0" y="197.9" width="63.0" height="47.5" fill="#5b7bbd"><title>2024-Q1 pre 19.0%</title></rect>
+<rect x="66.0" y="189.6" width="63.0" height="8.3" fill="#f2c313"><title>2024-Q1 open5 3.3%</title></rect>
+<text x="97.5" y="197.8" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">3</text>
+<rect x="66.0" y="33.7" width="63.0" height="156.0" fill="#c9cfdc"><title>2024-Q1 reg 62.4%</title></rect>
+<rect x="66.0" y="20.0" width="63.0" height="13.7" fill="#e8e4d8"><title>2024-Q1 post 5.5%</title></rect>
+<text x="97.5" y="286" text-anchor="middle" opacity="0.75">2024 Q1</text>
+<rect x="141.0" y="248.2" width="63.0" height="21.8" fill="#14306b"><title>2024-Q2 night 8.7%</title></rect>
+<text x="172.5" y="263.1" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">9</text>
+<rect x="141.0" y="200.5" width="63.0" height="47.7" fill="#5b7bbd"><title>2024-Q2 pre 19.1%</title></rect>
+<rect x="141.0" y="192.6" width="63.0" height="7.9" fill="#f2c313"><title>2024-Q2 open5 3.2%</title></rect>
+<text x="172.5" y="200.5" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">3</text>
+<rect x="141.0" y="34.7" width="63.0" height="157.9" fill="#c9cfdc"><title>2024-Q2 reg 63.2%</title></rect>
+<rect x="141.0" y="20.0" width="63.0" height="14.7" fill="#e8e4d8"><title>2024-Q2 post 5.9%</title></rect>
+<text x="172.5" y="286" text-anchor="middle" opacity="0.75">2024 Q2</text>
+<rect x="216.0" y="238.7" width="63.0" height="31.3" fill="#14306b"><title>2024-Q3 night 12.5%</title></rect>
+<text x="247.5" y="258.4" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">13</text>
+<rect x="216.0" y="203.7" width="63.0" height="35.0" fill="#5b7bbd"><title>2024-Q3 pre 14.0%</title></rect>
+<rect x="216.0" y="196.1" width="63.0" height="7.6" fill="#f2c313"><title>2024-Q3 open5 3.0%</title></rect>
+<text x="247.5" y="203.9" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">3</text>
+<rect x="216.0" y="35.9" width="63.0" height="160.2" fill="#c9cfdc"><title>2024-Q3 reg 64.1%</title></rect>
+<rect x="216.0" y="20.0" width="63.0" height="15.9" fill="#e8e4d8"><title>2024-Q3 post 6.3%</title></rect>
+<text x="247.5" y="286" text-anchor="middle" opacity="0.75">2024 Q3</text>
+<rect x="291.0" y="240.5" width="63.0" height="29.5" fill="#14306b"><title>2024-Q4 night 11.8%</title></rect>
+<text x="322.5" y="259.2" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">12</text>
+<rect x="291.0" y="201.9" width="63.0" height="38.6" fill="#5b7bbd"><title>2024-Q4 pre 15.4%</title></rect>
+<rect x="291.0" y="192.3" width="63.0" height="9.6" fill="#f2c313"><title>2024-Q4 open5 3.8%</title></rect>
+<text x="322.5" y="201.1" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">4</text>
+<rect x="291.0" y="35.7" width="63.0" height="156.6" fill="#c9cfdc"><title>2024-Q4 reg 62.6%</title></rect>
+<rect x="291.0" y="20.0" width="63.0" height="15.7" fill="#e8e4d8"><title>2024-Q4 post 6.3%</title></rect>
+<text x="322.5" y="286" text-anchor="middle" opacity="0.75">2024 Q4</text>
+<rect x="366.0" y="242.4" width="63.0" height="27.6" fill="#14306b"><title>2025-Q1 night 11.0%</title></rect>
+<text x="397.5" y="260.2" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">11</text>
+<rect x="366.0" y="198.7" width="63.0" height="43.7" fill="#5b7bbd"><title>2025-Q1 pre 17.5%</title></rect>
+<rect x="366.0" y="190.5" width="63.0" height="8.1" fill="#f2c313"><title>2025-Q1 open5 3.3%</title></rect>
+<text x="397.5" y="198.6" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">3</text>
+<rect x="366.0" y="34.3" width="63.0" height="156.3" fill="#c9cfdc"><title>2025-Q1 reg 62.5%</title></rect>
+<rect x="366.0" y="20.0" width="63.0" height="14.3" fill="#e8e4d8"><title>2025-Q1 post 5.7%</title></rect>
+<text x="397.5" y="286" text-anchor="middle" opacity="0.75">2025 Q1</text>
+<rect x="441.0" y="226.5" width="63.0" height="43.5" fill="#14306b"><title>2025-Q2 night 17.4%</title></rect>
+<text x="472.5" y="252.3" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">17</text>
+<rect x="441.0" y="182.0" width="63.0" height="44.5" fill="#5b7bbd"><title>2025-Q2 pre 17.8%</title></rect>
+<rect x="441.0" y="174.3" width="63.0" height="7.8" fill="#f2c313"><title>2025-Q2 open5 3.1%</title></rect>
+<text x="472.5" y="182.2" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">3</text>
+<rect x="441.0" y="41.0" width="63.0" height="133.3" fill="#c9cfdc"><title>2025-Q2 reg 53.3%</title></rect>
+<rect x="441.0" y="20.0" width="63.0" height="21.0" fill="#e8e4d8"><title>2025-Q2 post 8.4%</title></rect>
+<text x="472.5" y="286" text-anchor="middle" opacity="0.75">2025 Q2</text>
+<rect x="516.0" y="234.4" width="63.0" height="35.6" fill="#14306b"><title>2025-Q3 night 14.3%</title></rect>
+<text x="547.5" y="256.2" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">14</text>
+<rect x="516.0" y="193.7" width="63.0" height="40.7" fill="#5b7bbd"><title>2025-Q3 pre 16.3%</title></rect>
+<rect x="516.0" y="182.6" width="63.0" height="11.1" fill="#f2c313"><title>2025-Q3 open5 4.5%</title></rect>
+<text x="547.5" y="192.1" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">4</text>
+<rect x="516.0" y="36.5" width="63.0" height="146.1" fill="#c9cfdc"><title>2025-Q3 reg 58.4%</title></rect>
+<rect x="516.0" y="20.0" width="63.0" height="16.5" fill="#e8e4d8"><title>2025-Q3 post 6.6%</title></rect>
+<text x="547.5" y="286" text-anchor="middle" opacity="0.75">2025 Q3</text>
+<rect x="591.0" y="234.5" width="63.0" height="35.5" fill="#14306b"><title>2025-Q4 night 14.2%</title></rect>
+<text x="622.5" y="256.3" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">14</text>
+<rect x="591.0" y="194.5" width="63.0" height="40.0" fill="#5b7bbd"><title>2025-Q4 pre 16.0%</title></rect>
+<rect x="591.0" y="182.5" width="63.0" height="12.1" fill="#f2c313"><title>2025-Q4 open5 4.8%</title></rect>
+<text x="622.5" y="192.5" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">5</text>
+<rect x="591.0" y="35.7" width="63.0" height="146.7" fill="#c9cfdc"><title>2025-Q4 reg 58.7%</title></rect>
+<rect x="591.0" y="20.0" width="63.0" height="15.7" fill="#e8e4d8"><title>2025-Q4 post 6.3%</title></rect>
+<text x="622.5" y="286" text-anchor="middle" opacity="0.75">2025 Q4</text>
+<rect x="666.0" y="231.0" width="63.0" height="39.0" fill="#14306b"><title>2026-Q1 night 15.6%</title></rect>
+<text x="697.5" y="254.5" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">16</text>
+<rect x="666.0" y="186.2" width="63.0" height="44.8" fill="#5b7bbd"><title>2026-Q1 pre 17.9%</title></rect>
+<rect x="666.0" y="176.0" width="63.0" height="10.1" fill="#f2c313"><title>2026-Q1 open5 4.1%</title></rect>
+<text x="697.5" y="185.1" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">4</text>
+<rect x="666.0" y="38.5" width="63.0" height="137.5" fill="#c9cfdc"><title>2026-Q1 reg 55.0%</title></rect>
+<rect x="666.0" y="20.0" width="63.0" height="18.5" fill="#e8e4d8"><title>2026-Q1 post 7.4%</title></rect>
+<text x="697.5" y="286" text-anchor="middle" opacity="0.75">2026 Q1</text>
+<rect x="741.0" y="227.3" width="63.0" height="42.7" fill="#14306b"><title>2026-Q2 night 17.1%</title></rect>
+<text x="772.5" y="252.6" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">17</text>
+<rect x="741.0" y="185.1" width="63.0" height="42.2" fill="#5b7bbd"><title>2026-Q2 pre 16.9%</title></rect>
+<rect x="741.0" y="174.9" width="63.0" height="10.2" fill="#f2c313"><title>2026-Q2 open5 4.1%</title></rect>
+<text x="772.5" y="184.0" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">4</text>
+<rect x="741.0" y="40.5" width="63.0" height="134.4" fill="#c9cfdc"><title>2026-Q2 reg 53.8%</title></rect>
+<rect x="741.0" y="20.0" width="63.0" height="20.5" fill="#e8e4d8"><title>2026-Q2 post 8.2%</title></rect>
+<text x="772.5" y="286" text-anchor="middle" opacity="0.75">2026 Q2</text>
+<rect x="816.0" y="213.8" width="63.0" height="56.2" fill="#14306b"><title>2026-Q3 night 22.5%</title></rect>
+<text x="847.5" y="245.9" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">22</text>
+<rect x="816.0" y="164.5" width="63.0" height="49.3" fill="#5b7bbd"><title>2026-Q3 pre 19.7%</title></rect>
+<rect x="816.0" y="154.0" width="63.0" height="10.5" fill="#f2c313"><title>2026-Q3 open5 4.2%</title></rect>
+<text x="847.5" y="163.3" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">4</text>
+<rect x="816.0" y="33.6" width="63.0" height="120.4" fill="#c9cfdc"><title>2026-Q3 reg 48.2%</title></rect>
+<rect x="816.0" y="20.0" width="63.0" height="13.6" fill="#e8e4d8"><title>2026-Q3 post 5.4%</title></rect>
+<text x="847.5" y="286" text-anchor="middle" opacity="0.75">2026 Q3</text>
+<rect x="891.0" y="217.0" width="63.0" height="53.0" fill="#14306b"><title>2026-Q4 night 21.2%</title></rect>
+<text x="922.5" y="247.5" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">21</text>
+<rect x="891.0" y="171.2" width="63.0" height="45.8" fill="#5b7bbd"><title>2026-Q4 pre 18.3%</title></rect>
+<rect x="891.0" y="163.0" width="63.0" height="8.3" fill="#f2c313"><title>2026-Q4 open5 3.3%</title></rect>
+<text x="922.5" y="171.1" text-anchor="middle" font-size="10" font-weight="700" fill="#14306b">3</text>
+<rect x="891.0" y="43.6" width="63.0" height="119.3" fill="#c9cfdc"><title>2026-Q4 reg 47.7%</title></rect>
+<rect x="891.0" y="20.0" width="63.0" height="23.6" fill="#e8e4d8"><title>2026-Q4 post 9.4%</title></rect>
+<text x="922.5" y="286" text-anchor="middle" opacity="0.75">2026 Q4</text>
+<rect x="60" y="338" width="12" height="12" fill="#14306b" stroke="currentColor" stroke-opacity="0.2"/><text x="77" y="348" font-family="Karla, sans-serif" font-size="12.5">noc 20:00–4:00</text>
+<rect x="200.8" y="338" width="12" height="12" fill="#5b7bbd" stroke="currentColor" stroke-opacity="0.2"/><text x="217.8" y="348" font-family="Karla, sans-serif" font-size="12.5">przed otwarciem 4:00–9:30</text>
+<rect x="420.8" y="338" width="12" height="12" fill="#f2c313" stroke="currentColor" stroke-opacity="0.2"/><text x="437.8" y="348" font-family="Karla, sans-serif" font-size="12.5">pierwsza M5 9:30–9:35</text>
+<rect x="612.0" y="338" width="12" height="12" fill="#c9cfdc" stroke="currentColor" stroke-opacity="0.2"/><text x="629.0" y="348" font-family="Karla, sans-serif" font-size="12.5">sesja 9:35–16:00</text>
+<rect x="767.2" y="338" width="12" height="12" fill="#e8e4d8" stroke="currentColor" stroke-opacity="0.2"/><text x="784.2" y="348" font-family="Karla, sans-serif" font-size="12.5">po sesji 16:00–20:00</text>
+</g></svg>
+        </div>
+        <figcaption><b>Rys. 3</b> — średni udział okna w dziennej sumie kwadratów zwrotów M5 (liczby na słupkach: noc i pierwsza M5, w %). Doba handlowa zaczyna się o 20:00 ET dnia poprzedniego. 2026-Q4 obejmuje okres do 27.11. Przerwy notowań (17–18 ET, weekend) są pominięte.</figcaption>
+      </figure>
+      <div class="table-wrap" style="margin-top:22px">
+        <table>
+          <thead><tr><th>Kwartał</th><th class="n">Noc 20–4</th><th class="n">4:00–9:30</th><th class="n">Pierwsza M5</th><th class="n">9:35–16:00</th><th class="n">Pierwsza M5, pb</th><th class="n">Noc, pb</th></tr></thead>
+          <tbody>
+<tr><td><b>2024-Q1</b></td><td class="n">9,8%</td><td class="n">19,0%</td><td class="n">3,3%</td><td class="n">62,4%</td><td class="n">15</td><td class="n">25</td></tr>
+<tr><td><b>2024-Q2</b></td><td class="n">8,7%</td><td class="n">19,1%</td><td class="n">3,2%</td><td class="n">63,2%</td><td class="n">15</td><td class="n">27</td></tr>
+<tr><td><b>2024-Q3</b></td><td class="n">12,5%</td><td class="n">14,0%</td><td class="n">3,0%</td><td class="n">64,1%</td><td class="n">21</td><td class="n">52</td></tr>
+<tr><td><b>2024-Q4</b></td><td class="n">11,8%</td><td class="n">15,4%</td><td class="n">3,8%</td><td class="n">62,6%</td><td class="n">19</td><td class="n">33</td></tr>
+<tr><td><b>2025-Q1</b></td><td class="n">11,0%</td><td class="n">17,5%</td><td class="n">3,3%</td><td class="n">62,5%</td><td class="n">23</td><td class="n">43</td></tr>
+<tr><td><b>2025-Q2</b></td><td class="n">17,4%</td><td class="n">17,8%</td><td class="n">3,1%</td><td class="n">53,3%</td><td class="n">23</td><td class="n">77</td></tr>
+<tr><td><b>2025-Q3</b></td><td class="n">14,3%</td><td class="n">16,3%</td><td class="n">4,5%</td><td class="n">58,4%</td><td class="n">16</td><td class="n">26</td></tr>
+<tr><td><b>2025-Q4</b></td><td class="n">14,2%</td><td class="n">16,0%</td><td class="n">4,8%</td><td class="n">58,7%</td><td class="n">20</td><td class="n">40</td></tr>
+<tr><td><b>2026-Q1</b></td><td class="n">15,6%</td><td class="n">17,9%</td><td class="n">4,1%</td><td class="n">55,0%</td><td class="n">24</td><td class="n">49</td></tr>
+<tr><td><b>2026-Q2</b></td><td class="n">17,1%</td><td class="n">16,9%</td><td class="n">4,1%</td><td class="n">53,8%</td><td class="n">24</td><td class="n">52</td></tr>
+<tr><td><b>2026-Q3</b></td><td class="n">22,5%</td><td class="n">19,7%</td><td class="n">4,2%</td><td class="n">48,2%</td><td class="n">22</td><td class="n">53</td></tr>
+<tr><td><b>2026-Q4</b></td><td class="n">21,2%</td><td class="n">18,3%</td><td class="n">3,3%</td><td class="n">47,7%</td><td class="n">33</td><td class="n">75</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px"><span class="hl">Udział nocy wzrósł z ok. 10% do 21–22%, udział sesji 9:35–16:00 spadł z 53% do 38%, a pierwsza M5 trzyma 3–5%</span>, czyli nawet nieco więcej niż na początku. Ta sama migracja, której należy się spodziewać po 23/5, już zaszła w dużej części, a pierwsza świeca nie straciła znaczenia. Zastrzeżenie: wzrostu udziału nocy nie da się przypisać samemu handlowi akcjami w nocy, bo mają w nim swój udział także cła z 2025-Q2, nocne publikacje z Azji i to, że w ciągu dnia było spokojniej (kolumny w pb).</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Dane: przewaga w czasie</div>
+      <h2>#34 zarabia tyle samo, gdy noc niesie więcej</h2>
+      <p>Replika strategii 6 i #34 poza silnikiem, na tych samych świecach, wynik brutto od zamknięcia 9:35 do 14:00 ET. Replika zgadza się z notatkami strategii: #34 to 278 transakcji przy +21,4 pb (w notatce 278 i +20,7 pb netto), a strategia 6 to 393 transakcje przy +15,0 pb (w notatce 389 i +14,5). Przebieg w silniku z kosztami (r86) dał Sharpe 2,23.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Okres</th><th class="n">#34 n</th><th class="n">#34 pb</th><th class="n">#34 t</th><th class="n">trafność</th><th class="n">S6 n</th><th class="n">S6 pb</th><th class="n">S6 t</th></tr></thead>
+          <tbody>
+<tr><td><b>2024-H1</b></td><td class="n">34</td><td class="n">−0,9</td><td class="n">−0,10</td><td class="n">44%</td><td class="n">54</td><td class="n">6,2</td><td class="n">0,70</td></tr>
+<tr><td><b>2024-H2</b></td><td class="n">50</td><td class="n">33,9</td><td class="n">3,37</td><td class="n">72%</td><td class="n">70</td><td class="n">24,4</td><td class="n">2,74</td></tr>
+<tr><td><b>2025-H1</b></td><td class="n">40</td><td class="n">27,5</td><td class="n">1,01</td><td class="n">57%</td><td class="n">58</td><td class="n">12,3</td><td class="n">0,56</td></tr>
+<tr><td><b>2025-H2</b></td><td class="n">56</td><td class="n">18,6</td><td class="n">2,68</td><td class="n">66%</td><td class="n">77</td><td class="n">16,7</td><td class="n">2,34</td></tr>
+<tr><td><b>2026-H1</b></td><td class="n">58</td><td class="n">25,1</td><td class="n">2,49</td><td class="n">66%</td><td class="n">74</td><td class="n">21,7</td><td class="n">2,16</td></tr>
+<tr><td><b>2026-H2</b></td><td class="n">40</td><td class="n">17,3</td><td class="n">0,98</td><td class="n">57%</td><td class="n">60</td><td class="n">4,2</td><td class="n">0,30</td></tr>
+<tr style="font-weight:700"><td><b>całość</b></td><td class="n">278</td><td class="n">21,4</td><td class="n">3,77</td><td class="n">62%</td><td class="n">393</td><td class="n">15,0</td><td class="n">3,03</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Po latach: #34 daje 19,8 / 22,3 / 21,9 pb, strategia 6 daje 16,4 / 14,8 / 13,9 pb. Lekki spadek w S6 mieści się w szumie (błąd średniej ~9 pb na rok). Najsłabsze półrocze #34 (2024-H1, −0,9 pb) wypadło na samym początku, gdy noc miała najmniejszy udział, czyli odwrotnie, niż gdyby noc szkodziła sygnałowi. Udział nocy w zmienności podwoił się w tym samym czasie, a <strong>przewaga #34 nie zmalała</strong>.</p>
+      <h2 style="margin-top:40px;font-size:26px">Bezpośredni test: dni, w których noc zrobiła więcej</h2>
+      <p>Jeśli 23/5 osłabi sygnał, to przez to, że więcej ruchu zostanie zrobione przed otwarciem. Podzieliłem transakcje #34 na tercyle według udziału nocy (20:00–4:00) w zmienności całego okresu przed otwarciem tego samego dnia. Ta miara jest znana w chwili wejścia.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tercyl udziału nocy</th><th class="n">n</th><th class="n">pb na transakcję</th><th class="n">t</th><th class="n">trafność</th></tr></thead>
+          <tbody>
+<tr><td><b>dolny (noc spokojna względem 4:00–9:30)</b></td><td class="n">92</td><td class="n">21,8</td><td class="n">3,27</td><td class="n">65%</td></tr>
+<tr><td><b>środkowy</b></td><td class="n">93</td><td class="n">21,4</td><td class="n">3,19</td><td class="n">65%</td></tr>
+<tr><td><b>górny (noc zrobiła większość ruchu)</b></td><td class="n">93</td><td class="n">21,1</td><td class="n">1,48</td><td class="n">56%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Średnia się nie zmienia (21–22 pb we wszystkich tercylach). Gdy noc dominuje, <strong>rośnie za to rozrzut i spada trafność</strong> (65% → 56%). To jedyny ślad tego, jak 23/5 mogłoby szkodzić: nie mniejsza przewaga, tylko większy szum. Przy rozmiarze ∝ 1/ATR (plan rady z 31.10) to się częściowo samo kompensuje. Poniedziałki, po których przyjdzie teraz nocna sesja akcji w niedzielę: 68 transakcji, +19,5 pb, wobec +22,1 pb we wtorki–piątki, więc bez różnicy.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Co robić</div>
+      <h2>Bez nowej rewizji, z planem obserwacji zapisanym przed startem</h2>
+      <p>Dokumentów #6, #34 i składanych nóg (#51, #58, #73) nie trzeba zmieniać: definicja sesji w silniku jest zegarowa, a 9:30 dalej oznacza otwarcie. Proponuję ustalić teraz, przed 7 grudnia, po czym poznamy, że coś się zmieniło:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Wskaźnik</th><th>Historia 2024–2026</th><th>Sygnał ostrzegawczy</th><th>Kiedy pierwszy odczyt</th></tr></thead>
+          <tbody>
+            <tr><td><b>Udział pierwszej M5 w wariancji dnia</b> (średnia 60 sesji)</td><td>3,0–4,8% w kwartałach</td><td>&lt; 2,5% przez kwartał: otwarcie przestaje być wydarzeniem</td><td>początek marca 2027</td></tr>
+            <tr><td><b>Udział nocy 20:00–4:00</b></td><td>9–22%, trend rosnący</td><td>&gt; 30% trwale: nowy reżim, trzeba powtórzyć test tercyli</td><td>początek marca 2027</td></tr>
+            <tr><td><b>Średnia #34 na pierwszych 40 transakcjach po 7.12</b></td><td>+21 pb, σ ≈ 95 pb</td><td>&lt; −9 pb (21 − 2·95/√40): przewaga odrzucona na ~2σ, wstrzymać i zbadać</td><td>ok. maj 2027</td></tr>
+            <tr><td><b>Pierwsze sesje po starcie</b></td><td>—</td><td>dziwna świeca 9:30 albo luki w danych 7–11.12 (start SIP-ów, ewentualne przesunięcie startu)</td><td>7–11 grudnia</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="quote">Godziny handlu się zmieniają, ale chwila, w której wchodzi duży pieniądz, zostaje o 9:30.</div>
+      <p>Pierwszą i drugą liczbę policzy ten sam skrypt, który powstał do tego dokumentu (świece M5 z archiwum przez MCP, okna ET). Trzecia to zwykły przebieg #34 w silniku na oknie od 2026-12-07, w tym samym trybie co planowane od 28.10 sprawdzenie strategii poza próbą.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Metoda i ograniczenia</div>
+      <h2>Na czym to stoi</h2>
+      <p><strong>Dane:</strong> US100 M5 z archiwum produkcyjnego, ceny bid, 2024-01-01 → 2026-11-27, 210 535 świec. Godziny w strefie America/New_York (z DST). ATR(14) Wildera ze świec dziennych UTC złożonych z M5, przez co minimalnie różni się od serii DAY silnika. <strong>Wynik:</strong> brutto, bez spreadu i finansowania, od zamknięcia świecy 9:30 do zamknięcia świecy 13:55. <strong>Zmienność:</strong> suma kwadratów logarytmicznych zwrotów 5-minutowych w oknie, liczona tylko między świecami odległymi o ≤ 15 minut, czyli bez przerw notowań. <strong>Przyczynowość:</strong> rozdziały 05–06 pokazują związek, a nie dowód. Po 6 grudnia może dojść do zmiany, której nie widać w historii, na przykład gdy instytucje zaczną przenosić rebalansowanie na noc. Źródła nie spodziewają się tego szybko, ale właśnie to łapią wskaźniki z rozdziału 07.</p>
+      <p><strong>Źródła:</strong>
+        <a href="https://databento.com/blog/us-equities-overnight-trading">Databento, 23/5 trading in US equities (16.11.2026)</a> ·
+        <a href="https://www.gibsondunn.com/what-23-5-trading-means-for-public-company-disclosure-and-trading-practices/">Gibson Dunn, What 23/5 Trading Means… (17.11.2026)</a> ·
+        <a href="https://www.jonesday.com/en/insights/2026/09/nyse-and-nasdaq-move-to-23hour-trading-day-overnight-session-is-an-evolution-but-not-yet-a-revolution">Jones Day, NYSE and Nasdaq Move to 23-Hour Trading Day (09.2026)</a> ·
+        <a href="https://corpgov.law.harvard.edu/2026/10/21/nyse-arca-and-nasdaq-to-launch-extended-trading-what-companies-should-consider/">Harvard Law Forum (21.10.2026)</a> ·
+        <a href="https://www.nasdaq.com/economic-institute/the-print/all-about-how-235-trading-will-work">Nasdaq, All About How 23/5 Trading Will Work</a> ·
+        <a href="https://www.nasdaqtrader.com/trader.aspx?id=openclose">Nasdaq Trader, Opening and Closing Crosses</a> ·
+        <a href="https://www.nasdaqtrader.com/content/productsservices/trading/crosses/openclose_faqs.pdf">Opening/Closing Cross FAQ</a>.
+        Powiązane: <a href="rada-us100-obrady.html">rada US100 z 31.10</a>, <a href="sesje-i-dni-tygodnia.html">sesje i dni tygodnia</a>.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · docs/strategie/us100-pierwsza-m5-handel-23-5.html</span>
+    <span>Badanie, nie zlecenie · rachunek demo</span>
+  </div>
+</footer>

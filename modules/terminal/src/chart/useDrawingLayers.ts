@@ -1,11 +1,11 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import type { AgentChartDrawing } from "../agent/agentApi";
-import { RayPrimitive } from "./RayPrimitive";
-import { TrendlinePrimitive, type DrawnTrendline } from "./TrendlinePrimitive";
-import { ZonePrimitive } from "./ZonePrimitive";
-import { drawingColorFor, drawingColorFromToken, readChartColors, type ChartColors } from "./theme";
-import type { Emphasis, MarkPalette } from "./drawingStyle";
+import { RayPrimitive } from "@tradingcenter/chart";
+import { TrendlinePrimitive, type DrawnTrendline } from "@tradingcenter/chart";
+import { ZonePrimitive } from "@tradingcenter/chart";
+import { drawingColorFor, drawingColorFromToken, readChartColors, type ChartColors } from "@tradingcenter/chart";
+import type { Emphasis, MarkPalette } from "@tradingcenter/chart";
 
 /**
  * The objects standing on this instrument — levels, zones and trendlines — on primitives and a lifecycle

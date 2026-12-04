@@ -1,6 +1,6 @@
 /** How the tab says numbers: an empty metric is a dash, never zero (`strategies-reports`), and Polish decimals. */
 
-import { RESOLUTION_SECONDS } from "../chart/chartWindow";
+import { RESOLUTION_SECONDS } from "@tradingcenter/chart";
 import { RESOLUTION_LABEL } from "../ui/resolutionLabel";
 import type { Resolution } from "../data/types";
 import { formatInstant } from "../ui/formatTime";

@@ -1,6 +1,6 @@
 ## 1. M0 · Spike wykresu (przed resztą)
 
-- [ ] 1.1 Szkielet `modules/ios`: Expo 58, `expo-router`, dev build, własny lock pnpm, README i `.env.example`
+- [ ] 1.1 Szkielet `modules/ios`: Expo 58, `expo-router`, dev build, własny lock pnpm, README i `.env.example`, zadanie `ios` w `checks.yml` (uruchamiane też zmianą w `packages/tc-chart/` i `modules/workbench/`)
 - [ ] 1.2 Wyspa `chart-island` (Vite) w `react-native-webview` z LWC 5.0.9, jednym prymitywem i CSP bez sieci
 - [ ] 1.3 Świece US100 M5 na żywo z dev stacku: bilet i gniazdo w powłoce, most `snapshot`/`bar`, zamknięcie i nowy snapshot na `AppState`
 - [ ] 1.4 Pomiar na iPhonie: 5000 świec, czas snapshotu przez most, gesty. Wynik zapisany w design.md (D2), decyzja: idziemy albo plan B
@@ -14,11 +14,11 @@
 
 ## 3. `packages/tc-chart`
 
-- [ ] 3.1 Pakiet TS: prymitywy, `chartWindow`, `timeCoordinates`, `merge`, mapowanie warstw wskaźników. Motyw jako parametr, `lightweight-charts` jako peer
-- [ ] 3.2 Testy pakietu (Vitest) przeniesione z terminala razem z kodem
-- [ ] 3.3 Terminal importuje `tc-chart` przez `file:`. Testy, `typecheck` i `pnpm e2e` zielone bez zmian zachowania
-- [ ] 3.4 `checks.yml`: zadanie `ios`. Zmiana w `packages/tc-chart/` uruchamia `terminal` i `ios`, zmiana w `modules/workbench/` uruchamia `ios`
-- [ ] 3.5 `docs/architecture.md`, „What may be shared”: `tc-chart` jako drugi przykład drogi „nowy kod, wielu odbiorców”
+- [x] 3.1 Pakiet TS: prymitywy, `chartWindow`, `timeCoordinates`, `merge`, mapowanie warstw wskaźników. Motyw jako parametr, `lightweight-charts` jako peer
+- [x] 3.2 Testy pakietu (Vitest) przeniesione z terminala razem z kodem
+- [x] 3.3 Terminal importuje `tc-chart` przez `file:`. Testy, `typecheck` i `pnpm e2e` zielone bez zmian zachowania
+- [x] 3.4 `checks.yml`: zmiana w `packages/tc-chart/` uruchamia `terminal` (z testami samego pakietu), a pakiet nie wchodzi do macierzy `packages` (Python). Zadanie `ios` dochodzi z modułem, w 1.1
+- [x] 3.5 `docs/architecture.md`, „What may be shared”: `tc-chart` jako drugi przykład drogi „nowy kod, wielu odbiorców”
 
 ## 4. M1 · Szkielet aplikacji
 

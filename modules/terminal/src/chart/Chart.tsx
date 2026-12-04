@@ -11,7 +11,7 @@ import {
 } from "lightweight-charts";
 import type { AgentChartDrawing, AgentDrawingPatch } from "../agent/agentApi";
 import type { DrawingsStatus } from "../agent/drawingsStore";
-import { findBar, mergeBar, mergeSeries } from "../data/merge";
+import { findBar, mergeBar, mergeSeries } from "@tradingcenter/chart";
 import type { IndicatorSource } from "../data/source";
 import {
   RESOLUTIONS,
@@ -22,7 +22,7 @@ import {
   type VisibleTimeRange,
 } from "../data/types";
 import type { MarketDataSource } from "../data/source";
-import { readChartColors, type ChartColors } from "./theme";
+import { readChartColors, type ChartColors } from "@tradingcenter/chart";
 import { DrawingCard } from "./DrawingCard";
 import {
   MAX_VISIBLE_BARS,
@@ -34,7 +34,7 @@ import {
   reachesBack,
   toCandlestick,
   type PendingResolutionFrame,
-} from "./chartWindow";
+} from "@tradingcenter/chart";
 import { FeedOverlay, OhlcReadout } from "./ChartReadout";
 import { activeIndicatorReadout, type Readout } from "./indicatorReadout";
 import { useChartInstance } from "./useChartInstance";

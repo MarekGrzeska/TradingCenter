@@ -83,7 +83,9 @@ jobs:
           # The terminal is filtered on one other module because its `contract:check` is the check for those seams:
           # the workbench whole, since six schemas — the archive's among them — are built from routes and from
           # models those files import.
-          PATTERNS[terminal]='^modules/terminal/|^modules/workbench/'
+          # `tc-chart` is TypeScript source the terminal takes with `file:` (ios-app, design D3): a change there runs the
+          # terminal's job, which also runs the package's own tests.
+          PATTERNS[terminal]='^modules/terminal/|^modules/workbench/|^packages/tc-chart/'
           # trading-mcp watches the gateway's *whole* directory: its snapshot is built from routes and DTOs both.
           # The second front end, filtered on the one module it reads: it keeps its own generated copy of that
           # schema, so `contract:check` there is the check for this seam exactly as it is for the terminal.
@@ -94,7 +96,6 @@ jobs:
           # The archive-shape check, plus the script that is the shape. There used to be a third pairing above —
           # teams-mcp's snapshot of the teams document — gone with the module that kept it.
           PATTERNS[openspec]='^openspec/|^scripts/trim-openspec-archive\.sh$'
-          PATTERNS[packages]='^packages/'
           # Repository tooling with tests of its own. `CLAUDE.md` is here because `test_guide_ceiling.py` reads it:
           # filtered on `^scripts/` alone, an edit to the guide ran none of the guard written against it. `deploy/` for the
           # same reason: `test_deploy_compose.py` reads the Compose file and the Caddyfile.
@@ -112,7 +113,10 @@ jobs:
           done
           # See the `package-list` output above for why this is diff ∩ directory. Assembled without jq, which is on the
           # runner but not in the `/usr/bin:/bin` this step's own test pins — green in CI, unrunnable where it is tested.
-          all_pkgs="$(ls -1 packages)"
+          # Python packages only: the `packages` job runs uv in each, and `tc-chart` is TypeScript (its tests run in the
+          # consumers' jobs). A directory with a `package.json` is the TypeScript kind; any other name is kept, so the
+          # matrix-safety guard below still sees it.
+          all_pkgs="$(for d in packages/*/; do [ -f "${d}package.json" ] || basename "$d"; done)"
           touched="$(printf '%s\n' "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort -u)"
           # Read line by line rather than `for p in $list`: word splitting would cut a directory name containing a
           # space into two names that both look fine, and the guard below would wave the matrix entry through.
@@ -123,6 +127,12 @@ jobs:
               list="$list$p"$'\n'
             fi
           done <<< "$touched"
+          # Decided here and not by a pattern above: a diff that touches only `tc-chart` is a change to no Python package.
+          if [ -n "$list" ] || matches "$self"; then
+            echo "packages=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "packages=false" >> "$GITHUB_OUTPUT"
+          fi
           if [ -z "$list" ]; then
             list="$all_pkgs"
           fi
@@ -276,6 +286,9 @@ jobs:
         with:
           enable-cache: true
       - run: pnpm install --frozen-lockfile
+      # `tc-chart`'s own tests and types, once, here: the terminal is the consumer whose job runs when the package changes.
+      - run: pnpm install --frozen-lockfile && pnpm typecheck && pnpm test
+        working-directory: packages/tc-chart
       # Before the tests, not after. A stale generated contract means every conclusion the
       # suite reaches about the wire is drawn from an out-of-date premise.
       - run: pnpm contract:check

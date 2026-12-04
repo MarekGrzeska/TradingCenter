@@ -211,6 +211,11 @@ class TestOneFileAtATime:
         assert decide(["deploy/Caddyfile"])["scripts"]
 
 
+def python_packages() -> list[str]:
+    """What the matrix lists: every directory of `packages/` that is not the TypeScript kind (it has a `package.json`)."""
+    return [p.name for p in (ROOT / "packages").iterdir() if p.is_dir() and not (p / "package.json").exists()]
+
+
 class TestTheMatrixTheJobRuns:
     """`package-list` is the diff intersected with `packages/`. Neither half alone is right: the directory
     runs all three for a one-package edit, the diff hands the matrix a package the pull request deletes."""
@@ -235,13 +240,13 @@ class TestTheMatrixTheJobRuns:
     def test_a_new_package_cannot_merge_untested(self) -> None:
         """What the directory listing was there for, and it survives the narrowing: a
         package added by a pull request is in that pull request's diff by definition."""
-        added = min(p.name for p in (ROOT / "packages").iterdir() if p.is_dir())
+        added = min(python_packages())
         assert matrix([f"packages/{added}/pyproject.toml"]) == [added]
 
     def test_the_workflow_itself_runs_every_package(self) -> None:
         """An empty intersection means `packages` fired on checks.yml rather than on a
         package, and a change to how the checks run has to be exercised by running them."""
-        on_disk = sorted(p.name for p in (ROOT / "packages").iterdir() if p.is_dir())
+        on_disk = sorted(python_packages())
         assert sorted(matrix([".github/workflows/checks.yml"])) == on_disk
 
     def test_a_name_that_would_break_the_matrix_stops_the_step(self, tmp_path: Path) -> None:
@@ -266,3 +271,17 @@ def test_touching_the_workflow_runs_everything() -> None:
     """A change to how the checks run has to be exercised by running them."""
     decisions = decide([".github/workflows/checks.yml"])
     assert all(decisions.values()), {k: v for k, v in decisions.items() if not v}
+
+
+class TestTheTypeScriptPackage:
+    """`tc-chart` is source two JavaScript consumers take with `file:`; the Python `packages` job knows nothing about it."""
+
+    def test_a_change_to_it_runs_the_terminal_and_no_python_package(self) -> None:
+        decisions = decide(["packages/tc-chart/src/RayPrimitive.ts"])
+        assert decisions["terminal"]
+        assert not decisions["packages"]
+        assert not decisions["workbench"]
+
+    def test_it_is_never_in_the_matrix(self) -> None:
+        assert "tc-chart" not in matrix(["packages/tc-runtime/tc_runtime/db.py", "packages/tc-chart/src/theme.ts"])
+        assert "tc-chart" not in matrix([".github/workflows/checks.yml"])

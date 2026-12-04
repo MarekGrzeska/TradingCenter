@@ -56,6 +56,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     server: {
+      // `tc-chart` is source in `packages/`, outside this tree.
+      fs: { allow: ["../.."] },
       proxy: {
         // One entry for both roads to the archive, `ws: true` upgrading only what asks. `-api` is not decoration: the
         // prefix was `/archive`, which a tab route also claimed, so anything reaching the server shadowed the tab.

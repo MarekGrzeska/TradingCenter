@@ -1,0 +1,543 @@
+<title>Rada strategii US100</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+</style>
+
+<style>
+  .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 6px; }
+  .member { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--navy); padding: 15px 18px; }
+  .member .who { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); margin-bottom: 4px; }
+  .member h3 { font-family: var(--head); font-weight: 700; font-size: 18px; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 6px; line-height: 1.2; }
+  .member p { margin: 0; font-size: 14.5px; }
+  ol.steps { margin: 6px 0 0; padding-left: 22px; max-width: 72ch; }
+  ol.steps li { margin-bottom: 10px; }
+  ul.tight { margin: 0 0 16px; padding-left: 20px; max-width: 70ch; }
+  ul.tight li { margin-bottom: 6px; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Strategie · US100 CFD · obrady rady</span>
+    <h1>Rada strategii US100</h1>
+    <p class="lede">Dziesięć ról, trzy rundy, osiemnaście kierunków na karcie. Rada nie szukała nowych nóg do #58. Wyszło jej, że <b>najpierw trzeba sprawdzić to, co już mamy</b>: zmienić rozmiar pozycji, zmierzyć koszty, porównać z kontrolą zegarową i z latami 2018 i 2022. Na demo nadaje się tylko rdzeń #51, w czwartej części dzisiejszej skali.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>31 października 2026 · rew. <b>01</b></span>
+      <span>tylko odczyt · <b>0</b> nowych przebiegów silnika</span>
+      <span>baza: 65 strategii · przebiegi do r167 · 15 raportów w docs/strategie</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">10</div><div class="l">członków rady, każdy z inną rolą</div></div>
+      <div class="cell"><div class="v">3</div><div class="l">rundy: stanowiska, polemika, głosowanie</div></div>
+      <div class="cell"><div class="v">32</div><div class="l">pkt dla rozmiaru ∝ 1/ATR, najwięcej ze wszystkich</div></div>
+      <div class="cell"><div class="v">#51</div><div class="l">jedyny kandydat na demo, skala 0,25</div></div>
+      <div class="cell"><div class="v">4</div><div class="l">kierunki z zerem punktów i głosami „nie robić”</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Wynik w skrócie</div>
+      <h2>Najpierw zabić albo potwierdzić rdzeń, potem szukać dalej</h2>
+      <p class="intro">Rada zaczęła od dziesięciu osobnych list pomysłów, a skończyła na planie, który w trzech czwartych składa się z kontroli. Nowe sygnały są w nim na końcu. Trzy argumenty zmieniły kierunek obrad.</p>
+      <ul class="tight">
+        <li><strong>Wynik #58 niosą dwie nogi z pięciu.</strong> Strategia 6 daje 44% log-zwrotu (t 3,2), a poniedziałek 34% (t 2,7). Noga końca dnia to 37% transakcji i 2% zwrotu (t 0,5). Poranek EU ma t 1,3. Obie ostatnie bez 5 najlepszych transakcji są na minusie <span style="color:var(--ink-3)">(red team, transakcje r146)</span>.</li>
+        <li><strong>Liczba prób jest za duża, żeby Sharpe 2,7 coś udowadniał.</strong> W silniku jest 164 przebiegów, a doliczając wybory z tabel offline uczciwe N wynosi 500–1000. Przy takim N deflowany Sharpe #58 spada do 0,79–0,91. Próg szumu dla najlepszego z N wynosi 1,8–2,1 <span style="color:var(--ink-3)">(statystyk-sceptyk)</span>.</li>
+        <li><strong>Okno M5 2024–26 to jeden reżim.</strong> W 2024 nie było ani jednego dnia pod SMA200. Noga poniedziałkowa na H1 straciła 42–63% w 2018 i 23–31% w 2022. #58 zarabia najwięcej na odbiciach w kształcie V (+1,77% na transakcję przy obsunięciu indeksu ponad 10%) <span style="color:var(--ink-3)">(reżimy, risk manager)</span>.</li>
+      </ul>
+      <div class="quote">Rdzeń sprawdzić tanio i szybko, ryzyko ograniczyć rozmiarem pozycji, a nowe sygnały dopiero po kalendarzu w języku.</div>
+      <p>Sześć kierunków dostało po co najmniej 20 punktów i od 7 do 9 głosów, więc tworzą rdzeń planu. Kolejne trzy zależą od czynności operatora: zbierania nowych serii, zmiany OpenSpec albo zakupu danych. <span class="hl">Cztery pomysły z liczbami policzonymi w rundzie 1 rada odrzuciła po własnej krytyce.</span> To głęboka korekta, granie przeciw reakcji na CPI/NFP, dzielenie nogi końca dnia na podgrupy i koniec słabego miesiąca jako reguła.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Skład i zasady</div>
+      <h2>Dziesięć ról, wspólny brief, tylko odczyt</h2>
+      <p>Każdy członek dostał ten sam brief: zasady, listę raportów z <code>docs/strategie/</code>, wnioski z badań 27–29.10 i listę odrzuconych kierunków. Każdy miał też dokumenty przypisane do swojej roli. Dostęp był tylko do odczytu: narzędzia <code>tc-strategies</code> (strategie, przebiegi, transakcje, język) i <code>tc-market</code> (świece, wskaźniki, pokrycie). <strong>Nikt nie uruchomił backtestu ani nie zapisał strategii.</strong> Kilka ról liczyło statystyki samodzielnie na świecach z archiwum i na transakcjach istniejących przebiegów.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rola</th><th>Patrzy na</th><th>Najmocniejszy wkład</th></tr></thead>
+          <tbody>
+            <tr><td><b>Statystyk-sceptyk</b></td><td>przeuczenie, liczba prób, moc testu</td><td>uczciwe N 500–1000; SPRT na „go” potrzebuje ~480 transakcji #58</td></tr>
+            <tr><td><b>Trader intraday</b></td><td>sesja NY, otwarcie, ostatnie minuty</td><td>przewaga na obu końcach sesji; próg k = 0,075 to szczyt, nie płaskowyż</td></tr>
+            <tr><td><b>Analityk makro</b></td><td>FOMC, CPI, NFP, wyniki spółek</td><td>dryf przed komunikatem tylko przed FOMC; noc przed FOMC już poza próbą względem publikacji z 2015</td></tr>
+            <tr><td><b>Risk manager</b></td><td>obsunięcia, skala, forward test</td><td>DD #58 to dwa poniedziałki w 9 sesji; bootstrap: przy 4× i połowie przewagi DD &gt; 25% w 63% ścieżek</td></tr>
+            <tr><td><b>Trader swing</b></td><td>IBS, noce, dni, kalendarz</td><td>IBS sesji NY +70 bp netto w obu okresach; OPEX −20,5 bp</td></tr>
+            <tr><td><b>Inżynier języka</b></td><td>co da się zapisać, pułapki silnika</td><td>sizing przez stop nie przejdzie (minuty od 08.2026); r146 bez kontroli losowego wejścia</td></tr>
+            <tr><td><b>Reżimy zmienności</b></td><td>ATR, SMA200, obsunięcia jako stan rynku</td><td>10/10 najgorszych transakcji przy ATRr ≥ 1; EOD działa tylko w spokoju</td></tr>
+            <tr><td><b>Analityk międzyrynkowy</b></td><td>US500, obligacje, VIX, BTC</td><td>archiwum ma tylko US100, BTC, złoto i ropę; reszta czeka na włączenie zbierania</td></tr>
+            <tr><td><b>Red team</b></td><td>koszty, wykonanie, garstka dni</td><td>bez 20 najlepszych transakcji CAGR #58 spada z 267% do 80%, #34 ze 112% do 25%</td></tr>
+            <tr><td><b>Przepływy i mikrostruktura</b></td><td>OPEX, MOC, rebalans, spread</td><td>odwrócenie końca dnia nie wraca po 16:00 (przepływ realny), ale ~0,5 bp strony short to spread</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:16px">Przebieg obrad:</p>
+      <ul class="tight">
+        <li><strong>Runda 1:</strong> stanowiska otwierające. Każdy członek dał 3–4 kierunki z hipotezą, regułą, kontrolą i oceną ryzyka przeuczenia oraz pytania do innych.</li>
+        <li><strong>Runda 2:</strong> każdy przeczytał wszystkie dziesięć stanowisk, odpowiedział na pytania, wskazał, z czym się zgadza, a z czym nie, i ułożył swoje TOP 3.</li>
+        <li><strong>Runda 3:</strong> moderator zebrał kierunki w kartę z 18 pozycjami. Każdy członek rozdzielił 20 punktów (najwyżej 6 na pozycję) i przypisał fazę: teraz, po warunku albo nie robić.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Runda 1</div>
+      <h2>Dziesięć stanowisk otwierających</h2>
+      <p>Najważniejsze tezy każdej roli. Liczby policzyły same role, poza silnikiem (zastrzeżenia w sekcji 10).</p>
+      <div class="members">
+        <div class="member"><div class="who">Statystyk-sceptyk</div><h3>Ranking czołówki nie ma znaczenia statystycznego</h3><p>#58, #55 i #53 różnią się o 0,1–0,2 Sharpe, czyli ok. 0,25 błędu standardowego. Uczciwa ocena progu k to średnia z sąsiadów: dla S6 ≈ 1,55 zamiast 1,81. Proponował replikację na H1 2017–23, kontrole dopasowane porą dnia, zamrożony koszyk z testem sekwencyjnym i siostrzane indeksy.</p></div>
+        <div class="member"><div class="who">Trader intraday</div><h3>Środek sesji oddaje przewagę</h3><p>S6 z wyjściem o 15:55 zamiast 14:00 ma Sharpe 1,56 zamiast 1,81. Druga noga od 15:00 traci −0,026% w 723 transakcjach. Proponował: koniec dnia z położeniem w zakresie sesji, wczesne wyjście o 10:30, wybicie K5 zgodne z porankiem EU, mapę wrażliwości zegara.</p></div>
+        <div class="member"><div class="who">Analityk makro</div><h3>Dryf przed komunikatem jest tylko przed FOMC</h3><p>Noc przed FOMC daje +27 bp przy t 5,0. Przed CPI jest to +4 bp, przed NFP +1, a w zwykły dzień +5. Granie przeciw pierwszej świecy CPI/NFP od 8:35 do 9:30 dało +10,1 bp (t 2,29, n 47). 7 z 15 ostatnich posiedzeń wypadło w dzień wyników MSFT/META/GOOGL. Kalendarz zdarzeń proponuje jako dwie zmiany OpenSpec.</p></div>
+        <div class="member"><div class="who">Risk manager</div><h3>#58 to jeden zakład na wzrost rozłożony na godziny</h3><p>Nogi nie korelują w ciągu dnia (|ρ| ≤ 0,09), ale w tygodniach już tak (+0,25). Ogon −35% zniknął z #58 tylko dzięki filtrowi #34 dobranemu post hoc. Skalowanie mediana/ATR na gotowych transakcjach daje DD 25,2% zamiast 31,5%. Forward test ma trwać co najmniej 6 miesięcy przy skali 0,25–0,5.</p></div>
+        <div class="member"><div class="who">Trader swing</div><h3>IBS nie wygasł, wygasł sposób pomiaru</h3><p>#30 (doba CFD, SMA200) w 2024–26 ma 0,68, ale IBS z sesji NY daje +70 bp netto w obu okresach. Efektu Halloween ani klasycznego przełomu miesiąca nie ma. Piątek OPEX daje −20,5 bp przy t −2,1. Głęboka korekta (&gt; 7% pod maksimum 20 dni, 10 sesji) dała +151 bp wobec +44 bp kontroli.</p></div>
+        <div class="member"><div class="who">Inżynier języka</div><h3>Rdzeń jest uczciwy, ochrona przed przeuczeniem dziurawa</h3><p>W r146 losowe wejście nie zostało policzone (<code>skipped</code>), a dla nóg zegarowych i tak mierzy nie to, co trzeba. Profil spreadu na 24 godziny już działa, brakuje tylko pomiaru. Godzinę rolowania sprawdzono latem. Proponował kalendarz zdarzeń, rozmiar pozycji jako formułę, <code>legs[]</code> z raportem <code>by_leg</code>.</p></div>
+        <div class="member"><div class="who">Reżimy zmienności</div><h3>S6 zarabia w spokoju, ryzyko ponosi w burzy</h3><p>Przy ATRr ≥ 1 odchylenie transakcji rośnie z 2,35% do 5,40%. IBS w 2024–26 przy RV20 &gt; 18% daje +2,24% na transakcję, tyle co przed 2024. Stan na 28.10 to „stres w trendzie” (ATRr 1,0, DD −5,5%). Proponował IBS × ATRr, rozmiar ∝ 1/ATR, S6 przybliżoną na H1 i wyłącznik bessy.</p></div>
+        <div class="member"><div class="who">Analityk międzyrynkowy</div><h3>Rynek z tych samych godzin nie wyprzedza US100</h3><p>BTC, Azja i Europa są już w cenie CFD, a E2 (BTC) dał szum. Inne rynki mogą za to wyjaśnić <em>powód</em> spadku. Wyprzedaż „własna” Nasdaqa i szeroka to różne zdarzenia, podobnie spadek przy rosnących i przy spadających obligacjach. Do tego potrzebne są US500, TY i VIX. capital.com je ma, archiwum ich nie zbiera.</p></div>
+        <div class="member"><div class="who">Red team</div><h3>Wynik stoi na garstce dni</h3><p>Dzienne zwroty #34 mają skośność 4,5 i kurtozę 72. Noga poniedziałkowa rośnie razem z hossą: +31, +112, +147 bp w kolejnych latach. Spread ×2 i poślizg 0,5 pkt obniżają CAGR #58 z 267% do 222%. S6 potrzebuje 1–4,5 roku do t = 2. Na demo proponował tylko rdzeń #51 w wersji wykonalnej.</p></div>
+        <div class="member"><div class="who">Przepływy i mikrostruktura</div><h3>Ostatnia godzina ma dwa reżimy</h3><p>Przy wysokiej zmienności i ruchu ponad 1 ATR koniec dnia kontynuuje (+10…+22 bp, H1), więc #42 stoi wtedy po złej stronie. Piątek OPEX od otwarcia do zamknięcia daje −26 bp (t −2,3). Ostatnie 3 sesje po miesiącu słabszym niż −3% dały +138 bp (t 2,6, n 25), przy kontroli +49 bp.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Runda 2</div>
+      <h2>Spory i jak się skończyły</h2>
+      <p class="intro">W drugiej rundzie role sprawdzały nawzajem swoje liczby. Większość nowych wyników z rundy 1 tego nie przetrwała. Przetrwały kontrole i jedna reguła z literatury.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Spór</th><th>Teza</th><th>Kontra</th><th>Rozstrzygnięcie</th></tr></thead>
+          <tbody>
+            <tr><td><b>Kandydat na demo</b></td><td>#53 (risk manager), #58 jako lider archiwum</td><td>EOD t 0,5, przy ×2 spreadzie zero; poranek EU t 1,3 (red team)</td><td><span class="tag ok">#51</span> risk manager i intraday zmieniają zdanie</td></tr>
+            <tr><td><b>Wyłącznik reżimu dla longów</b></td><td>ATRr &gt; 1,5 lub zamknięcie pod min. 20 dni (risk manager); bessa pod SMA200 (reżimy)</td><td>longi r146 przy ATRr &gt; 1,5: 34 × +2,05% ≈ +70% kapitału (przepływy); IBS pod min. 20 dni +161 bp, t 6,0 (swing); w 03.2025 próg włącza się po stratach (reżimy)</td><td><span class="tag stop">wycofane</span> obaj autorzy; zamiast tego rozmiar ∝ 1/ATR</td></tr>
+            <tr><td><b>Rozmiar wg zmienności przez szeroki stop</b></td><td><code>risk_fraction</code> + stop 2–3× ATR jako zastępstwo (risk manager, reżimy)</td><td>każdy stop wykonuje się na MINUTE, a minuty US100 są od 08.2026, więc przebieg 2024–26 się nie wykona (inżynier)</td><td><span class="tag att">tylko formuła</span> <code>sizing.value</code> jako mała zmiana OpenSpec</td></tr>
+            <tr><td><b>S6 w dekadzie</b></td><td>przybliżenie na H1 z bramką ρ ≥ 0,5 wobec r13 (reżimy, statystyk)</td><td>EMA12 na H1 po pierwszej godzinie daje +0,15 bp, przewaga siedzi w świecy 9:30–9:35; test dekady tylko na NQ 5m od 2008 (intraday)</td><td><span class="tag att">otwarte</span> H1 dla nóg tak; dla S6 jeden przebieg z bramką albo zakup danych</td></tr>
+            <tr><td><b>Głęboka korekta</b></td><td>+151 bp, t 2,15, oba okresy (swing)</td><td>tylko komórka −7% / 10 dni ma t &gt; 2, sąsiednie 0,8–2,0; traci w 2020, 2022, 2025; MAE −51% przy 4× (red team, risk manager)</td><td><span class="tag stop">odrzucona</span> autor wycofał</td></tr>
+            <tr><td><b>Koniec słabego miesiąca</b></td><td>+138 bp, t 2,59, mechanizm rebalansu (przepływy)</td><td>na dobie CFD +81 bp, t 1,54; szczyt na progu −3% (red team). Sty/kwi/lip/paź +187 bp przy innych miesiącach +97 bp, czyli możliwe skupisko wyników i FOMC (makro)</td><td><span class="tag stop">zdegradowany</span> autor daje 1 pkt</td></tr>
+            <tr><td><b>CPI/NFP przeciw pierwszej świecy</b></td><td>+10,1 bp, t 2,29 (makro)</td><td>~30 kombinacji: po Bonferronim p 0,66; PPI i sprzedaż detaliczna dają −2,3 bp, więc ogólny mechanizm upada (statystyk)</td><td><span class="tag stop">odrzucony</span> autor porzuca jako nogę</td></tr>
+            <tr><td><b>OPEX</b></td><td>trzy liczenia: −19,8 / −20,5 / −21 bp</td><td>to te same 111 piątków przy trzech definicjach doby; słabnie od 2022 (0DTE); r146 w piątki OPEX +0,97% (red team)</td><td><span class="tag att">filtr longów wielodniowych</span> po kalendarzu; short tylko poza próbą</td></tr>
+            <tr><td><b>Ostatnia godzina</b></td><td>kontynuacja przy wysokiej zmienności (przepływy, H1)</td><td>to inne okno niż #42; największa wygrana #42 to dzień FOMC (intraday)</td><td><span class="tag att">zawężone</span> autor porzuca warunek zmienności po M5; EOD +14,5 bp przy ATRr &lt; 1, −6,9 przy ≥ 1 (reżimy)</td></tr>
+            <tr><td><b>Noc przed FOMC</b></td><td>t 4,25 netto, trzy podokresy (makro)</td><td>red team szukał słabości: placebo działa (CPI, NFP, zwykłe noce 0–5 bp)</td><td><span class="tag ok">przetrwała</span> historia 2017–26 jest po publikacji Lucca–Moench 2015</td></tr>
+            <tr><td><b>US500 jako replikacja</b></td><td>#51 bez zmian na US500 (statystyk, red team)</td><td>ten sam reżim i te same mega-capy, korelacja ~0,9 (międzyrynkowy)</td><td><span class="tag att">asymetria</span> porażka zabija, sukces tylko przepuszcza</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px"><strong>Kto zmienił zdanie.</strong> Osiem ról z dziesięciu porzuciło albo zawęziło co najmniej jeden własny kierunek.</p>
+      <ul class="tight">
+        <li><strong>Intraday:</strong> ratowanie EOD warunkiem położenia w zakresie sesji.</li>
+        <li><strong>Makro:</strong> 8:30 jako noga oraz filtr dni wydarzeń dla #58. Najgorsze dni obsunięcia nie były zaplanowanymi wydarzeniami: 3.03 i 10.03.2025 oraz cła 7.04.</li>
+        <li><strong>Risk manager:</strong> #53 jako kandydat, wyłącznik reżimu, limity tygodniowe.</li>
+        <li><strong>Reżimy:</strong> wyłącznik bessy. Na r97 wyciąłby poniedziałki warte +29%, czyli oszczędza 2022, ale oddaje 2020.</li>
+        <li><strong>Swing:</strong> wąskie okno przełomu miesiąca, a w rundzie 3 także głęboka korekta.</li>
+        <li><strong>Międzyrynkowy:</strong> szerokość rynku jako filtr S6 oraz ropa.</li>
+        <li><strong>Przepływy:</strong> short OPEX i warunek zmienności w ostatniej godzinie.</li>
+        <li><strong>Red team:</strong> przyjął niższy deflowany Sharpe statystyka.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Runda 3</div>
+      <h2>Głosowanie: 200 punktów na 18 kierunków</h2>
+      <p>Każdy członek miał 20 punktów, najwyżej 6 na jeden kierunek. Sześć pozycji z co najmniej 20 punktami zebrało 148 z 200, czyli trzy czwarte wszystkich głosów.</p>
+      <figure>
+        <div class="scroll">
+<svg viewBox="0 0 900 536" role="img" aria-label="Punkty rady dla 18 kierunków: najwięcej rozmiar pozycji odwrotny do zmienności (32), kandydat #51 na demo (28), kontrole zegarowe (25), pomiar spreadu (22), kalendarz giełdy (21) i replikacja na H1 (20); cztery kierunki bez punktów">
+<g font-family="Karla, sans-serif">
+<line x1="372.0" y1="26" x2="372.0" y2="502" stroke="#ebe8de" stroke-width="1"></line>
+<text x="372.0" y="20" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">0</text>
+<line x1="505.8" y1="26" x2="505.8" y2="502" stroke="#ebe8de" stroke-width="1"></line>
+<text x="505.8" y="20" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">10</text>
+<line x1="639.5" y1="26" x2="639.5" y2="502" stroke="#ebe8de" stroke-width="1"></line>
+<text x="639.5" y="20" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">20</text>
+<line x1="773.2" y1="26" x2="773.2" y2="502" stroke="#ebe8de" stroke-width="1"></line>
+<text x="773.2" y="20" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">30</text>
+<text x="800.0" y="20" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a"></text>
+<g><title>D · Rozmiar pozycji ∝ 1/ATR jako formuła: 32 pkt od 8 członków</title><rect x="0" y="34" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="51.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">D</text>
+<text x="34" y="51.0" font-size="13.5" fill="#16181d">Rozmiar pozycji ∝ 1/ATR jako formuła</text>
+<path d="M372 39.0 h424.0 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-424.0 z" fill="#14306b"></path>
+<text x="808.0" y="51.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">32 · 8 gł.</text>
+</g>
+<g><title>G · #51 w wersji wykonalnej na demo: 28 pkt od 9 członków</title><rect x="0" y="60" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="77.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">G</text>
+<text x="34" y="77.0" font-size="13.5" fill="#16181d">#51 w wersji wykonalnej na demo</text>
+<path d="M372 65.0 h370.5 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-370.5 z" fill="#14306b"></path>
+<text x="754.5" y="77.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">28 · 9 gł.</text>
+</g>
+<g><title>B · Kontrole zegarowe: 25 pkt od 9 członków</title><rect x="0" y="86" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="103.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">B</text>
+<text x="34" y="103.0" font-size="13.5" fill="#16181d">Kontrole zegarowe</text>
+<path d="M372 91.0 h330.4 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-330.4 z" fill="#14306b"></path>
+<text x="714.4" y="103.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">25 · 9 gł.</text>
+</g>
+<g><title>A · Pomiar spreadu i godziny rolowania: 22 pkt od 8 członków</title><rect x="0" y="112" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="129.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">A</text>
+<text x="34" y="129.0" font-size="13.5" fill="#16181d">Pomiar spreadu i godziny rolowania</text>
+<path d="M372 117.0 h290.2 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-290.2 z" fill="#14306b"></path>
+<text x="674.2" y="129.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">22 · 8 gł.</text>
+</g>
+<g><title>E · Kalendarz giełdy (mała zmiana): 21 pkt od 7 członków</title><rect x="0" y="138" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="155.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">E</text>
+<text x="34" y="155.0" font-size="13.5" fill="#16181d">Kalendarz giełdy (mała zmiana)</text>
+<path d="M372 143.0 h276.9 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-276.9 z" fill="#14306b"></path>
+<text x="660.9" y="155.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">21 · 7 gł.</text>
+</g>
+<g><title>C · Replikacja nóg na H1 2017–23: 20 pkt od 7 członków</title><rect x="0" y="164" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="181.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">C</text>
+<text x="34" y="181.0" font-size="13.5" fill="#16181d">Replikacja nóg na H1 2017–23</text>
+<path d="M372 169.0 h263.5 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-263.5 z" fill="#14306b"></path>
+<text x="647.5" y="181.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">20 · 7 gł.</text>
+</g>
+<g><title>F · Seria zdarzeń + noc przed FOMC: 13 pkt od 5 członków</title><rect x="0" y="190" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="207.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">F</text>
+<text x="34" y="207.0" font-size="13.5" fill="#16181d">Seria zdarzeń + noc przed FOMC</text>
+<path d="M372 195.0 h169.9 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-169.9 z" fill="#8d9bc0"></path>
+<text x="553.9" y="207.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13 · 5 gł.</text>
+</g>
+<g><title>I · Dane: US500, TY, VIX: 10 pkt od 3 członków</title><rect x="0" y="216" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="233.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">I</text>
+<text x="34" y="233.0" font-size="13.5" fill="#16181d">Dane: US500, TY, VIX</text>
+<path d="M372 221.0 h129.8 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-129.8 z" fill="#8d9bc0"></path>
+<text x="513.8" y="233.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">10 · 3 gł.</text>
+</g>
+<g><title>P · Strategia 6 na NQ 5m od 2008: 8 pkt od 3 członków</title><rect x="0" y="242" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="259.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">P</text>
+<text x="34" y="259.0" font-size="13.5" fill="#16181d">Strategia 6 na NQ 5m od 2008</text>
+<path d="M372 247.0 h103.0 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-103.0 z" fill="#8d9bc0"></path>
+<text x="487.0" y="259.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">8 · 3 gł.</text>
+</g>
+<g><title>H · Przełącznik ATRr ≥ 1 (IBS / EOD): 7 pkt od 2 członków, 3× „nie robić”</title><rect x="0" y="268" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="285.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">H</text>
+<text x="34" y="285.0" font-size="13.5" fill="#16181d">Przełącznik ATRr ≥ 1 (IBS / EOD)</text>
+<path d="M372 273.0 h89.6 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-89.6 z" fill="#8d9bc0"></path>
+<text x="473.6" y="285.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">7 · 2 gł. · 3× nie</text>
+</g>
+<g><title>R · Kontrole w raporcie silnika: 6 pkt od 2 członków</title><rect x="0" y="294" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="311.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">R</text>
+<text x="34" y="311.0" font-size="13.5" fill="#16181d">Kontrole w raporcie silnika</text>
+<path d="M372 299.0 h76.2 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-76.2 z" fill="#8d9bc0"></path>
+<text x="460.2" y="311.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">6 · 2 gł.</text>
+</g>
+<g><title>L · OPEX jako filtr longów: 4 pkt od 3 członków</title><rect x="0" y="320" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="337.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">L</text>
+<text x="34" y="337.0" font-size="13.5" fill="#16181d">OPEX jako filtr longów</text>
+<path d="M372 325.0 h49.5 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-49.5 z" fill="#8d9bc0"></path>
+<text x="433.5" y="337.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">4 · 3 gł.</text>
+</g>
+<g><title>J · Słabe zamknięcie: własne / szerokie: 3 pkt od 1 członków</title><rect x="0" y="346" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="363.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">J</text>
+<text x="34" y="363.0" font-size="13.5" fill="#16181d">Słabe zamknięcie: własne / szerokie</text>
+<path d="M372 351.0 h36.1 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-36.1 z" fill="#8d9bc0"></path>
+<text x="420.1" y="363.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">3 · 1 gł.</text>
+</g>
+<g><title>K · Koniec słabego miesiąca: 1 pkt od 1 członków, 4× „nie robić”</title><rect x="0" y="372" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="389.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">K</text>
+<text x="34" y="389.0" font-size="13.5" fill="#16181d">Koniec słabego miesiąca</text>
+<path d="M372 377.0 h9.4 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-9.4 z" fill="#8d9bc0"></path>
+<text x="393.4" y="389.0" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">1 · 1 gł. · 4× nie</text>
+</g>
+<g><title>N · Diagnostyka EOD na r138: 0 pkt od 0 członków, 5× „nie robić”</title><rect x="0" y="398" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="415.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">N</text>
+<text x="34" y="415.0" font-size="13.5" fill="#16181d">Diagnostyka EOD na r138</text>
+<line x1="372" y1="403.0" x2="372" y2="419.0" stroke="#85899a" stroke-width="2"></line>
+<text x="380" y="415.0" font-size="11" font-family="Roboto Mono, monospace" fill="#b8322a">0 · 5× nie robić</text>
+</g>
+<g><title>M · Głęboka korekta, 10 dni: 0 pkt od 0 członków, 6× „nie robić”</title><rect x="0" y="424" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="441.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">M</text>
+<text x="34" y="441.0" font-size="13.5" fill="#16181d">Głęboka korekta, 10 dni</text>
+<line x1="372" y1="429.0" x2="372" y2="445.0" stroke="#85899a" stroke-width="2"></line>
+<text x="380" y="441.0" font-size="11" font-family="Roboto Mono, monospace" fill="#b8322a">0 · 6× nie robić</text>
+</g>
+<g><title>O · Analizy S6 o 10:30 / K5 z porankiem: 0 pkt od 0 członków, 1× „nie robić”</title><rect x="0" y="450" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="467.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">O</text>
+<text x="34" y="467.0" font-size="13.5" fill="#16181d">Analizy S6 o 10:30 / K5 z porankiem</text>
+<line x1="372" y1="455.0" x2="372" y2="471.0" stroke="#85899a" stroke-width="2"></line>
+<text x="380" y="467.0" font-size="11" font-family="Roboto Mono, monospace" fill="#b8322a">0 · 1× nie robić</text>
+</g>
+<g><title>Q · CPI/NFP przeciw pierwszej świecy: 0 pkt od 0 członków, 7× „nie robić”</title><rect x="0" y="476" width="900" height="26" fill="transparent"></rect>
+<text x="14" y="493.0" font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b">Q</text>
+<text x="34" y="493.0" font-size="13.5" fill="#16181d">CPI/NFP przeciw pierwszej świecy</text>
+<line x1="372" y1="481.0" x2="372" y2="497.0" stroke="#85899a" stroke-width="2"></line>
+<text x="380" y="493.0" font-size="11" font-family="Roboto Mono, monospace" fill="#b8322a">0 · 7× nie robić</text>
+</g>
+<line x1="372" y1="26" x2="372" y2="502" stroke="#4f535e" stroke-width="1"></line>
+<rect x="372" y="514" width="12" height="12" rx="2" fill="#14306b"></rect><text x="390" y="524" font-size="11.5" fill="#4f535e">≥ 20 pkt — rdzeń planu</text>
+<rect x="562" y="514" width="12" height="12" rx="2" fill="#8d9bc0"></rect><text x="580" y="524" font-size="11.5" fill="#4f535e">poniżej 20 pkt</text>
+</g></svg>
+        </div>
+        <figcaption><b>Rys. 1</b> · Suma punktów i liczba członków, którzy dali kierunkowi punkty. „Nie” to liczba głosów „nie robić”. Szczegóły pokazują się po najechaniu na wiersz. Pełny podział jest w tabeli niżej.</figcaption>
+      </figure>
+      <div class="table-wrap" style="margin-top:18px">
+        <table>
+          <thead><tr><th>Id</th><th>Kierunek</th><th class="n">Pkt</th><th class="n">Za</th><th>Faza wg głosujących</th></tr></thead>
+          <tbody>
+            <tr><td><b>D</b></td><td><code>sizing.value</code> jako formuła z obowiązkowym <code>max</code>; rozmiar ∝ 1/ATR bez stopu</td><td class="n">32</td><td class="n">8</td><td><span class="tag ok">teraz ×8</span></td></tr>
+            <tr><td><b>G</b></td><td>rdzeń #51 w wersji wykonalnej na demo: skala 0,25, SPRT per noga, progi DD, wygaśnięcie poniedziałku</td><td class="n">28</td><td class="n">9</td><td><span class="tag att">po A i B ×7</span> <span class="tag ok">teraz ×2</span></td></tr>
+            <tr><td><b>B</b></td><td>kontrole zegarowe: bliźniak „ta sama pora, bez sygnału”, wejście o świecę później, wyjście 13:30/14:30</td><td class="n">25</td><td class="n">9</td><td><span class="tag ok">teraz ×9</span></td></tr>
+            <tr><td><b>A</b></td><td>pomiar bid/ask co minutę i godziny rolowania, potem r146/r139 z profilem spreadu</td><td class="n">22</td><td class="n">8</td><td><span class="tag ok">teraz ×8</span></td></tr>
+            <tr><td><b>E</b></td><td>kalendarz giełdy: dzień miesiąca, dzień sesji w miesiącu, OPEX, święta, skrócone sesje</td><td class="n">21</td><td class="n">7</td><td><span class="tag ok">teraz ×6</span> <span class="tag att">po ×1</span></td></tr>
+            <tr><td><b>C</b></td><td>replikacja nóg z zamrożonymi parametrami na H1 05.2017–2023</td><td class="n">20</td><td class="n">7</td><td><span class="tag ok">teraz ×7</span></td></tr>
+            <tr><td><b>F</b></td><td>seria zdarzeń z <code>known_at</code>; noc przed FOMC jako pierwszy, jedyny przebieg</td><td class="n">13</td><td class="n">5</td><td><span class="tag att">po E ×4</span> <span class="tag ok">teraz ×1</span></td></tr>
+            <tr><td><b>I</b></td><td>zbieranie US500 (z MINUTE), TY i VIX od 2017</td><td class="n">10</td><td class="n">3</td><td><span class="tag ok">teraz ×3</span></td></tr>
+            <tr><td><b>P</b></td><td>S6 na NQ 5m od 2008 z zewnętrznego dostawcy</td><td class="n">8</td><td class="n">3</td><td><span class="tag ok">teraz ×1</span> <span class="tag att">po ×2</span></td></tr>
+            <tr><td><b>H</b></td><td>jeden przełącznik ATRr ≥ 1: włącza IBS, wyłącza EOD</td><td class="n">7</td><td class="n">2</td><td><span class="tag ok">teraz ×2</span> <span class="tag stop">nie ×3</span></td></tr>
+            <tr><td><b>R</b></td><td>raport silnika: <code>by_leg</code>, benchmarki zegarowe, deflowany Sharpe/PBO</td><td class="n">6</td><td class="n">2</td><td><span class="tag ok">teraz ×2</span></td></tr>
+            <tr><td><b>L</b></td><td>OPEX jako filtr longów wielodniowych</td><td class="n">4</td><td class="n">3</td><td><span class="tag att">po E ×3</span></td></tr>
+            <tr><td><b>J</b></td><td>słabe zamknięcie: wyprzedaż „własna” Nasdaqa czy szeroka (2×2 ze zmiennością)</td><td class="n">3</td><td class="n">1</td><td><span class="tag att">po I</span></td></tr>
+            <tr><td><b>K</b></td><td>koniec słabego miesiąca</td><td class="n">1</td><td class="n">1</td><td><span class="tag stop">nie ×4</span></td></tr>
+            <tr class="void"><td>N</td><td>diagnostyka EOD na transakcjach r138</td><td class="n">0</td><td class="n">0</td><td><span class="tag stop">nie ×5</span></td></tr>
+            <tr class="void"><td>M</td><td>głęboka korekta, 10 dni</td><td class="n">0</td><td class="n">0</td><td><span class="tag stop">nie ×6</span></td></tr>
+            <tr class="void"><td>O</td><td>analizy S6 o 10:30 i K5 z porankiem EU</td><td class="n">0</td><td class="n">0</td><td><span class="tag stop">nie ×1</span></td></tr>
+            <tr class="void"><td>Q</td><td>CPI/NFP przeciw pierwszej świecy</td><td class="n">0</td><td class="n">0</td><td><span class="tag stop">nie ×7</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:16px">Rozkład głosów pokazuje, że rola wyznacza priorytety. Najwięcej punktów dawały:</p>
+      <ul class="tight">
+        <li>risk manager, reżimy, inżynier i swing: D, czyli rozmiar pozycji;</li>
+        <li>makro: F, czyli serię zdarzeń;</li>
+        <li>międzyrynkowy: I, czyli dane;</li>
+        <li>statystyk: C i P, czyli replikację;</li>
+        <li>intraday i red team: B i G, czyli kontrole i kandydata;</li>
+        <li>przepływy: E i A, czyli kalendarz i pomiar spreadu.</li>
+      </ul>
+      <p><strong>Szerokie poparcie mają tylko B i G: po 9 z 10 głosów.</strong></p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Wnioski</div>
+      <h2>Co rada zaleca, a czego nie</h2>
+      <div class="fails">
+        <div class="fail ok"><h3>Rozmiar pozycji odwrotny do zmienności <span class="tag ok">D · 32 pkt</span></h3><p>Cztery role doszły do tego niezależnie. Wszystkie 10 najgorszych transakcji r13 i r146 padło przy ATRr ≥ 1, a stały depozyt 20% oznacza w burzy 2,3× większe ryzyko. Rozmiar nie tworzy przewagi, tylko skraca ogon: na gotowych transakcjach #58 obsunięcie spada z 31,5% do 25,2%. Oceniać go przy tej samej średniej ekspozycji, nie po CAGR. Jedyna droga to <code>sizing.value</code> jako formuła, bo obejście przez stop nie przejdzie przez dane.</p></div>
+        <div class="fail ok"><h3>Kontrole i koszty przed jakimkolwiek demo <span class="tag ok">B · A · C</span></h3><p>Najtańszy test, który może zabić rdzeń, a nie tylko go ozdobić. Bliźniak „long codziennie 9:35 → 14:00” powinien dać około zera, bo long przez całą sesję NY daje 0,0 bp. Wejście o świecę później sprawdza, czy przewaga przeżywa pierwsze minuty. Pomiar spreadu minutowego rozstrzyga o nogach krótkich i nocnych. Replikacja na H1 2017–23 pokazuje 2018 i 2022, których M5 nie widzi.</p></div>
+        <div class="fail ok"><h3>Na demo tylko rdzeń #51, w czwartej części skali <span class="tag ok">G · 28 pkt</span></h3><p>Wersja wykonalna: wejście o świecę później, profil spreadu, poślizg 0,5 pkt, skala 0,25 (depozyt 5%). Dwa osobne wyłączniki. Statystyczny: SPRT per noga, stop przy t &lt; −1 po 60 transakcjach, „go” dopiero po co najmniej 150, czyli ok. 14 miesięcy. Kapitałowy: obsunięcie −10% po 6 miesiącach, −12% po roku. Poniedziałek wyłączyć, gdy średnia z 26 ostatnich ≤ 0. Siedem z dziewięciu głosów: dopiero po A i B.</p></div>
+        <div class="fail"><h3>Kalendarz w języku w dwóch warstwach <span class="tag att">E · F</span></h3><p><strong>Mała zmiana:</strong> zegar NYSE, deterministyczny i bez podglądania przyszłości. Odblokowuje OPEX i koniec miesiąca, a przy okazji naprawia wyjścia w dni sesji do 13:00. <strong>Duża zmiana:</strong> seria zdarzeń z <code>known_at</code>. Pierwsza wersja to ręczna tabela ok. 80 dat FOMC, a jedyna reguła do sprawdzenia to noc przed FOMC: jeden przebieg H1 2017–26, bez rewizji. To jedyny kierunek rady, który przeszedł już prawdziwy test poza próbą.</p></div>
+        <div class="fail"><h3>Dane, które blokują pół listy <span class="tag att">I · 10 pkt</span></h3><p>US500 z serią MINUTE, TY i VIX na H1/D1 od 2017 włącza operator w terminalu, bez zmian w kodzie. Odblokowuje to #51 na US500, tabelę 2×2 wyprzedaży „własnej” i szerokiej oraz rozróżnienie spadku „od stóp” od ucieczki do bezpieczeństwa. VIX wyprzedza ATR o kilka dni (reżimy).</p></div>
+        <div class="fail stop"><h3>Czego nie robić <span class="tag stop">konsensus</span></h3><p>Nie robić nowych rewizji #53/#55/#58 ani nóg dobieranych na 2024–26. Nie podglądać danych od 28.10 przed spisaniem reguł. Nie wprowadzać binarnych wyłączników reżimu dla longów. Nie ratować EOD kolejnymi warunkami. Nie grać pierwszej reakcji na żadne wydarzenie: FOMC trafia w 45%, CPI w 42%. Nie robić reguł z ≤ 3 transakcjami rocznie (K, M), bo rozstrzygną się za dekadę. Nie wracać do BTC, DE40 ani J225 jako sygnału wyprzedzającego. Nie budować proxy gammy z samej ceny.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Istniejące strategie</div>
+      <h2>Werdykt rady</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Strategia</th><th>Werdykt</th><th>Dlaczego</th></tr></thead>
+          <tbody>
+            <tr><td><b>#58</b> pięć nóg</td><td><span class="tag stop">nie na demo</span></td><td>zamrożona jako punkt odniesienia poza próbą; DSR 0,79–0,91 przy uczciwym N; dwie nogi bez dowodu</td></tr>
+            <tr><td><b>#53, #55</b></td><td><span class="tag stop">nie na demo</span></td><td>zamrożone bez rewizji; zawierają nogę EOD</td></tr>
+            <tr><td><b>#51</b> poniedziałek + S6/#34</td><td><span class="tag ok">jedyny kandydat</span></td><td>po A i B, skala 0,25, SPRT per noga; rdzeń niosący 78% log-zwrotu #58</td></tr>
+            <tr><td><b>#34</b> S6 bez shortów po spadku</td><td><span class="tag att">wariant</span></td><td>statystyk i red team: na demo najpierw sam #34 (t 3,2, +91/+81/+82 bp w kolejnych latach)</td></tr>
+            <tr><td><b>Poniedziałek</b> (#40, #41, noga #51)</td><td><span class="tag att">reżim, nie anomalia</span></td><td>2017–22 +8,6 bp, od 2023 +30 bp; H1: 2018 −42…−63%, 2022 −23…−31%; kryterium wygaśnięcia; połowa wagi S6, gdy D pozwoli</td></tr>
+            <tr><td><b>#42 / EOD</b></td><td><span class="tag stop">wyłączyć</span></td><td>2% log-zwrotu #58, t 0,5, w 2026 −6 bp; działa tylko przy ATRr &lt; 1; ~0,5 bp strony short to spread; oceniać zawsze bez dni FOMC</td></tr>
+            <tr><td><b>#45</b> poranek EU</td><td><span class="tag stop">poza demo</span></td><td>t 1,3; słabnie: +116, +25, +17 bp w kolejnych latach</td></tr>
+            <tr><td><b>#24 / K5</b></td><td><span class="tag att">obserwacja</span></td><td>noga wybicia +0,13% na transakcję, z czego spread zjada 20–35%; w 2026 ledwie nad p95 losowego wejścia</td></tr>
+            <tr><td><b>#59, #61, #63</b> FOMC</td><td><span class="tag att">anegdota</span></td><td>28 transakcji, progi rozpoznania dopasowane na tych samych 22 posiedzeniach; po F przeliczyć raz na datach, oceniać od 28.10.2026</td></tr>
+            <tr><td><b>#30, #31</b> IBS</td><td><span class="tag att">test H</span></td><td>#30 w spokoju wygasł (−0,03% przy RV20 ≤ 18%); w zmienności płaci jak przed 2024; sporne (3 głosy „nie”)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Zdania odrębne</div>
+      <h2>Gdzie członkowie nie zgodzili się z większością</h2>
+      <ul class="tight">
+        <li><strong>Statystyk-sceptyk i red team:</strong> na demo najpierw sam #34. Poniedziałek oblał jedyne dwie bessy, jakie widział, więc ma iść tylko na papierze, ewentualnie później z rozmiarem ∝ 1/ATR.</li>
+        <li><strong>Statystyk i intraday:</strong> przybliżenie S6 na H1 prawie na pewno nie przejdzie bramki. Dla rdzenia jedynym testem dekady są kupione dane NQ (P).</li>
+        <li><strong>Risk manager:</strong> nawet po „go” nie wracać do depozytu 20%. Górny limit to skala 0,5, podnoszona stopniami co najmniej 100 transakcji przy t &gt; 1,5.</li>
+        <li><strong>Analityk makro:</strong> serię zdarzeń (F) robić równolegle z kalendarzem giełdy, a nie po nim. Wystarczy ręczna tabela dat FOMC, a efekt ma p ≈ 2·10⁻⁵.</li>
+        <li><strong>Trader swing:</strong> rodzina wielodniowa to jedyne przewagi z 2018 i 2022 w próbie. IBS w bessie daje +117 bp (n 53), odbicie jak #38 +172 bp. Żadnych wyłączników, tylko rozmiar i depozyt ≤ 10%.</li>
+        <li><strong>Red team:</strong> nie podziela entuzjazmu dla „kup słabość w zmienności” (H, J, K, M). To jeden zakład na odbicia w kształcie V, a bessa typu 2022 to w próbie jeden epizod, nie 50 transakcji.</li>
+        <li><strong>Reżimy:</strong> próg ATRr ≥ 1 zapisano w #23 przed przebiegiem r58, więc zasługuje na test, a nie na wrzucenie do worka z filtrami.</li>
+        <li><strong>Inżynier języka:</strong> wyjątki minutowe spreadu nie zmieszczą się w profilu 24 h liczonym po godzinach UTC. Jeśli pomiar pokaże, że to one decydują, potrzebna jest mała zmiana <code>CostModel</code>: strefa Nowego Jorku, rozdzielczość minut, godzina rolowania w strefie.</li>
+        <li><strong>Przepływy:</strong> bez wyjątków minutowych żaden wynik nogi otwarcia, końca dnia ani nocnej nie jest policzony uczciwie. Kontynuację na końcu dnia wyznacza wielkość ruchu, nie reżim zmienności.</li>
+        <li><strong>Międzyrynkowy:</strong> dane (I) nie wymagają kodu, a każdy tydzień zwłoki to tydzień mniej historii M5 US500 poza próbą.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · Plan</div>
+      <h2>Kolejność kroków</h2>
+      <p>Moderator złożył „pierwsze kroki” dziesięciu członków w jedną kolejność. Kroki 1–4 nie wymagają kodu.</p>
+      <ol class="steps">
+        <li><strong>Prerejestracja, zanim ktokolwiek spojrzy na dane od 28.10.</strong> Jeden plik z listą: zamrożone rewizje #51, #34, #53, #58; granice SPRT per noga; progi obsunięcia; kryterium wygaśnięcia poniedziałku; kryteria replikacji H1 i bramka ρ ≥ 0,5; przewidywania znaku dla H.</li>
+        <li><strong>Operator włącza zbieranie</strong> US500 (z MINUTE), TY i VIX z historią H1/D1 od 2017 (I).</li>
+        <li><strong>Pomiar kosztów (A).</strong> Zapis bid/ask z gatewaya co minutę przez dwa tygodnie, szczególnie w oknach 9:30–9:35, 15:55–16:05 i 18:00–18:10 ET oraz 8:30–8:35 w dni danych. Do tego jedna pozycja na demo trzymana przez noc po 1.11, żeby sprawdzić godzinę naliczenia finansowania zimą. <em>Uwaga moderatora:</em> okno, w którym Londyn ma już czas zimowy, a Nowy Jork jeszcze letni, kończy się w niedzielę 1.11, więc z tego tygodnia da się już tylko porównać zimę z letnim odczytem z 25.08. Potem r146 i r139 z profilem przez REST operatora.</li>
+        <li><strong>Kontrole zegarowe (B)</strong> w silniku: bliźniaki bez sygnału, wejście <code>sb == 2</code>, wyjścia 13:30 i 14:30. Kryterium: sąsiednie komórki ≥ 60% Sharpe środka. Wyników nie używać do wyboru nowego szczytu.</li>
+        <li><strong>Replikacja na H1 05.2017–2023 (C)</strong> z wyjściami o 15:00 (dziura 16–17 ET w latach 2017–18): poniedziałek, noc, poranek EU, IBS sesji; S6 jednym przebiegiem z bramką. Uwaga inżyniera: okno i przesunięcie zapisywać wewnątrz <code>@ DAY</code>, np. <code>lowest(close, 20)[1] @ DAY</code>.</li>
+        <li><strong>Zmiany OpenSpec:</strong> <code>sizing.value</code> jako formuła z obowiązkowym <code>max</code> (D), kalendarz giełdy (E), następnie seria zdarzeń z <code>known_at</code> i noc przed FOMC (F). Makro chce F równolegle z E.</li>
+        <li><strong>Dopiero wtedy demo #51 (G)</strong> albo samego #34, przy skali 0,25.</li>
+        <li><strong>Po warunkach:</strong> test H z zapisanym przewidywaniem; #51 na US500 i tabela 2×2 (J) po zebraniu danych; filtr OPEX (L) po E; decyzja o zakupie NQ 5m (P), jeśli bramka S6 na H1 nie przejdzie.</li>
+      </ol>
+    </section>
+
+    <section>
+      <div class="eyebrow">10 · Ograniczenia</div>
+      <h2>Co w tych obradach może być za ładne</h2>
+      <div class="fails">
+        <div class="fail"><h3>Liczby spoza silnika <span class="tag att">niezweryfikowane</span></h3><p>Statystyki z rund 1–2 role policzyły samodzielnie na świecach D1/H1/M5 z archiwum i na transakcjach istniejących przebiegów. Żadna nie przeszła przez silnik. Definicje doby się różnią (doba CFD albo sesja NY), a ten sam efekt potrafi przez to dać t 2,59 albo 1,54. Przed decyzją każdą liczbę z tego dokumentu trzeba policzyć w silniku.</p></div>
+        <div class="fail"><h3>Jeden model w dziesięciu rolach <span class="tag att">zgoda nie jest niezależna</span></h3><p>Wszyscy członkowie rady to ten sam model z innym briefem. Zbieżność wniosków, np. czterech ról przy rozmiarze ∝ 1/ATR, waży mniej niż zgoda dziesięciu niezależnych ludzi. Rozjazdy między rolami są cenniejsze od zgody.</p></div>
+        <div class="fail"><h3>Daty wydarzeń z pamięci <span class="tag att">do sprawdzenia</span></h3><p>Analityk makro wpisał daty CPI, NFP i wyników mega-capów z pamięci. Przed przebiegiem trzeba je sprawdzić w BLS i EDGAR (8-K item 2.02).</p></div>
+        <div class="fail"><h3>Deflowany Sharpe zależy od założonego N <span class="tag att">szacunek</span></h3><p>Przy N = 160 #58 przechodzi (0,97), przy 500–1000 już nie (0,79–0,91). Licznik <code>trials</code> w silniku nie widzi selekcji robionej w tabelach offline, dlatego prawdziwe N jest nieznane.</p></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>Rada strategii US100 · obrady 31.10.2026 · moderacja i synteza: agent</span>
+    <span>Notatki rund (r1/r2/r3, karta): scratchpad sesji, nietrwałe</span>
+  </div>
+</footer>
