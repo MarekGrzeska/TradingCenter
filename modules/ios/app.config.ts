@@ -1,0 +1,42 @@
+// The iOS app's configuration. The back ends' addresses, the Entra registration and the bundle id come from the
+// environment at build time (RUNBOOK.md); nothing secret belongs here, the app ships to the phone as it is.
+import type { ExpoConfig } from "expo/config";
+
+const config: ExpoConfig = {
+  name: "TradingCenter",
+  slug: "tradingcenter",
+  scheme: "tradingcenter",
+  version: "0.1.0",
+  orientation: "default",
+  userInterfaceStyle: "dark",
+  backgroundColor: "#14120F",
+  platforms: ["ios"],
+  ios: {
+    // [BUNDLE_ID] is set with the operator's Apple Developer account (design.md, open question).
+    bundleIdentifier: process.env.IOS_BUNDLE_ID ?? "dev.tradingcenter.app",
+    supportsTablet: false,
+    appleTeamId: process.env.APPLE_TEAM_ID,
+    buildNumber: process.env.IOS_BUILD_NUMBER ?? "1",
+    // Only the system's encryption (HTTPS): App Store Connect then does not ask about it per build.
+    config: { usesNonExemptEncryption: false },
+    infoPlist: { NSFaceIDUsageDescription: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live." },
+  },
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    ["expo-local-authentication", { faceIDPermission: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live." }],
+    "expo-notifications",
+  ],
+  experiments: { typedRoutes: true },
+  extra: {
+    tenantId: process.env.EXPO_PUBLIC_ENTRA_TENANT_ID,
+    clientId: process.env.EXPO_PUBLIC_ENTRA_CLIENT_ID,
+    workbenchScope: process.env.EXPO_PUBLIC_WORKBENCH_SCOPE,
+    gatewayScope: process.env.EXPO_PUBLIC_GATEWAY_SCOPE,
+    workbenchUrl: process.env.EXPO_PUBLIC_WORKBENCH_URL,
+    gatewayUrl: process.env.EXPO_PUBLIC_GATEWAY_URL,
+    liveGatewayUrl: process.env.EXPO_PUBLIC_LIVE_GATEWAY_URL,
+  },
+};
+
+export default config;

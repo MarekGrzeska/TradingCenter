@@ -29,6 +29,7 @@ jobs:
       workbench: ${{ steps.filter.outputs.workbench }}
       terminal: ${{ steps.filter.outputs.terminal }}
       pocket: ${{ steps.filter.outputs.pocket }}
+      ios: ${{ steps.filter.outputs.ios }}
       openspec: ${{ steps.filter.outputs.openspec }}
       packages: ${{ steps.filter.outputs.packages }}
       scripts: ${{ steps.filter.outputs.scripts }}
@@ -90,6 +91,9 @@ jobs:
           # The second front end, filtered on the one module it reads: it keeps its own generated copy of that
           # schema, so `contract:check` there is the check for this seam exactly as it is for the terminal.
           PATTERNS[pocket]='^modules/pocket/|^modules/workbench/(polymarket_data|social_data)/(contract|openapi)\.py$|^modules/workbench/agent/'
+          # The iPhone app (ios-app): its own module, the chart code it takes from `tc-chart`, and the workbench's Python its wire
+          # types are printed from — `contract:check` is the check for that seam, as for the terminal.
+          PATTERNS[ios]='^modules/ios/|^packages/tc-chart/|^modules/workbench/'
           PATTERNS[trading-mcp]="^modules/trading-mcp/|^modules/capital-gateway/|$tc_mcp_kit|$tc_entra_auth"
           # The agent on the server, and the token helper its image takes from `scripts/` (operator-agent-on-telegram).
           PATTERNS[claude-agent]='^modules/claude-agent/|^scripts/mcp_token\.py$'
@@ -322,6 +326,34 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm contract:check
       - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  # The iPhone app. The terminal's shape, with Jest: its wire types come from the workbench's Python, and the chart page is
+  # bundled from `tc-chart`, whose own tests run in the terminal's job. No build of the app itself — that needs Xcode.
+  ios:
+    name: ios
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: modules/ios/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: modules/ios/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contract:check
       - run: pnpm typecheck
       - run: pnpm test
 

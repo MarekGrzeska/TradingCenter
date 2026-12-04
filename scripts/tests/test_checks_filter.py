@@ -285,3 +285,17 @@ class TestTheTypeScriptPackage:
     def test_it_is_never_in_the_matrix(self) -> None:
         assert "tc-chart" not in matrix(["packages/tc-runtime/tc_runtime/db.py", "packages/tc-chart/src/theme.ts"])
         assert "tc-chart" not in matrix([".github/workflows/checks.yml"])
+
+
+class TestTheIphoneApp:
+    def test_its_own_files_run_its_job_and_not_the_terminals(self) -> None:
+        decisions = decide(["modules/ios/src/theme.ts"])
+        assert decisions["ios"]
+        assert not decisions["terminal"]
+
+    def test_the_chart_package_and_the_workbench_reach_it_because_it_reads_both(self) -> None:
+        assert decide(["packages/tc-chart/src/RayPrimitive.ts"])["ios"]
+        assert decide(["modules/workbench/alerts/contract.py"])["ios"]
+
+    def test_a_change_to_the_terminal_alone_leaves_it_alone(self) -> None:
+        assert not decide(["modules/terminal/src/App.tsx"])["ios"]

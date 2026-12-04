@@ -1,8 +1,8 @@
 ## 1. M0 · Spike wykresu (przed resztą)
 
-- [ ] 1.1 Szkielet `modules/ios`: Expo 58, `expo-router`, dev build, własny lock pnpm, README i `.env.example`, zadanie `ios` w `checks.yml` (uruchamiane też zmianą w `packages/tc-chart/` i `modules/workbench/`)
-- [ ] 1.2 Wyspa `chart-island` (Vite) w `react-native-webview` z LWC 5.0.9, jednym prymitywem i CSP bez sieci
-- [ ] 1.3 Świece US100 M5 na żywo z dev stacku: bilet i gniazdo w powłoce, most `snapshot`/`bar`, zamknięcie i nowy snapshot na `AppState`
+- [x] 1.1 Szkielet `modules/ios`: Expo 58, `expo-router`, dev build, własny lock pnpm, README i `.env.example`, zadanie `ios` w `checks.yml` (uruchamiane też zmianą w `packages/tc-chart/` i `modules/workbench/`)
+- [x] 1.2 Wyspa `chart-island` (esbuild) w `react-native-webview` z LWC 5.0.9, jednym prymitywem i CSP bez sieci
+- [x] 1.3 Świece US100 M5 na żywo z dev stacku: bilet i gniazdo w powłoce, most `snapshot`/`bar`, zamknięcie i nowy snapshot na `AppState`
 - [ ] 1.4 Pomiar na iPhonie: 5000 świec, czas snapshotu przez most, gesty. Wynik zapisany w design.md (D2), decyzja: idziemy albo plan B
 
 ## 2. Entra i wdrożenie
@@ -22,13 +22,13 @@
 
 ## 4. M1 · Szkielet aplikacji
 
-- [ ] 4.1 Motyw D·Tytan (tokeny, świece zielone i czerwone), komponenty bazowe, test kontrastu tokenów
-- [ ] 4.2 Logowanie PKCE, `getToken(audience)` z cache w Keychain, odświeżanie, wylogowanie
-- [ ] 4.3 `GET /me`: zakładki według roli, ekran braku dostępu
-- [ ] 4.4 Kontrakty: `scripts/contract.mjs` (agent, alerty, strategie, teams, polymarket, social, rynek) i `contract:check`. Skill `contract-sync` zna moduł iOS
-- [ ] 4.5 TanStack Query z cache w AsyncStorage, `focusManager` na `AppState`, stan bez sieci z czasem odczytu i blokadą zapisu
-- [ ] 4.6 Status źródeł: niedostępne źródło odróżnione od wygasłej sesji
-- [ ] 4.7 Build lokalny i pierwszy TestFlight, `modules/ios/RUNBOOK.md`
+- [x] 4.1 Motyw D·Tytan (tokeny, świece zielone i czerwone), komponenty bazowe, test kontrastu tokenów
+- [x] 4.2 Logowanie PKCE, `getToken(audience)` z cache w Keychain, odświeżanie, wylogowanie
+- [x] 4.3 `GET /me`: zakładki według roli, ekran braku dostępu
+- [x] 4.4 Kontrakty: `scripts/contract.mjs` (agent, alerty, strategie, teams, polymarket, social, rynek) i `contract:check`. Skill `contract-sync` zna moduł iOS
+- [x] 4.5 TanStack Query z cache w AsyncStorage, `focusManager` na `AppState`, stan bez sieci z czasem odczytu i blokadą zapisu
+- [x] 4.6 Status źródeł: niedostępne źródło odróżnione od wygasłej sesji
+- [ ] 4.7 Build lokalny i pierwszy TestFlight (wymaga Xcode i konta Apple — zostaje operatorowi); `modules/ios/RUNBOOK.md` napisany
 
 ## 5. M1 · Konto
 

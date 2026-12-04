@@ -1,0 +1,9 @@
+.expo/
+.expo-bundle/
+ios/
+android/
+node_modules/
+expo-env.d.ts
+.env*.local
+# Built by `pnpm island:build` from chart-island/: a bundle, not source.
+src/chart/islandHtml.generated.ts
