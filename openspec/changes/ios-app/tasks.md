@@ -7,10 +7,10 @@
 
 ## 2. Entra i wdrożenie
 
-- [ ] 2.1 `infra/entra.tf`: `app-tradingcenter-ios` (publiczny klient, `tradingcenter://auth`), dostęp i pre-autoryzacje do workbencha i obu gatewayów, output `ios_entra_client_id`
-- [ ] 2.2 `deploy/env.required`, `fill-github-environment.sh`: `IOS_APPLICATION_ID`, `ALERTS_APNS_*`
-- [ ] 2.3 `deploy/docker-compose.yml`: `IOS_APPLICATION_ID` w `BROWSER_` obu gatewayów oraz `REST_`, `ALERTS_REST_` i `STRATEGIES_REST_CALLER_APPLICATION_IDS`
-- [ ] 2.4 Test workbencha: trasa `/telegram` i `/youtube` odmawia tokenowi aplikacji iOS z rolą admin
+- [x] 2.1 `infra/entra.tf`: `app-tradingcenter-ios` (publiczny klient, `tradingcenter://auth`), dostęp i pre-autoryzacje do workbencha i obu gatewayów, output `ios_entra_client_id`
+- [x] 2.2 Zmienne opcjonalne (`assemble_env.py` OPTIONAL, workflow, `fill-github-environment.sh`): `IOS_APPLICATION_ID`, `ALERTS_APNS_*`
+- [x] 2.3 `deploy/docker-compose.yml`: `IOS_APPLICATION_ID` w `BROWSER_` obu gatewayów oraz `REST_`, `ALERTS_REST_` i `STRATEGIES_REST_CALLER_APPLICATION_IDS`
+- [x] 2.4 Test wdrożenia: `IOS_APPLICATION_ID` jest w listach odczytu, a w listach `/telegram` i `/youtube` go nie ma
 
 ## 3. `packages/tc-chart`
 

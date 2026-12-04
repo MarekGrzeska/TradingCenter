@@ -218,6 +218,59 @@ output "pocket_origins" {
 }
 
 
+# --- the iPhone app, as a caller of the workbench and both gateways ---------------------
+#
+# Its own registration, like pocket's: consent and revocation apart from the terminal's. A public client (no secret on a
+# phone) that signs in with PKCE and a custom-scheme redirect; one refresh token is exchanged for a token per API, so it
+# asks for both. It is NOT added to the Telegram or YouTube caller lists — only the Compose file says what it may reach.
+resource "azuread_application" "ios" {
+  display_name = "app-tradingcenter-ios"
+
+  public_client {
+    redirect_uris = ["tradingcenter://auth"]
+  }
+
+  required_resource_access {
+    resource_app_id = module.workbench_easy_auth.client_id
+
+    resource_access {
+      id   = module.workbench_easy_auth.scope_id
+      type = "Scope"
+    }
+  }
+
+  required_resource_access {
+    resource_app_id = module.capital_gateway_easy_auth.client_id
+
+    resource_access {
+      id   = module.capital_gateway_easy_auth.scope_id
+      type = "Scope"
+    }
+  }
+}
+
+resource "azuread_service_principal" "ios" {
+  client_id = azuread_application.ios.client_id
+}
+
+# Pre-authorized for both, so the app signs in once and never meets a consent prompt on a phone.
+resource "azuread_application_pre_authorized" "workbench_ios" {
+  application_id       = module.workbench_easy_auth.application_id
+  authorized_client_id = azuread_application.ios.client_id
+  permission_ids       = [module.workbench_easy_auth.scope_id]
+}
+
+resource "azuread_application_pre_authorized" "gateway_ios" {
+  application_id       = module.capital_gateway_easy_auth.application_id
+  authorized_client_id = azuread_application.ios.client_id
+  permission_ids       = [module.capital_gateway_easy_auth.scope_id]
+}
+
+output "ios_entra_client_id" {
+  description = "The iPhone app's client id. Public by nature; it is also IOS_APPLICATION_ID in the GitHub environment `vps`."
+  value       = azuread_application.ios.client_id
+}
+
 # --- the operator, as the one caller of the door to Telegram that is a person ------------
 
 # The only pre-authorization whose client is not something in this repository. The door to Telegram has no screen — the
