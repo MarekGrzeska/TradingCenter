@@ -29,6 +29,8 @@ REST_PATHS: tuple[str, ...] = (
     "/rules",
     "/rules/{rule_id}",
     "/rules/{rule_id}/history",
+    "/devices",
+    "/devices/{device_id}",
     "/event-types/{name}",
     "/events",
     "/drafts",

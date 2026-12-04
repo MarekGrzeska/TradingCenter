@@ -34,5 +34,6 @@ async def state(request: Request) -> StateOut:
         delivering=app_state.gateway is not None,
         drafting=app_state.drafter is not None,
         reading_values=app_state.tools is not None,
+        pushing=app_state.pusher is not None,
         clock=ClockOut(ran=beat.has_run, age_seconds=round(beat.age_seconds(), 1), expected_seconds=beat.expected_seconds),
     )

@@ -76,6 +76,7 @@ const PRICE: RuleInput = {
   cooldownSeconds: 3600,
   mode: "repeat",
   maxPerHour: null,
+  pushEnabled: false,
   enabled: true,
 };
 
@@ -92,6 +93,7 @@ const FILMS: RuleInput = {
   },
   destination: "phone",
   bot: "alerts_bot",
+  pushEnabled: true,
   template: "{channel}: {impact_score}",
   cooldownSeconds: null,
   mode: "once",

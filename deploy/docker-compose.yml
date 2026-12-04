@@ -145,6 +145,11 @@ services:
       SOCIAL_OPENAI_API_KEY: ${AGENT_OPENAI_API_KEY:?}
       ALERTS_OPENAI_API_KEY: ${AGENT_OPENAI_API_KEY:?}
       ALERTS_DRAFT_MODEL: gpt-6-luna
+      # Push to the phone: absent is a working configuration, and every fire that asked for it says "brak APNs".
+      ALERTS_APNS_KEY: ${ALERTS_APNS_KEY:-}
+      ALERTS_APNS_KEY_ID: ${ALERTS_APNS_KEY_ID:-}
+      ALERTS_APNS_TEAM_ID: ${ALERTS_APNS_TEAM_ID:-}
+      ALERTS_APNS_TOPIC: ${ALERTS_APNS_TOPIC:-}
       AGENT_MODELS: ${AGENT_MODELS:?}
       TEAMS_MODELS: ${TEAMS_MODELS:?}
       AGENT_DEFAULT_MODEL_ID: ${AGENT_DEFAULT_MODEL_ID:?}

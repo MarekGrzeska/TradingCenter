@@ -21,6 +21,7 @@ TABLES: tuple[str, ...] = (
     "events",
     "event_types",
     "draft_usage",
+    "devices",
 )
 
 
@@ -125,6 +126,7 @@ async def api(app, pool, settings, tools, door, drafter):
     app.state.tools = tools
     app.state.gateway = door
     app.state.drafter = drafter
+    app.state.pusher = None
     app.state.clock = _idle_clock(pool, settings, tools)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://tests") as client:
@@ -142,6 +144,7 @@ async def inside(app, pool, settings, tools, door, drafter):
     app.state.tools = tools
     app.state.gateway = door
     app.state.drafter = drafter
+    app.state.pusher = None
     app.state.clock = _idle_clock(pool, settings, tools)
     transport = httpx.ASGITransport(app=in_process(app, "the youtube archive"))
     async with httpx.AsyncClient(transport=transport, base_url="http://tests") as client:

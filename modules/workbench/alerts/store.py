@@ -15,7 +15,7 @@ from .contract import ConditionSource, EventSource, RuleIn
 from .validation import effective_cooldown, effective_template
 
 RULE_COLUMNS = """
-    id, name, kind, destination, bot, template, cooldown_seconds, mode, max_per_hour,
+    id, name, kind, destination, bot, push_enabled, template, cooldown_seconds, mode, max_per_hour,
     tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
     event_type, filter, enabled, disabled_reason, defect,
     next_check_at, last_result, last_known_result, last_checked_at, last_fired_at, throttle_notified_at,
@@ -65,9 +65,9 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         INSERT INTO rules (
             name, kind, destination, template, cooldown_seconds, mode, max_per_hour, enabled,
             tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
-            event_type, filter, next_check_at, created_by, bot
+            event_type, filter, next_check_at, created_by, bot, push_enabled
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19, $20)
         RETURNING {RULE_COLUMNS}
         """,
         rule.name,
@@ -89,6 +89,7 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         now if kind == "condition" and rule.enabled else None,
         created_by,
         rule.bot,
+        rule.push_enabled,
     )
 
 
@@ -104,7 +105,7 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, now: datetime)
             tool_name = $10, arguments = $11::jsonb, field_path = $12, comparison = $13, threshold = $14,
             poll_interval_seconds = $15, event_type = $16, filter = $17::jsonb,
             defect = NULL, next_check_at = $18, last_result = NULL, last_known_result = NULL,
-            bot = $19, throttle_notified_at = NULL, updated_at = now(),
+            bot = $19, push_enabled = $20, throttle_notified_at = NULL, updated_at = now(),
             last_fired_at = CASE WHEN $7 = 'once' THEN NULL ELSE last_fired_at END
          WHERE id = $1
         RETURNING {RULE_COLUMNS}
@@ -128,6 +129,7 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, now: datetime)
         filter_,
         now if kind == "condition" and rule.enabled else None,
         rule.bot,
+        rule.push_enabled,
     )
 
 
@@ -381,10 +383,12 @@ async def claim_deliveries(conn: Conn, *, now: datetime, limit: int, lease_secon
                        next_attempt_at = $1::timestamptz + make_interval(secs => $3)
                   FROM due
                  WHERE f.id = due.id
-             RETURNING f.id, f.rule_id, f.text, f.created_at, f.attempts, f.parts_sent
+             RETURNING f.id, f.rule_id, f.text, f.created_at, f.attempts, f.parts_sent, f.push_state, f.event_id
             )
-            SELECT leased.*, r.name AS rule_name, r.destination, r.bot, r.mode, r.enabled, r.max_per_hour
+            SELECT leased.*, r.name AS rule_name, r.destination, r.bot, r.mode, r.enabled, r.max_per_hour,
+                   r.push_enabled, r.arguments AS rule_arguments, e.attributes AS event_attributes
               FROM leased JOIN rules r ON r.id = leased.rule_id
+              LEFT JOIN events e ON e.id = leased.event_id
             """,
             now,
             limit,
@@ -409,6 +413,44 @@ async def settle_fire(
         reason,
         now,
     )
+
+
+async def settle_push(conn: Conn, fire_id: int, *, state: str, reason: str | None = None) -> None:
+    """What became of the push, apart from what became of the Telegram message."""
+    await conn.execute("UPDATE fires SET push_state = $2, push_reason = $3 WHERE id = $1", fire_id, state, reason)
+
+
+async def active_devices(conn: Conn) -> list[asyncpg.Record]:
+    return list(await conn.fetch("SELECT id, token, environment FROM devices WHERE disabled_at IS NULL ORDER BY id"))
+
+
+async def register_device(conn: Conn, *, token: str, environment: str, app_version: str) -> asyncpg.Record:
+    """The same token again refreshes its row — and switches a disabled one back on, since the app asking is the app there."""
+    return await fetch_one(
+        conn,
+        """
+        INSERT INTO devices (token, environment, app_version)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (token) DO UPDATE
+           SET environment = EXCLUDED.environment, app_version = EXCLUDED.app_version, last_seen_at = now(),
+               disabled_at = NULL, disabled_reason = NULL
+        RETURNING id, environment, app_version, last_seen_at, disabled_at
+        """,
+        token,
+        environment,
+        app_version,
+    )
+
+
+async def disable_device(conn: Conn, device_id: int, reason: str) -> bool:
+    result = await conn.execute(
+        "UPDATE devices SET disabled_at = now(), disabled_reason = $2 WHERE id = $1 AND disabled_at IS NULL", device_id, reason
+    )
+    return result.endswith(" 1")
+
+
+async def device_exists(conn: Conn, device_id: int) -> bool:
+    return bool(await conn.fetchval("SELECT EXISTS (SELECT 1 FROM devices WHERE id = $1)", device_id))
 
 
 async def part_sent(conn: Conn, fire_id: int) -> None:
@@ -492,7 +534,7 @@ async def draft_tokens_since(conn: Conn, since: datetime) -> int:
 async def recent_fires(conn: Conn, rule_id: int, limit: int) -> list[asyncpg.Record]:
     return list(
         await conn.fetch(
-            "SELECT created_at, state, reason, text FROM fires WHERE rule_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2",
+            "SELECT created_at, state, reason, text, push_state, push_reason FROM fires WHERE rule_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2",
             rule_id,
             limit,
         )

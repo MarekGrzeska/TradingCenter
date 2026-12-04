@@ -43,7 +43,7 @@ async def test_the_state_counts_rules_and_says_what_the_package_cannot_do(api, p
     shown = (await api.get("/state")).json()
 
     assert (shown["rules_enabled"], shown["rules_disabled"]) == (1, 1)
-    assert (shown["delivering"], shown["drafting"], shown["reading_values"]) == (False, False, False)
+    assert (shown["delivering"], shown["drafting"], shown["reading_values"], shown["pushing"]) == (False, False, False, False)
 
 
 async def test_a_clock_that_has_never_ticked_says_so_and_how_long_it_has_been(api, beating, db) -> None:

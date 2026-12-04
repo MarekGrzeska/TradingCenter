@@ -51,6 +51,8 @@ export interface RuleInput {
   destination: string;
   /** The @name of the bot to tell through; `null` means the recipient's only bot. */
   bot: string | null;
+  /** Also tell the phone (APNs), independent of Telegram. */
+  pushEnabled: boolean;
   template: string;
   cooldownSeconds: number | null;
   mode: Mode;
@@ -218,6 +220,7 @@ function inputOnTheWire(input: RuleInput): Schemas["RuleIn"] {
     source: sourceOnTheWire(input.source),
     destination: input.destination,
     bot: input.bot,
+    push_enabled: input.pushEnabled,
     template: input.template,
     cooldown_seconds: input.cooldownSeconds,
     mode: input.mode,
@@ -232,6 +235,7 @@ function inputFromTheWire(raw: Schemas["RuleIn"]): RuleInput {
     source: mapSource(raw.source),
     destination: raw.destination,
     bot: raw.bot ?? null,
+    pushEnabled: raw.push_enabled ?? false,
     template: raw.template,
     cooldownSeconds: raw.cooldown_seconds ?? null,
     mode: raw.mode,
@@ -247,6 +251,7 @@ function mapRule(raw: Schemas["RuleOut"]): Rule {
     source: mapSource(raw.source),
     destination: raw.destination,
     bot: raw.bot ?? null,
+    pushEnabled: raw.push_enabled,
     template: raw.template,
     cooldownSeconds: raw.cooldown_seconds,
     mode: raw.mode,

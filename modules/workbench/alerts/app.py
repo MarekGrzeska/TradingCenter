@@ -24,7 +24,8 @@ from .catalog import ToolSource
 from .clock import Clock
 from .config import Settings
 from .gateway import Gateway
-from .routers import catalog, drafts, events, meta, rules, state
+from .push import ApnsSender
+from .routers import catalog, devices, drafts, events, meta, rules, state
 from .runtime import MIGRATION_LOCK_KEY, MIGRATIONS
 
 log = logging.getLogger(__name__)
@@ -48,6 +49,8 @@ async def serving(
     app.state.gateway = None if telegram is None else Gateway(telegram)
     # `None` without a key: every route but drafting works, and the catalogue says drafting does not.
     app.state.drafter = drafter_module.build(settings)
+    # `None` unless all four ALERTS_APNS_* settings are there: the package starts either way and says so on `/state`.
+    app.state.pusher = ApnsSender(settings) if settings.pushing else None
 
     async with AsyncExitStack() as stack:
         try:
@@ -80,7 +83,7 @@ async def serving(
         heartbeats = Heartbeats(LoopHeartbeat("clock", expected_seconds=settings.tick_seconds))
         app.state.heartbeats = heartbeats
         liveness.register_metrics("alerts", heartbeats)
-        clock = Clock(pool, settings, tools, heartbeats["clock"], app.state.gateway, held=hold_clock)
+        clock = Clock(pool, settings, tools, heartbeats["clock"], app.state.gateway, app.state.pusher, held=hold_clock)
         app.state.clock = clock
         await clock.start()
         # The tool surface's session manager: a mounted application's lifespan is never run, so the task group has to be
@@ -91,6 +94,8 @@ async def serving(
                 yield
             finally:
                 await clock.stop()
+                if app.state.pusher is not None:
+                    await app.state.pusher.aclose()
 
 
 @asynccontextmanager
@@ -111,6 +116,7 @@ def create_app() -> FastAPI:
     app.include_router(meta.router)
     app.include_router(catalog.router)
     app.include_router(rules.router)
+    app.include_router(devices.router)
     app.include_router(events.router)
     app.include_router(drafts.router)
     app.include_router(state.router)

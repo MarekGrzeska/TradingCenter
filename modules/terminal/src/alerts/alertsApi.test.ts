@@ -32,6 +32,7 @@ const RULE_OUT = {
   },
   destination: "phone",
   bot: null,
+  push_enabled: true,
   template: "{rule}: {value}",
   cooldown_seconds: 900,
   mode: "repeat",
@@ -53,6 +54,7 @@ const INPUT: RuleInput = {
   source: { kind: "event", eventType: "youtube.film.read", filter: [{ attribute: "impact_score", op: "gte", value: 7 }] },
   destination: "phone",
   bot: null,
+  pushEnabled: true,
   template: "",
   cooldownSeconds: null,
   mode: "repeat",
@@ -66,6 +68,7 @@ describe("rules", () => {
 
     const [rule] = await createAlertsApi(BASE).rules(signal());
 
+    expect(rule.pushEnabled).toBe(true);
     expect(rule.source).toEqual({
       kind: "condition",
       toolName: "get_last_price",
@@ -96,6 +99,7 @@ describe("rules", () => {
       source: { kind: "event", event_type: "youtube.film.read", filter: [{ attribute: "impact_score", op: "gte", value: 7 }] },
       destination: "phone",
       bot: null,
+      push_enabled: true,
       template: "",
       cooldown_seconds: null,
       mode: "repeat",

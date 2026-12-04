@@ -241,6 +241,10 @@ jobs:
           AGENT_LIVE_ACCOUNT_WRITES: ${{ vars.AGENT_LIVE_ACCOUNT_WRITES }}
           LIVE_ACCOUNT_ID: ${{ vars.LIVE_ACCOUNT_ID }}
           LIVE_ORDER_LIMITS: ${{ vars.LIVE_ORDER_LIMITS }}
+          ALERTS_APNS_KEY: ${{ secrets.ALERTS_APNS_KEY }}
+          ALERTS_APNS_KEY_ID: ${{ secrets.ALERTS_APNS_KEY_ID }}
+          ALERTS_APNS_TEAM_ID: ${{ secrets.ALERTS_APNS_TEAM_ID }}
+          ALERTS_APNS_TOPIC: ${{ secrets.ALERTS_APNS_TOPIC }}
           LIVE_CAPITAL_API_KEY: ${{ secrets.LIVE_CAPITAL_API_KEY }}
           LIVE_CAPITAL_IDENTIFIER: ${{ secrets.LIVE_CAPITAL_IDENTIFIER }}
           LIVE_CAPITAL_PASSWORD: ${{ secrets.LIVE_CAPITAL_PASSWORD }}

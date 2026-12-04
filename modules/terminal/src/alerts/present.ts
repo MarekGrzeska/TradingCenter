@@ -168,6 +168,7 @@ export interface RuleForm {
   destination: string;
   /** The @name chosen for it; empty only where the recipient has no bot to choose. */
   bot: string;
+  pushEnabled: boolean;
   template: string;
   cooldown: string;
   mode: Mode;
@@ -209,6 +210,7 @@ export function blankForm(catalog: Catalog): RuleForm {
     eventType: catalog.eventTypes[0]?.name ?? "",
     terms: [],
     ...firstRecipient(catalog),
+    pushEnabled: false,
     template: "",
     cooldown: "",
     mode: "repeat",
@@ -224,6 +226,7 @@ export function formFrom(input: RuleInput, catalog: Catalog): RuleForm {
     destination: input.destination,
     // A rule written before a recipient could have several bots has none: the form shows the one it means.
     bot: input.bot ?? (botsOf(input.destination, catalog).length === 1 ? botsOf(input.destination, catalog)[0].name : ""),
+    pushEnabled: input.pushEnabled,
     template: input.template,
     cooldown: input.cooldownSeconds === null ? "" : String(input.cooldownSeconds),
     mode: input.mode,
@@ -297,6 +300,7 @@ export function inputFrom(form: RuleForm, catalog: Catalog): RuleInput {
     name: form.name.trim(),
     destination: form.destination,
     bot: form.bot === "" ? null : form.bot,
+    pushEnabled: form.pushEnabled,
     template: form.template,
     cooldownSeconds: numberOrNull(form.cooldown),
     mode: form.mode,

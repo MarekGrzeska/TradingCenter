@@ -48,6 +48,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register
+         * @description The same token again is the same device: its row is refreshed, and a switched-off one is switched back on.
+         */
+        post: operations["register_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unregister */
+        delete: operations["unregister_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drafts": {
         parameters: {
             query?: never;
@@ -327,6 +364,38 @@ export interface components {
             /** Receives */
             receives: boolean;
         };
+        /** DeviceIn */
+        DeviceIn: {
+            /** App Version */
+            app_version: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /**
+             * Token
+             * @description the APNs device token, hex
+             */
+            token: string;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** App Version */
+            app_version: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** Id */
+            id: number;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+        };
         /** DraftIn */
         DraftIn: {
             /** Rule Id */
@@ -445,6 +514,10 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Push Reason */
+            push_reason: string | null;
+            /** Push State */
+            push_state: ("pending" | "delivered" | "failed" | "undeliverable") | null;
             /** Reason */
             reason: string | null;
             /**
@@ -508,6 +581,11 @@ export interface components {
             mode: "once" | "repeat";
             /** Name */
             name: string;
+            /**
+             * Push Enabled
+             * @default false
+             */
+            push_enabled: boolean;
             /** Source */
             source: components["schemas"]["ConditionSource"] | components["schemas"]["EventSource"];
             /**
@@ -556,6 +634,8 @@ export interface components {
             name: string;
             /** Next Check At */
             next_check_at: string | null;
+            /** Push Enabled */
+            push_enabled: boolean;
             /** Source */
             source: components["schemas"]["ConditionSource"] | components["schemas"]["EventSource"];
             /** Template */
@@ -583,6 +663,8 @@ export interface components {
             drafting: boolean;
             /** Event Types */
             event_types: number;
+            /** Pushing */
+            pushing: boolean;
             /** Reading Values */
             reading_values: boolean;
             /** Rules Disabled */
@@ -687,6 +769,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    register_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unregister_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
