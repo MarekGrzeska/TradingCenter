@@ -14,3 +14,6 @@ export function tabsFor(roles: readonly string[]): TabName[] {
   if (roles.includes("viewer")) return ["archives"];
   return [];
 }
+
+/** Whether this person may write at all; a viewer reads the archives and is offered no action that would be refused. */
+export const canWrite = (roles: readonly string[]): boolean => roles.includes("admin");

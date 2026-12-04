@@ -1,9 +1,12 @@
 // Renders a screen with fake HTTP clients, a fresh query cache and fixed time, as the screens get them in the app.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react-native";
+import { configure, render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import type { Http } from "../src/api/http.ts";
 import { AppProvider, type AppServices } from "../src/app-context.tsx";
+
+// A cold runner takes longer than the library's one second to chain a read after a read.
+configure({ asyncUtilTimeout: 5000 });
 
 type Handler = unknown | ((init?: { method?: string; body?: unknown; headers?: Record<string, string> }) => unknown);
 

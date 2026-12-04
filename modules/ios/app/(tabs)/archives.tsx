@@ -1,4 +1,2 @@
-import { Soon } from "../../src/screens/Soon.tsx";
-export default function Screen() {
-  return <Soon title="Archiwa" />;
-}
+import { ArchivesScreen } from "../../src/archives/ArchivesScreen.tsx";
+export default ArchivesScreen;
