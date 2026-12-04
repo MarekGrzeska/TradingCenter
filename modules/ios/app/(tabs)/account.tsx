@@ -1,4 +1,4 @@
-import { Soon } from "../../src/screens/Soon.tsx";
+import { AccountScreen } from "../../src/screens/AccountScreen.tsx";
 export default function Screen() {
-  return <Soon title="Konto" />;
+  return <AccountScreen />;
 }
