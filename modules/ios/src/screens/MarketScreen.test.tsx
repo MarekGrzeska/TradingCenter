@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { fakeHttp, renderScreen } from "../../test/render.tsx";
 import type { FromPage } from "../chart/bridge.ts";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { CURSOR_KEY } from "../chart/chartCommand.ts";
 import { MarketScreen } from "./MarketScreen.tsx";
 
 jest.mock("../market/useCandleFeed.ts", () => ({ useCandleFeed: () => ({ state: "connected", error: null, loaded: "US100:MINUTE_5" }) }));
@@ -96,6 +98,7 @@ describe("MarketScreen", () => {
 
     expect(await screen.findByText(/Agent ustawił wykres: BTCUSD, HOUR/)).toBeTruthy();
     expect(await screen.findByRole("button", { name: /Instrumenty: BTCUSD/ })).toBeTruthy();
+    await waitFor(async () => expect(await AsyncStorage.getItem(CURSOR_KEY)).toBe("4"));
   });
 
   it("makes no request for the agent's command while its tab is not on screen", async () => {

@@ -73,6 +73,6 @@
 
 ## 10. Zamknięcie
 
-- [ ] 10.1 `CLAUDE.md`: wiersz `modules/ios` w mapie, polecenia i porty (bez portu, Metro na 8081 tylko lokalnie)
-- [ ] 10.2 `review.md` ze sprawdzeniem scenariuszy (test każdego scenariusza albo luka)
-- [ ] 10.3 `openspec validate ios-app --strict`
+- [x] 10.1 `CLAUDE.md`: wiersz `modules/ios` w mapie, polecenia i porty (bez portu, Metro na 8081 tylko lokalnie)
+- [x] 10.2 `review.md` ze sprawdzeniem scenariuszy (test każdego scenariusza albo luka)
+- [x] 10.3 `openspec validate ios-app --strict`
