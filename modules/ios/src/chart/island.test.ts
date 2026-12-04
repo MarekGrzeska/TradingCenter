@@ -75,6 +75,14 @@ describe("chart page script", () => {
     expect(posted.some((m) => m.kind === "window")).toBe(true);
   });
 
+  it("replaces the series on a new snapshot, so one interval never mixes with another", () => {
+    setData.mockClear();
+    speak({ kind: "snapshot", resolution: "HOUR", bars: [bar(3600), bar(7200)], part: 0, parts: 1 });
+
+    const drawn = setData.mock.calls.at(-1)?.[0] as { time: number }[];
+    expect(drawn.map((b) => b.time)).toEqual([3600, 7200]);
+  });
+
   it("draws the agent's drawings on primitives and reports a tap on one", () => {
     speak({ kind: "drawings", items: [{ id: 5, label: "R", color: null, geometry: { kind: "level", price: 1.2, at: null } }] });
     expect(attachPrimitive).toHaveBeenCalledTimes(1);
@@ -88,6 +96,6 @@ describe("chart page script", () => {
   it("asks for older candles when a focus reaches back further than it holds", () => {
     speak({ kind: "focus", request: { from: 10, to: 50, around: null, bars: null, lastBars: null } });
 
-    expect(posted.filter((m) => m.kind === "older")).toEqual([{ kind: "older", before: 100 }]);
+    expect(posted.filter((m) => m.kind === "older")).toEqual([{ kind: "older", before: 3600 }]);
   });
 });
