@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal na iPhonie — analiza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7; --card: #ffffff; --band: #14306b; --band-2: #1d4291;
+    --line: #ddd9cd; --line-soft: #ebe8de; --ink: #16181d; --ink-2: #4f535e; --ink-3: #85899a;
+    --navy: #14306b; --navy-soft: #e6ebf5; --yellow: #f2c313; --yellow-soft: #fdf3d0;
+    --green: #17734c; --green-soft: #e0f0e8; --red: #b8322a; --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink-2); font-family: var(--body); font-size: 16.5px; line-height: 1.64; -webkit-font-smoothing: antialiased; }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker { display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--band); background: var(--yellow); padding: 5px 11px; margin-bottom: 22px; }
+  header.hero h1 { font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px); line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px; max-width: 17ch; text-wrap: balance; }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 60ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip { display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.22); font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2; }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+  main { padding-bottom: 96px; }
+  .rail { background: var(--card); border: 1px solid var(--line); margin: -30px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); position: relative; box-shadow: 0 10px 30px -18px rgba(20,48,107,0.4); }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v { font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92; letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+  section { padding-top: 60px; }
+  .eyebrow { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--navy); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 { font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px; max-width: 22ch; text-wrap: balance; }
+  h3.sub { font-family: var(--head); font-weight: 700; font-size: 21px; color: var(--ink); margin: 34px 0 10px; letter-spacing: -0.018em; }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 62ch; }
+  ul.plain { max-width: 68ch; padding-left: 20px; margin: 0 0 16px; }
+  ul.plain li { margin-bottom: 6px; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption { font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px; border-top: 3px solid var(--yellow); max-width: 74ch; }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 680px; }
+  th { text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy); padding: 10px 16px; }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+  tr.pick td { background: var(--green-soft); }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap; }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+  .tag.nv { background: var(--navy-soft); color: var(--navy); }
+  .quote { background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0; font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px); line-height: 1.16; letter-spacing: -0.02em; max-width: 32ch; }
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow); padding: 15px 18px; }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail.nv { border-left-color: var(--navy); }
+  .fail h3 { font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em; color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fail p { margin: 0; font-size: 15px; max-width: 74ch; }
+  footer { background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Analiza · aplikacja iOS</span>
+    <h1>Terminal na iPhonie</h1>
+    <p class="lede">Czy z terminala TradingCenter da się zrobić natywną aplikację na iOS tak, jak zrobiliśmy to w AgenticEnglish? <b>Da się, ale nie przez przeniesienie terminala.</b> Trzeba wybrać, co z niego jest krytyczne na telefonie, i osobno rozwiązać wykres.</p>
+    <div class="strip">
+      <span>TradingCenter / modules/terminal · modules/pocket</span>
+      <span>4 grudnia 2026 · main <b>fc0b3a78</b></span>
+      <span>wzorzec: AgenticEnglish <b>apps/mobile</b> (a7586aa)</span>
+      <span>status: <b>analiza</b>, nie zmiana OpenSpec</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">35k</div><div class="l">linii terminala bez testów i kontraktów (AE mobile: 6,2k)</div></div>
+      <div class="cell"><div class="v">15</div><div class="l">zakładek terminala w 4 grupach</div></div>
+      <div class="cell"><div class="v">9</div><div class="l">wygenerowanych kontraktów TS (AE: 1 klient API)</div></div>
+      <div class="cell"><div class="v">3</div><div class="l">odbiorców tokenów Entra: workbench, gateway, gateway live</div></div>
+      <div class="cell"><div class="v">~1,8×</div><div class="l">szacowany nakład wobec aplikacji AgenticEnglish</div></div>
+    </div>
+
+    <!-- 01 -->
+    <section>
+      <div class="eyebrow">01 · Wniosek</div>
+      <h2>Rekomendacja w pięciu zdaniach</h2>
+      <p class="intro">Nowy moduł <code>modules/ios</code> na <strong>Expo SDK 58 i React Native</strong>, ten sam stos i te same decyzje co w AgenticEnglish: development build, budowanie lokalne, TestFlight, Entra z PKCE, tokeny w Keychain, push wprost do APNs.</p>
+      <ul class="plain">
+        <li><strong>Wykres jako „wyspa” w WebView</strong>: <code>lightweight-charts</code> 5.0.9 z prymitywami rysunków z terminala, sterowany z natywnej powłoki. WebView nie łączy się z siecią. Dane podaje mu natywna strona.</li>
+        <li><strong>Na telefon idzie 6 rzeczy</strong>: konto (pozycje i P&amp;L, a dla live wyjście awaryjne), jeden wykres, czat z agentem, alerty, sygnały strategii oraz archiwa, które dziś pokazuje <code>pocket</code>.</li>
+        <li><strong>Nie idą</strong>: edytor zespołów (kanwa <code>@xyflow</code>), edytor strategii (CodeMirror), siatka 6 wykresów i ustawienia (Telegram, agent, użytkownicy). To praca przy biurku.</li>
+        <li><strong>Backend prawie bez zmian</strong>. Kontrakty już są, a protokół świec zaczyna od snapshotu, więc wznowienie po powrocie z tła nie wymaga uzupełniania luk. Dochodzi rejestracja publicznego klienta w Entra i, w drugim etapie, push jako nowy odbiorca alertów.</li>
+        <li><strong>To jest zmiana OpenSpec</strong>: nowy moduł, <code>infra/</code> (Entra) i nowe wymaganie w <code>alerts</code>. Najpierw spike wykresu (etap M0), bo od niego zależy cały plan.</li>
+      </ul>
+    </section>
+
+    <!-- 02 -->
+    <section>
+      <div class="eyebrow">02 · Stan wyjściowy</div>
+      <h2>Trzy rzeczy, które już istnieją</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Co</th><th>Stos</th><th>Co daje aplikacji iOS</th></tr></thead>
+          <tbody>
+            <tr><td><b>terminal</b><br><code>modules/terminal</code></td><td>React 19, Vite, Tailwind 4, TanStack Query, MSAL (SPA), <code>lightweight-charts</code> 5.0.9, <code>@xyflow/react</code>, CodeMirror</td><td>Logikę widoków do przepisania, 9 kontraktów (<code>contract.*.generated.ts</code>) i kod wykresu: 5,3k linii, w tym 5 prymitywów (strefa, linia trendu, promień, profil czasu, znacznik). Komponentów React DOM nie da się użyć w React Native.</td></tr>
+            <tr><td><b>pocket</b><br><code>modules/pocket</code></td><td>React 19, PWA, MSAL, 4,5k linii</td><td>Już jest „telefonem”: Polymarket, News, Social i czat z agentem (SSE przez <code>fetch</code>). Dzieli z terminalem <em>kontrakt, nie komponenty</em>. To jest dokładnie wzorzec dla aplikacji iOS. Ma też gotowe decyzje UX dla kciuka: arkusze od dołu, cel dotyku 2,75 rem, pull-to-refresh, odczyt na <code>visibilitychange</code>.</td></tr>
+            <tr><td><b>AgenticEnglish iOS</b><br><code>apps/mobile</code></td><td>Expo 58, RN 0.88, <code>expo-router</code>, <code>expo-auth-session</code>, <code>expo-secure-store</code>, <code>react-native-webview</code>, <code>react-native-svg</code>, TanStack Query z cache w AsyncStorage</td><td>Sprawdzony szkielet: logowanie Entra PKCE z odświeżaniem, strumień z wznowieniem po tle (D6), WebView z mostem i izolacją (D11), własny renderer Markdown (D13), kolejka wysyłki, push do APNs przez <code>node:http2</code> (D9), runbook buildu i TestFlight. Konto Apple Developer i zespół już są.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Najwięcej da się przenieść z AgenticEnglish: <span class="hl">wzorce i decyzje, nie kod</span>. Wspólnego workspace pnpm między repozytoriami nie ma i nie powinno być. Z TradingCenter przechodzą kontrakty (ten sam generator co w <code>pocket</code>) i logika mapowania z <code>*Api.ts</code> terminala.</p>
+    </section>
+
+    <!-- 03 -->
+    <section>
+      <div class="eyebrow">03 · Złożoność</div>
+      <h2>Dlaczego to trudniejsze niż AgenticEnglish</h2>
+      <p class="intro">Intuicja się zgadza. AgenticEnglish to jeden backend, jeden klient REST i jeden strumień czatu. Tutaj aplikacja dotyka pieniędzy, rynku w czasie rzeczywistym i agenta, który sam rysuje po wykresie.</p>
+      <div class="fails">
+        <div class="fail stop">
+          <h3>Wykres w czasie rzeczywistym <span class="tag stop">największe ryzyko</span></h3>
+          <p>WebSocket <code>/ws/candles</code> z jednorazowym biletem na każde połączenie, snapshot i potem świece do ~5 na sekundę, dociąganie starszych świec, wskaźniki z serwera, 5 własnych prymitywów z <code>hitTest</code>. AgenticEnglish nie ma niczego podobnego. To osobny problem techniczny (sekcja 04).</p>
+        </div>
+        <div class="fail stop">
+          <h3>Rachunek live <span class="tag stop">prawdziwe pieniądze</span></h3>
+          <p>Terminal pokazuje konto live i ma jeden zapis: zamknij wszystko (<code>/positions/close-all</code>). Na telefonie to najcenniejszy przycisk i jednocześnie najgroźniejszy. Wymaga Face ID przed potwierdzeniem i jawnej decyzji, że ten zapis w ogóle ma się znaleźć w aplikacji.</p>
+        </div>
+        <div class="fail">
+          <h3>Trzech odbiorców tokenów <span class="tag att">logowanie</span></h3>
+          <p>Terminal prosi o osobne tokeny dla workbencha, gatewaya i gatewaya live (<code>scopeFor</code> w <code>data/marketData.ts</code>). W AE był jeden zakres. Na iOS jeden refresh token Entra wymienia się na tokeny dla każdego zasobu, ale <code>getToken(scope)</code> trzeba napisać z cache per odbiorca.</p>
+        </div>
+        <div class="fail">
+          <h3>Agent steruje wykresem <span class="tag att">stan współdzielony</span></h3>
+          <p><code>chartControl.ts</code> stosuje polecenia agenta (instrument, interwał, wskaźniki, kadr) z kursorem w <code>localStorage</code>, a rysunki są w <code>drawingsStore</code>. Na telefonie kursor musi być osobny. Inaczej polecenie zastosowane na iPhonie nie zastosuje się w terminalu albo odwrotnie.</p>
+        </div>
+        <div class="fail">
+          <h3>Budżet 10 zapytań/s na rachunek <span class="tag att">capital.com</span></h3>
+          <p>Konto jest odpytywane co 5 s. Terminal i telefon jednocześnie to dwa razy więcej zapytań z tego samego budżetu. Telefon pyta tylko na pierwszym planie i rzadziej (np. co 10 s), a odświeżenie na żądanie robi pull-to-refresh.</p>
+        </div>
+        <div class="fail nv">
+          <h3>9 kontraktów zamiast jednego <span class="tag nv">CI</span></h3>
+          <p>Każdy kontrakt potrzebny na telefonie to plik generowany i sprawdzany w CI (<code>contract:check</code>). Nowy moduł musi wejść do zadania <code>changes</code> w <code>checks.yml</code> razem z terminalem (zmiana w <code>modules/workbench/</code> → testy iOS) i do skilla <code>contract-sync</code>.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Co jest łatwiejsze niż w AE <span class="tag ok">zysk</span></h3>
+          <p>Zero LLM po stronie aplikacji, a czat już ma kontrakt i strumień w <code>pocket</code>. Wskaźniki liczy serwer, więc telefon tylko rysuje. Protokół świec zaczyna od snapshotu, więc po powrocie z tła wystarczy nowe połączenie. Nie ma głosówek, WebView z ćwiczeniami ani zaczepek.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section>
+      <div class="eyebrow">04 · Technologia aplikacji</div>
+      <h2>Expo, jak w AgenticEnglish</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Opcja</th><th>Za</th><th>Przeciw</th><th>Ocena</th></tr></thead>
+          <tbody>
+            <tr class="pick"><td><b>Expo 58 + React Native</b><br>nowy moduł, UI pisany od nowa pod telefon</td><td>Sprawdzone w AE (szkielet, auth, push, runbook). TS i kontrakty z tego samego generatora. Natywne listy, gesty, Face ID (<code>expo-local-authentication</code>), haptyka.</td><td>Widoki trzeba przepisać (React DOM → RN). Wykres wymaga wyspy WebView.</td><td><span class="tag ok">rekomendacja</span></td></tr>
+            <tr><td><b>Capacitor</b> z istniejącym terminalem</td><td>Najszybsze: cały terminal w ramce, wykres działa od razu.</td><td>Terminal zakłada mysz, klawiaturę i dwa panele (README <code>pocket</code>). Na 390 pt z 15 zakładkami powstanie „wąski desktop”. MSAL w WebView wymaga obejść. Push przez wtyczkę.</td><td><span class="tag att">plan B</span></td></tr>
+            <tr><td><b>SwiftUI</b> natywnie</td><td>Najlepsza jakość, Swift Charts, widgety i Live Activities bez mostów.</td><td>Drugi język. Kontrakty trzeba wygenerować do Swifta (OpenAPI → swift-openapi-generator), rysunki agenta napisać od nowa. Nic wspólnego z AE.</td><td><span class="tag stop">nie teraz</span></td></tr>
+            <tr><td><b>Rozwijać pocket</b> (PWA)</td><td>Zero nowego modułu, już na ekranie głównym.</td><td>Na iOS PWA ma słabe powiadomienia, Safari zawiesza karty w tle (README <code>pocket</code>), nie ma Face ID ani Keychain. To te same powody, dla których AE porzuciło PWA.</td><td><span class="tag att">stan obecny</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section>
+      <div class="eyebrow">05 · Wykresy</div>
+      <h2>Wykres: wyspa WebView z lightweight-charts</h2>
+      <p class="intro">Wykres to jedyna część, której nie opłaca się pisać od nowa. Terminal ma 5,3k linii kodu wykresu, a jego wartość siedzi w prymitywach rysunków agenta i w zarządzaniu oknem czasu. Wszystko jest zbudowane na API <code>lightweight-charts</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Opcja</th><th>Rysunki agenta</th><th>Wydajność / gesty</th><th>Koszt</th><th>Ocena</th></tr></thead>
+          <tbody>
+            <tr class="pick"><td><b>A. <code>lightweight-charts</code> 5 w <code>react-native-webview</code></b><br>własna mała strona (Vite) w paczce aplikacji</td><td>Te same 5 prymitywów, kopiowane albo z pakietu (niżej)</td><td>Canvas w WKWebView jest płynny, a biblioteka obsługuje dotyk: przesuwanie, szczypanie, długie przytrzymanie = celownik</td><td>Średni: most komunikatów, strona wyspy, testy</td><td><span class="tag ok">rekomendacja</span></td></tr>
+            <tr><td><b>B. LightweightChartsIOS</b><br>oficjalny wrapper TradingView w Swifcie (też WKWebView)</td><td>Do sprawdzenia: wrapper wystawia API serii. Własne prymitywy v5 (plugins) prawdopodobnie nie są dostępne</td><td>Jak A</td><td>Moduł natywny Expo w Swifcie. Wersja biblioteki pod kontrolą wrappera</td><td><span class="tag att">zweryfikować</span></td></tr>
+            <tr><td><b>C. Skia</b>: <code>victory-native</code> XL, <code>react-native-wagmi-charts</code> albo własny rysunek na <code>@shopify/react-native-skia</code></td><td>Wszystko od nowa: strefy, promienie, profil czasu, hitTest</td><td>Najlepsza natywnie (UI thread, Reanimated)</td><td>Wysoki: oś czasu z lukami sesji, dociąganie historii, wskaźniki na osobnych panelach. To wszystko jest już zrobione w LWC</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>D. Swift Charts / DGCharts</b></td><td>Od nowa, w Swifcie</td><td>Swift Charts nie jest zrobiony do tysięcy świec z przewijaniem. DGCharts ma <code>CandleStickChartView</code>, ale bez prymitywów</td><td>Wysoki i drugi język</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>E. Wykres jako obrazek</b> z serwera</td><td>Statycznie</td><td>Bez interakcji</td><td>Niski</td><td><span class="tag nv">tylko powiadomienia</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Podział ról: sieć w powłoce, rysowanie w wyspie</h3>
+      <p>Wzorzec z D11 AgenticEnglish: WebView niczego sam nie ładuje. <span class="hl">Bilet WebSocket, token, pauza w tle i wznowienie należą do natywnej strony</span>, a wyspa dostaje gotowe świece i polecenia. WebView nie musi mieć tokenu, CSP może zostać <code>default-src 'none'</code> ze skryptem z paczki, a stan „tło / pierwszy plan” jest w jednym miejscu.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 980 300" role="img" aria-label="Powłoka React Native trzyma tokeny, WebSocket świec i REST, a przez most postMessage wysyła snapshot, świece, wskaźniki i rysunki do wyspy WebView z lightweight-charts. Wyspa odsyła dotknięcia rysunków, zakres widoczny i celownik.">
+            <defs>
+              <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path></marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <rect x="12" y="40" width="200" height="200" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+              <text x="112" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">workbench 8030</text>
+              <text x="112" y="96" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">/market/ws/candles</text>
+              <text x="112" y="116" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">/market/indicators</text>
+              <text x="112" y="136" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">/agent (rysunki, kursor)</text>
+              <text x="112" y="156" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">/alerts · /strategies</text>
+              <text x="112" y="200" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">gateway · gateway live</text>
+              <text x="112" y="220" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">konto, close-all</text>
+
+              <rect x="300" y="40" width="300" height="200" fill="#14306b" stroke="#14306b"></rect>
+              <text x="450" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">powłoka React Native</text>
+              <text x="450" y="98" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="#f2c313">getToken(odbiorca) · Keychain</text>
+              <text x="450" y="120" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="#d6dcec">socket hub + bilet, backoff</text>
+              <text x="450" y="142" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="#d6dcec">AppState: tło → zamknij</text>
+              <text x="450" y="164" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="#d6dcec">aktywna → nowe połączenie</text>
+              <text x="450" y="186" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="#d6dcec">nagłówek, interwały, wskaźniki</text>
+              <text x="450" y="208" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="#d6dcec">karta rysunku (natywny arkusz)</text>
+
+              <rect x="690" y="40" width="278" height="200" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="829" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">wyspa WebView</text>
+              <text x="829" y="98" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">lightweight-charts 5.0.9</text>
+              <text x="829" y="120" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">5 prymitywów + hitTest</text>
+              <text x="829" y="142" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">chartWindow · merge</text>
+              <text x="829" y="164" text-anchor="middle" font-size="11.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">warstwy wskaźników</text>
+              <text x="829" y="200" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#b8322a">bez sieci · bez tokenu</text>
+
+              <line x1="214" y1="110" x2="296" y2="110" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <line x1="296" y1="190" x2="214" y2="190" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"></line>
+              <text x="255" y="100" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">WS + REST</text>
+              <text x="255" y="208" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">Bearer</text>
+
+              <line x1="602" y1="110" x2="686" y2="110" stroke="currentColor" stroke-width="1.6" marker-end="url(#a1)"></line>
+              <text x="644" y="100" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor">snapshot · bar</text>
+              <text x="644" y="132" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">wskaźniki · rysunki</text>
+              <line x1="686" y1="190" x2="602" y2="190" stroke="currentColor" stroke-width="1.6" marker-end="url(#a1)"></line>
+              <text x="644" y="180" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor">tap(id) · zakres</text>
+              <text x="644" y="212" text-anchor="middle" font-size="10" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">celownik · starsze?</text>
+
+              <rect x="560" y="258" width="170" height="22" fill="#f2c313"></rect>
+              <text x="645" y="273" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.07em">MOST: postMessage JSON</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 1</b>: przerywana ramka to backend bez zmian. Most przenosi komunikaty z tego samego słownika, którego terminal już używa wewnątrz (<code>StreamEvent</code>: <code>snapshot</code>, <code>bar</code>, <code>status</code>, <code>error</code>). Kilka komunikatów na sekundę to dla <code>postMessage</code> nic, a snapshot z historią idzie raz, w paczkach.</figcaption>
+      </figure>
+
+      <h3 class="sub">Co z wykresu terminala przechodzi, a co nie</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Element (<code>modules/terminal/src/chart</code>)</th><th>Na iOS</th><th>Uwagi</th></tr></thead>
+          <tbody>
+            <tr><td><b>Prymitywy</b> <code>*Primitive.ts</code> (805 linii)</td><td><span class="tag ok">bez zmian</span></td><td>Czysty TS nad API LWC, bez Reacta. Ten sam kod w wyspie.</td></tr>
+            <tr><td><b>Okno czasu</b> <code>chartWindow.ts</code>, <code>timeCoordinates.ts</code>, <code>data/merge.ts</code></td><td><span class="tag ok">bez zmian</span></td><td>Logika okna, scalanie świec, dociąganie starszych.</td></tr>
+            <tr><td><b>Warstwy wskaźników</b> <code>useIndicatorLayers.ts</code></td><td><span class="tag att">wyjąć z hooka</span></td><td>Logika mapowania wskaźnika na serie jest wspólna, a hook React DOM trzeba rozdzielić.</td></tr>
+            <tr><td><b>Socket hub</b> <code>data/socketHub.ts</code></td><td><span class="tag att">do powłoki</span></td><td>Fabryka gniazda jest już wstrzykiwana (<code>SocketFactory</code>). W RN działa zwykły <code>WebSocket</code>. Bilet jest jednorazowy, więc każde ponowienie prosi o nowy.</td></tr>
+            <tr><td><b>Edytor rysunku</b> <code>DrawingCard</code>, <code>DrawingEditor</code></td><td><span class="tag att">natywny arkusz</span></td><td>Edycja już jest formularzem pól cen, nie przeciąganiem, więc dobrze pasuje do telefonu. Dotknięcie → <code>hitTest</code> → id → arkusz od dołu.</td></tr>
+            <tr><td><b>Siatka 6 wykresów</b> <code>grid/</code></td><td><span class="tag stop">nie</span></td><td>Na telefonie jeden wykres na ekran i przełącznik instrumentów. Na iPadzie później 2×2.</td></tr>
+            <tr><td><b>Picker wskaźników</b> <code>IndicatorPicker.tsx</code></td><td><span class="tag att">przepisać</span></td><td>Katalog z <code>/indicators</code>, natywna lista.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Jak współdzielić kod wykresu bez łamania reguły</h3>
+      <p>Reguła repo: <em>nothing is shared at runtime</em>, a kod źródłowy może być wspólny przez <code>packages/</code> pod trzema warunkami (<code>docs/architecture.md</code>). Dziś <code>packages/</code> zawiera tylko Pythona i nie ma workspace pnpm w korzeniu. Dwie drogi:</p>
+      <ul class="plain">
+        <li><strong>Kopia w wyspie</strong> (precedens <code>pocket</code>: „kontrakt, nie komponenty”). Prosta i niezależna. Kopia jest wtedy w 100% identyczna, więc warunek 1 jest spełniony od razu.</li>
+        <li><strong><code>packages/tc-chart</code></strong> (pierwszy pakiet TS): prymitywy, okno czasu, scalanie i mapowanie wskaźników, bez Reacta. Terminal i wyspa iOS zależą od niego przez <code>file:</code>. Warunek 2 jest spełniony, bo różnice to motyw i rozmiar, czyli parametry. Warunek 3 wymaga, żeby zmiana w pakiecie uruchamiała testy terminala i iOS w <code>checks.yml</code>.</li>
+      </ul>
+      <p><span class="hl">Rekomendacja: pakiet od razu, w tej samej zmianie OpenSpec.</span> Rysunki agenta to kontrakt w ruchu (nowe kształty przychodzą z workbencha), a dwie kopie rozjadą się przy pierwszym nowym kształcie. Ta decyzja dotyka reguły nazwanej w CLAUDE.md „load-bearing”, więc wymaga osobnego punktu w propozycji.</p>
+
+      <h3 class="sub">Gesty i ekran</h3>
+      <ul class="plain">
+        <li>Wykres na osobnym ekranie, nie w przewijanej liście. Poziomy gest WebView koliduje z przewijaniem pionowym i cofaniem krawędzią.</li>
+        <li>Obrót do poziomu = pełny ekran wykresu. W pionie wykres na ~60% wysokości, pod nim OHLC, pozycja na tym instrumencie i ostatnie sygnały.</li>
+        <li>Długie przytrzymanie = celownik i odczyt OHLC (LWC robi to sam w trybie dotyku), dotknięcie rysunku = arkusz, haptyka przy trafieniu.</li>
+        <li>Motyw z <code>theme.ts</code> terminala (<code>readChartColors</code> czyta zmienne CSS), więc w wyspie przekazany jako obiekt z powłoki.</li>
+      </ul>
+    </section>
+
+    <!-- 06 -->
+    <section>
+      <div class="eyebrow">06 · Krytyczne UI</div>
+      <h2>Co z 15 zakładek idzie na telefon</h2>
+      <p class="intro">Kryterium: <strong>czy operator musi to zobaczyć albo zrobić z dala od biurka, w ciągu minut</strong>. Konfiguracja i budowanie zostają w terminalu.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Zakładka terminala</th><th>Priorytet</th><th>Na iOS</th></tr></thead>
+          <tbody>
+            <tr><td><b>Accounts</b> (demo + live)</td><td><span class="tag stop">P0</span></td><td>Pozycje i P&amp;L, przełączanie podglądu konta. Live: osobny ekran wyraźnie oznaczony, <strong>„zamknij wszystko” za Face ID</strong> i pytaniem z liczbą pozycji. Odpytywanie tylko na pierwszym planie.</td></tr>
+            <tr><td><b>Graph</b> (jeden slot)</td><td><span class="tag stop">P0</span></td><td>Wyspa WebView: instrument, interwał, wskaźniki zapamiętane per instrument, rysunki agenta z edycją w arkuszu.</td></tr>
+            <tr><td><b>Agent</b> (panel czatu)</td><td><span class="tag stop">P0</span></td><td>Czat ze strumieniem (SSE przez <code>fetch</code> jak w <code>pocket</code>, w RN przez <code>expo/fetch</code> jak w AE D6), wywołania narzędzi jako zwijane wiersze, Markdown. Przycisk „pokaż na wykresie” stosuje polecenie wykresu agenta.</td></tr>
+            <tr><td><b>Alerts</b></td><td><span class="tag att">P1</span></td><td>Lista zdarzeń i włączanie/wyłączanie reguł. Edycja reguł zostaje przy biurku. <strong>Push z głębokim linkiem do wykresu</strong> w chwili alertu (sekcja 07).</td></tr>
+            <tr><td><b>Strategies / Backtests</b></td><td><span class="tag att">P1</span></td><td>Tylko odczyt: bieżące sygnały strategii, ostatnie wyniki backtestów (liczby i krzywa kapitału). Bez edytora dokumentu.</td></tr>
+            <tr><td><b>Polymarket · Social · News</b></td><td><span class="tag att">P1</span></td><td>Przeniesienie ekranów <code>pocket</code> na RN, z jego decyzjami UX (sekcja 08).</td></tr>
+            <tr><td><b>Teams</b></td><td><span class="tag att">P1/P2</span></td><td>Monitor uruchomień (<code>RunMonitor</code>): stan, ostatni wynik, ręczne „uruchom teraz”. Edytor zespołu i harmonogramów zostaje.</td></tr>
+            <tr><td><b>Status źródeł</b> (<code>SourceStatus</code>)</td><td><span class="tag att">P1</span></td><td>Pasek „czy archiwum żyje”, z rozróżnieniem „przeloguj” od „backend nie odpowiada”.</td></tr>
+            <tr><td><b>Instruments · YouTube</b></td><td><span class="tag nv">P2</span></td><td>Odczyt. Kreator dodawania instrumentu później.</td></tr>
+            <tr class="void"><td>Data History · Telegram · Agent Settings · Users · edytory Teams/Strategies · siatka</td><td><span class="tag stop">nie</span></td><td>Konfiguracja i praca przy biurku. Na telefonie tylko szansa na pomyłkę palcem.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Propozycja zakładek na dole ekranu (5, jak w AE): <strong>Rynek</strong> (wykres i lista instrumentów) · <strong>Konto</strong> · <strong>Agent</strong> · <strong>Sygnały</strong> (alerty, strategie, zespoły) · <strong>Archiwa</strong> (Polymarket, Social, News, YouTube).</p>
+    </section>
+
+    <!-- 07 -->
+    <section>
+      <div class="eyebrow">07 · Backend i bezpieczeństwo</div>
+      <h2>Co trzeba zmienić poza aplikacją</h2>
+      <div class="fails">
+        <div class="fail">
+          <h3>Entra: publiczny klient <span class="tag att">infra/ · apply operatora</span></h3>
+          <p>Terminal i pocket to rejestracje SPA z adresami <code>https://…/</code>. iOS potrzebuje platformy „Mobile and desktop” z adresem <code>tradingcenter://auth</code> (albo <code>msauth.&lt;bundle&gt;://auth</code>). Zalecana osobna rejestracja <code>app-tradingcenter-ios</code>: osobny <code>azp</code> w rekordach wywołujących pozwala rozpoznać telefon i odciąć go jedną zmianą. Każdy pakiet ma listę <code>*_CALLER_APPLICATION_IDS</code>, więc nowy id trzeba dopisać tam, gdzie telefon ma wejść, i nigdzie więcej. Role <code>admin</code>/<code>viewer</code> działają bez zmian.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Caddy i CORS <span class="tag ok">bez zmian</span></h3>
+          <p>Natywny <code>fetch</code> i <code>WebSocket</code> nie wysyłają nagłówka <code>Origin</code> przeglądarki, więc reguły CORS dla terminala i pocket nie przeszkadzają. Caddy dopisuje <code>X-TC-Edge</code>, więc wymagany jest token Entra, i tak ma być. Wyspa WebView nie łączy się z siecią, więc nie potrzebuje żadnego wpisu.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Świece po powrocie z tła <span class="tag ok">bez zmian</span></h3>
+          <p>iOS zawiesza aplikację w tle i gniazdo umiera. Subskrypcja archiwum zaczyna się od snapshotu (<code>socketHub.ts</code>: „the protocol has no gap to fill”), więc po <code>AppState → active</code> wystarczy nowy bilet i nowe połączenie. To prostsze niż wznawianie od <code>Last-Event-ID</code> w AE.</p>
+        </div>
+        <div class="fail">
+          <h3>Push jako odbiorca alertu <span class="tag att">OpenSpec · alerts</span></h3>
+          <p>Dziś alert idzie do odbiorcy znanego „drzwiom do Telegrama” (<code>alerts/reach.py</code>). Telegram już dowozi powiadomienie na telefon, więc push nie jest P0. Wartość pushu to dotknięcie, które otwiera wykres instrumentu z alertu w aplikacji. Implementacja jak D9 w AE: tabela urządzeń w schemacie <code>alerts</code>, wysyłka <code>httpx</code> HTTP/2 + JWT ES256 do APNs, sekrety <code>APNS_*</code> w środowisku GitHub <code>vps</code> i <code>deploy/env.required</code>. Klucz <code>.p8</code> zespołu Apple z AE działa dla każdej aplikacji tego zespołu.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Zapis na rachunku z telefonu <span class="tag stop">decyzja właściciela</span></h3>
+          <p>Jedyny zapis proponowany w aplikacji to istniejące „zamknij wszystko” na live i przełączenie aktywnego konta demo. Składanie zleceń z telefonu: <strong>nie</strong>. Zlecenia idą przez agenta i zespoły, w granicach gatewaya. Face ID (<code>expo-local-authentication</code>) przed każdym zapisem. Tokeny w Keychain z <code>WHEN_UNLOCKED_THIS_DEVICE_ONLY</code>, jak w AE.</p>
+        </div>
+        <div class="fail nv">
+          <h3>Kursor poleceń wykresu <span class="tag nv">workbench · agent</span></h3>
+          <p>Kursor zastosowanych poleceń agenta jest dziś w przeglądarce (<code>terminal.agentChart.cursor.v1</code>). Telefon trzyma własny kursor w AsyncStorage. Do decyzji: czy polecenie agenta wydane z telefonu ma też przestawić terminal. Dziś tak, bo terminal czyta wszystkie polecenia. To raczej zaleta.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section>
+      <div class="eyebrow">08 · Pocket</div>
+      <h2>Co dalej z pocketem</h2>
+      <p>Aplikacja iOS wchłania wszystko, co robi <code>pocket</code> (Polymarket, Social, News, czat), i dokłada konto, wykres i sygnały. Trzy możliwości: <strong>(1)</strong> pocket zostaje jako zapasowa PWA (Android, cudzy telefon), <strong>(2)</strong> pocket jest wycofany po wydaniu iOS, <strong>(3)</strong> pocket staje się aplikacją Expo, czyli <code>modules/pocket</code> zmienia stos zamiast powstania nowego modułu.</p>
+      <p><span class="hl">Rekomendacja: (1) na okres przejściowy, potem (2).</span> Nowy moduł <code>modules/ios</code> zamiast przerabiania pocket, bo zmienia się wszystko: stos, testy (jest → jest-expo), build, kontrakty (3 → ~7). Obie aplikacje dzielą kontrakty przez ten sam generator i żadnego komponentu. To ta sama zasada, którą pocket już stosuje wobec terminala.</p>
+    </section>
+
+    <!-- 09 -->
+    <section>
+      <div class="eyebrow">09 · Plan</div>
+      <h2>Etapy, od wykresu w górę</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Etap</th><th>Zakres</th><th>Kryterium zakończenia</th><th class="n">Rozmiar</th></tr></thead>
+          <tbody>
+            <tr><td><b>M0 · spike</b></td><td>Expo w <code>modules/ios</code>, wyspa WebView z LWC 5.0.9 i jednym prymitywem, świece US100 M5 na żywo z dev stacku (bilet WS z powłoki), obrót, celownik.</td><td>Płynne przesuwanie na iPhonie z 5000 świec. Powrót z tła wznawia stream. Pomiar czasu snapshotu przez most.</td><td class="n">2–3 dni</td></tr>
+            <tr><td><b>M1 · szkielet</b></td><td>Entra PKCE z <code>getToken(odbiorca)</code>, Keychain, zakładki, status źródeł, Konto (demo i live tylko do odczytu), kontrakty w CI.</td><td>Na TestFlight: logowanie, pozycje i P&amp;L z produkcji.</td><td class="n">1 tydz.</td></tr>
+            <tr><td><b>M2 · wykres</b></td><td><code>packages/tc-chart</code> (albo kopia), pełna wyspa: wskaźniki, dociąganie starszych świec, rysunki agenta z arkuszem edycji.</td><td>Terminal nadal przechodzi swoje testy na pakiecie. Rysunek agenta widoczny na obu ekranach.</td><td class="n">1,5–2 tyg.</td></tr>
+            <tr><td><b>M3 · agent</b></td><td>Czat ze strumieniem, sesje, narzędzia, „pokaż na wykresie”, kursor poleceń.</td><td>Polecenie „pokaż US100 H1 z EMA” z telefonu ustawia wykres na telefonie.</td><td class="n">1 tydz.</td></tr>
+            <tr><td><b>M4 · sygnały i push</b></td><td>Alerty (lista i przełącznik), strategie i backtesty tylko do odczytu, monitor zespołów. APNs w <code>alerts</code>, odbiorca „urządzenie iOS”, głęboki link.</td><td>Alert z produkcji otwiera wykres instrumentu w aplikacji.</td><td class="n">1,5 tyg.</td></tr>
+            <tr><td><b>M5 · archiwa i live</b></td><td>Ekrany pocket na RN. „Zamknij wszystko” na live za Face ID.</td><td>Pocket niepotrzebny na co dzień.</td><td class="n">1 tydz.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Razem około 7 tygodni pracy w trybie AE (agent pisze, właściciel testuje). Aplikacja AE miała 6,2k linii. Tu szacuję <strong>10–12k linii w RN plus ~2k w wyspie i pakiecie</strong>, stąd mnożnik ~1,8×. Najmniej pewny jest M2: jeśli spike M0 pokaże, że most nie wyrabia albo gesty WebView są nieakceptowalne, plan B to wariant B (LightweightChartsIOS) albo okrojone rysunki.</p>
+    </section>
+
+    <!-- 10 -->
+    <section>
+      <div class="eyebrow">10 · Decyzje</div>
+      <h2>Do rozstrzygnięcia przed propozycją</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Pytanie</th><th>Rekomendacja</th></tr></thead>
+          <tbody>
+            <tr><td class="n">D1</td><td>Stos aplikacji</td><td>Expo 58 + RN, wersje przypięte do wydań starszych niż 2 tygodnie, build lokalny, TestFlight (jak AE D1)</td></tr>
+            <tr><td class="n">D2</td><td>Technologia wykresu</td><td>Wyspa WebView z <code>lightweight-charts</code> 5.0.9, sieć tylko w powłoce. Najpierw spike M0</td></tr>
+            <tr><td class="n">D3</td><td>Współdzielenie kodu wykresu</td><td><code>packages/tc-chart</code> (pierwszy pakiet TS, warunki 1–3), nie kopia</td></tr>
+            <tr><td class="n">D4</td><td>Zapis z telefonu</td><td>Tylko „zamknij wszystko” (live) i aktywne konto demo, oba za Face ID. Bez składania zleceń</td></tr>
+            <tr><td class="n">D5</td><td>Rejestracja Entra</td><td>Osobna <code>app-tradingcenter-ios</code>, publiczny klient, własny <code>azp</code> w listach wywołujących</td></tr>
+            <tr><td class="n">D6</td><td>Push</td><td>W M4, wysyłka z pakietu <code>alerts</code> wprost do APNs, Telegram dalej równolegle</td></tr>
+            <tr><td class="n">D7</td><td>Pocket</td><td>Zostaje do wydania iOS, potem do wycofania osobną decyzją</td></tr>
+            <tr><td class="n">D8</td><td>iPad, widgety, Live Activities (P&amp;L na ekranie blokady)</td><td>Po pierwszym wydaniu. Live Activity z P&amp;L to naturalny następny krok dla tradingu</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="quote">Terminal jest do budowania i nadzoru. Telefon jest do reagowania. Na iOS idzie tylko to, na co trzeba zareagować w ciągu minut.</div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · analiza aplikacji iOS · main fc0b3a78</span>
+    <span>Źródła: modules/terminal, modules/pocket, docs/architecture.md, AgenticEnglish openspec/changes/ios-app</span>
+  </div>
+</footer>
+</body>
+</html>
