@@ -32,11 +32,11 @@
 
 ## 5. M1 · Konto
 
-- [ ] 5.1 Konta demo, kapitał, pozycje. Odpytywanie co 10 s tylko na widocznej zakładce, pull-to-refresh
-- [ ] 5.2 Konto live w osobnej sekcji, gdy build zna jego adres
-- [ ] 5.3 Face ID (`expo-local-authentication`) przed przełączeniem aktywnego konta demo
-- [ ] 5.4 „Zamknij wszystko”: pytanie z listą, Face ID, wynik dla każdej pozycji i zlecenia, ponowny odczyt
-- [ ] 5.5 Test: żaden ekran nie ma akcji zlecenia. Odmowa Face ID nie wysyła żądania
+- [x] 5.1 Konta demo, kapitał, pozycje. Odpytywanie co 10 s tylko na widocznej zakładce, pull-to-refresh
+- [x] 5.2 Konto live w osobnej sekcji, gdy build zna jego adres
+- [x] 5.3 Face ID (`expo-local-authentication`) przed przełączeniem aktywnego konta demo
+- [x] 5.4 „Zamknij wszystko”: pytanie z listą, Face ID, wynik dla każdej pozycji i zlecenia, ponowny odczyt
+- [x] 5.5 Test: żaden ekran nie ma akcji zlecenia. Odmowa Face ID nie wysyła żądania
 
 ## 6. M2 · Wykres
 
