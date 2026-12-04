@@ -35,4 +35,5 @@ jest.mock("expo-crypto", () => ({
 jest.mock("expo-router", () => ({
   useIsFocused: () => (globalThis as { tabFocused?: boolean }).tabFocused !== false,
   Redirect: () => null,
+  useRouter: () => ({ navigate: (globalThis as { navigate?: unknown }).navigate ?? (() => undefined) }),
 }));
