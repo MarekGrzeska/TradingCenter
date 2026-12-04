@@ -1,7 +1,13 @@
 // Jest setup for the iOS app: the native modules that have no JavaScript side in tests get their official mocks or fakes.
 jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
-jest.mock("react-native-webview", () => ({ WebView: () => null }));
+// The chart page is not run in Jest; its props are kept so a test can speak as the page (`globalThis.chartPage.onMessage(...)`).
+jest.mock("react-native-webview", () => ({
+  WebView: (props: unknown) => {
+    (globalThis as { chartPage?: unknown }).chartPage = props;
+    return null;
+  },
+}));
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => undefined),
   notificationAsync: jest.fn(async () => undefined),

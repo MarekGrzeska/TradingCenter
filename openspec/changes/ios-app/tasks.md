@@ -40,13 +40,13 @@
 
 ## 6. M2 · Wykres
 
-- [ ] 6.1 Wyspa na `tc-chart`: wszystkie prymitywy, okno czasu, dociąganie starszych świec
-- [ ] 6.2 Interwały spośród zbieranych, lista instrumentów z wyszukiwarką
-- [ ] 6.3 Wskaźniki z katalogu archiwum, wybór zapamiętany per instrument
-- [ ] 6.4 Rysunki agenta: dotknięcie → arkusz z polami cen i etykietą, zapis i usunięcie przez kontrakt rysunków
-- [ ] 6.5 Polecenia wykresu agenta z własnym numerem na urządzeniu
-- [ ] 6.6 Układ poziomy na pełnym ekranie, celownik z OHLC na przytrzymanie
-- [ ] 6.7 Test strony wyspy: żądanie sieciowe zablokowane, wykres rysuje się z danych z mostu
+- [x] 6.1 Wyspa na `tc-chart`: wszystkie prymitywy, okno czasu, dociąganie starszych świec
+- [x] 6.2 Interwały spośród zbieranych, lista instrumentów z wyszukiwarką
+- [x] 6.3 Wskaźniki z katalogu archiwum, wybór zapamiętany per instrument
+- [x] 6.4 Rysunki agenta: dotknięcie → arkusz z polami cen i etykietą, zapis i usunięcie przez kontrakt rysunków
+- [x] 6.5 Polecenia wykresu agenta z własnym numerem na urządzeniu
+- [x] 6.6 Układ poziomy na pełnym ekranie, celownik z OHLC na przytrzymanie
+- [x] 6.7 Test strony wyspy: żądanie sieciowe zablokowane, wykres rysuje się z danych z mostu
 
 ## 7. M3 · Agent
 

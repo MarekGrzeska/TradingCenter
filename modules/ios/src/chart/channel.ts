@@ -12,42 +12,46 @@ export interface Channel {
   reset(): void;
 }
 
+/** What the page forgets on a reload and so is said again, in this order, ahead of the series. */
+const STICKY = ["theme", "drawings", "indicators", "select"] as const;
+type Sticky = (typeof STICKY)[number];
+const isSticky = (kind: ToPage["kind"]): kind is Sticky => (STICKY as readonly string[]).includes(kind);
+
 export function createChannel(post: (text: string) => void): Channel {
   let isReady = false;
+  // What waits for the page: the sticky messages (latest of each kind), the series, then everything else in order.
   let queue: ToPage[] = [];
-  // Remembered across a reload of the page, which loses everything it drew.
-  let theme: ToPage | null = null;
+  const sticky = new Map<Sticky, ToPage>();
   let lastSnapshot: ToPage[] = [];
 
   const deliver = (message: ToPage) => post(JSON.stringify(message));
+  const standing = () => STICKY.flatMap((kind) => sticky.get(kind) ?? []);
 
   return {
     send(message) {
-      if (message.kind === "theme") theme = message;
-      if (!isReady) {
-        queue.push(message);
+      if (isSticky(message.kind)) {
+        sticky.set(message.kind, message);
+        if (isReady) deliver(message);
         return;
       }
-      deliver(message);
+      if (!isReady) queue.push(message);
+      else deliver(message);
     },
     snapshot(resolution, bars) {
       lastSnapshot = snapshotMessages(resolution, bars);
-      if (!isReady) {
-        queue = queue.filter((m) => m.kind === "theme");
-        queue.push(...lastSnapshot);
-        return;
-      }
-      for (const part of lastSnapshot) deliver(part);
+      // A new snapshot makes the bars and pages of the old series pointless; a focus still means something.
+      queue = queue.filter((m) => m.kind === "focus");
+      if (isReady) for (const part of lastSnapshot) deliver(part);
     },
     ready() {
       isReady = true;
       const waiting = queue;
       queue = [];
-      for (const message of waiting) deliver(message);
+      for (const message of [...standing(), ...lastSnapshot, ...waiting]) deliver(message);
     },
     reset() {
       isReady = false;
-      queue = [...(theme === null ? [] : [theme]), ...lastSnapshot];
+      queue = [];
     },
   };
 }
