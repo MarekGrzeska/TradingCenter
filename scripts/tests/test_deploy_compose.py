@@ -209,3 +209,19 @@ def test_the_english_host_only_carries_traffic_to_agentic_english() -> None:
     assert "flush_interval -1" in english
     assert "encode" not in english
     assert "import cors" not in english
+
+
+NIL_GUID = "00000000-0000-0000-0000-000000000000"
+
+
+def test_the_iphone_app_is_admitted_where_it_reads_and_never_to_telegram_or_youtube() -> None:
+    """ios-app: its registration is in the browser lists of both gateways and in three of the workbench's REST lists. The
+    Telegram and YouTube lists stay without it, and an unset id is a nil GUID no token carries, not an empty entry."""
+    ios = "${IOS_APPLICATION_ID:-" + NIL_GUID + "}"
+    workbench = SERVICES["workbench"]["environment"]
+    for name in ("REST_CALLER_APPLICATION_IDS", "ALERTS_REST_CALLER_APPLICATION_IDS", "STRATEGIES_REST_CALLER_APPLICATION_IDS"):
+        assert ios in workbench[name]
+    for name in ("TELEGRAM_REST_CALLER_APPLICATION_IDS", "YOUTUBE_REST_CALLER_APPLICATION_IDS"):
+        assert "IOS_APPLICATION_ID" not in workbench[name]
+    for gateway in ("gateway", "gateway-live"):
+        assert ios in SERVICES[gateway]["environment"]["BROWSER_CALLER_APPLICATION_IDS"]

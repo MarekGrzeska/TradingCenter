@@ -63,7 +63,7 @@ services:
       CAPITAL_PASSWORD: ${CAPITAL_PASSWORD:?}
       # The terminal reads the account directly; nothing else is a browser. The workbench and trading-mcp reach the
       # gateway by name with the key, which the gateway names a module caller by itself.
-      BROWSER_CALLER_APPLICATION_IDS: '["${TERMINAL_APPLICATION_ID:?}"]'
+      BROWSER_CALLER_APPLICATION_IDS: '["${TERMINAL_APPLICATION_ID:?}","${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}"]'
       MODULE_CALLER_APPLICATION_IDS: "[]"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:80/', timeout=3)"]
@@ -157,14 +157,15 @@ services:
       # Every package's `/mcp` and `/team-tools/mcp`: the operator's own MCP client and the agent on this server, both as
       # the operator, nothing else (operator-mcp-access, operator-agent-on-telegram).
       TOOL_CALLER_APPLICATION_IDS: ${CLAUDE_CODE_APPLICATION_ID:?},${AGENT_APPLICATION_ID:?}
-      REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${POCKET_APPLICATION_ID:?}
+      REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${POCKET_APPLICATION_ID:?},${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}
       # Admitted to `/telegram`'s account, bots, recipients and assignments alone: the operator's `az` (a public Microsoft
       # client id) and the terminal, which is where the account is logged in and the purposes are assigned.
       TELEGRAM_REST_CALLER_APPLICATION_IDS: 04b07795-8ddb-461a-bbee-02f9e1bf7b46,${TERMINAL_APPLICATION_ID:?}
       YOUTUBE_REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?}
-      # The rules decide who is told what: the terminal alone writes them.
-      ALERTS_REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?}
-      STRATEGIES_REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?}
+      # The rules decide who is told what: the terminal writes them, and the iPhone app (IOS_APPLICATION_ID, the nil GUID
+      # when it is not set — an id no token carries) switches them and registers its device. Not the Telegram or YouTube lists.
+      ALERTS_REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}
+      STRATEGIES_REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}
 
       SCHEDULER_ENABLED: "true"
 
@@ -226,7 +227,7 @@ services:
       LIVE_ACCOUNT_ID: ${LIVE_ACCOUNT_ID:-}
       LIVE_ORDER_LIMITS: ${LIVE_ORDER_LIMITS:-}
       # The terminal reads the live account and may close everything on it; nothing else is a browser here.
-      BROWSER_CALLER_APPLICATION_IDS: '["${TERMINAL_APPLICATION_ID:?}"]'
+      BROWSER_CALLER_APPLICATION_IDS: '["${TERMINAL_APPLICATION_ID:?}","${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}"]'
       MODULE_CALLER_APPLICATION_IDS: "[]"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:80/', timeout=3)"]

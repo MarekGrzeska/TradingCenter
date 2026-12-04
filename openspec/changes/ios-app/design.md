@@ -78,6 +78,9 @@ do workbencha, gatewaya demo i gatewaya live, pre-autoryzacje jak dla pocketa (b
 z zakresem danego odbiorcy, a `getToken(audience)` trzyma cache dla każdego odbiorcy w `expo-secure-store`
 (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`). W `docker-compose.yml` `IOS_APPLICATION_ID` trafia do list `BROWSER_` obu
 gatewayów oraz do `REST_`, `ALERTS_REST_` i `STRATEGIES_REST_CALLER_APPLICATION_IDS`.
+`IOS_APPLICATION_ID` jest zmienną *opcjonalną* (nie w `env.required`): brak oznacza GUID zerowy, którego żaden
+token nie niesie, więc listy zachowują kształt, a deploy bez rejestracji nie staje. Aplikacja zostaje wpuszczona dopiero
+przez `terraform apply` i wpisanie zmiennej, bez kolejności „najpierw sekret, potem merge”.
 
 *Odrzucone:*
 - **Platforma mobilna dodana do rejestracji terminala**: zgoda i odcięcie byłyby wspólne z terminalem. Pocket z tego
@@ -116,8 +119,8 @@ transkrypcji, bo workbench zapisuje ją w całości.
   zapytań gatewaya w logach pokaże, czy to wystarcza.
 - **[Zamknięcie wszystkiego palcem w kieszeni]** → Face ID przed każdym zapisem, pytanie z listą, blokada bez sieci.
   Gateway i tak przyjmuje od aplikacji tylko odczyt i to jedno wywołanie.
-- **[Pusta zmienna `IOS_APPLICATION_ID` zatrzyma deploy]** → kolejność: Terraform `apply`, sekret w `vps`, potem
-  merge zmiany w `docker-compose.yml`. Tak samo jak przy pockecie.
+- **[Pusta zmienna `IOS_APPLICATION_ID` zatrzyma deploy]** → zmienna jest opcjonalna, a brak to GUID zerowy w listach.
+  Aplikację włącza `terraform apply` i `fill-github-environment.sh`, bez wymaganej kolejności względem merge.
 
 ## Migration Plan
 

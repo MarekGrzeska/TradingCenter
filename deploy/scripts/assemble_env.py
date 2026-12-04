@@ -25,6 +25,8 @@ OPTIONAL = (
     "AGENT_CHECKINS",
     # The live account (live-account-trading): off, the usual state, unless LIVE_TRADING says `on` — then every one of
     # LIVE_REQUIRED must be there, and the switch for the agent's writes on it keeps its own default.
+    # The iPhone app (ios-app): absent, the compose file puts a nil GUID in its caller lists and the app is simply not admitted.
+    "IOS_APPLICATION_ID",
     "LIVE_TRADING",
     "AGENT_LIVE_ACCOUNT_WRITES",
     "LIVE_CAPITAL_API_KEY",
