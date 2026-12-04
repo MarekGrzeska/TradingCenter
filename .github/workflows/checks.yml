@@ -114,8 +114,9 @@ jobs:
           # See the `package-list` output above for why this is diff ∩ directory. Assembled without jq, which is on the
           # runner but not in the `/usr/bin:/bin` this step's own test pins — green in CI, unrunnable where it is tested.
           # Python packages only: the `packages` job runs uv in each, and `tc-chart` is TypeScript (its tests run in the
-          # consumers' jobs). A package counts as Python when it has a `pyproject.toml`.
-          all_pkgs="$(for d in packages/*/; do [ -f "$d/pyproject.toml" ] && basename "$d"; done)"
+          # consumers' jobs). A directory with a `package.json` is the TypeScript kind; any other name is kept, so the
+          # matrix-safety guard below still sees it.
+          all_pkgs="$(for d in packages/*/; do [ -f "${d}package.json" ] || basename "$d"; done)"
           touched="$(printf '%s\n' "$changed" | sed -n 's|^packages/\([^/]*\)/.*|\1|p' | sort -u)"
           # Read line by line rather than `for p in $list`: word splitting would cut a directory name containing a
           # space into two names that both look fine, and the guard below would wave the matrix entry through.
