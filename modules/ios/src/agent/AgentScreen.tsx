@@ -47,7 +47,8 @@ export function AgentScreen() {
   const chat = useConversation(api);
   const router = useRouter();
   const [draft, setDraft] = useState("");
-  const [sheet, setSheet] = useState<"sessions" | "models" | null>(null);
+  const [view, setView] = useState<"list" | "chat">("list");
+  const [sheet, setSheet] = useState<"models" | null>(null);
   const running = chat.streaming !== null;
 
   if (chat.loading) return <Loading />;
@@ -59,15 +60,46 @@ export function AgentScreen() {
     chat.send(text);
   };
 
+  if (view === "list") {
+    return (
+      <Page style={{ padding: 0, gap: 0 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: space.l }}>
+          <Text style={{ ...type.title, color: colors.text }}>Rozmowy</Text>
+          <Button label="Nowa rozmowa" onPress={() => { chat.startNew(); setView("chat"); }} />
+        </View>
+        {chat.error === null ? null : (
+          <Pressable onPress={chat.dismissError} accessibilityRole="alert" accessibilityLabel={chat.error}>
+            <Text style={{ ...type.small, color: colors.down, paddingHorizontal: space.l }}>{chat.error}</Text>
+          </Pressable>
+        )}
+        <FlatList
+          data={chat.sessions}
+          keyExtractor={(s) => String(s.id)}
+          contentContainerStyle={{ padding: space.l, gap: space.s }}
+          ListEmptyComponent={<Text style={{ ...type.body, color: colors.muted }}>Brak rozmów — zacznij pierwszą.</Text>}
+          renderItem={({ item }) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.title ?? `Rozmowa ${item.id}`}
+              onPress={() => { chat.open(item.id); setView("chat"); }}
+              style={{ backgroundColor: colors.surface, borderRadius: radius.card, padding: space.l, minHeight: 44, gap: space.xs }}
+            >
+              <Text style={{ ...type.heading, color: colors.text }} numberOfLines={1}>{item.title ?? `Rozmowa ${item.id}`}</Text>
+              <Text style={{ ...type.small, color: colors.muted }}>{item.lastActiveAt.toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}</Text>
+            </Pressable>
+          )}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page style={{ padding: 0, gap: 0 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: space.l }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Rozmowy" onPress={() => setSheet("sessions")} style={{ minHeight: 44, justifyContent: "center" }}>
-          <Text style={{ ...type.heading, color: colors.text }}>{chat.sessions.find((s) => s.id === chat.sessionId)?.title ?? "Nowa rozmowa"} ▾</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, padding: space.l }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Wróć do rozmów" onPress={() => setView("list")} style={{ minHeight: 44, minWidth: 32, justifyContent: "center" }}>
+          <Text style={{ ...type.heading, color: colors.accent }}>‹</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Model" onPress={() => setSheet("models")} style={{ minHeight: 44, justifyContent: "center" }}>
-          <Text style={{ ...type.small, color: colors.accent }}>{chat.models.find((m) => m.id === chat.modelId)?.displayName ?? "model"}</Text>
-        </Pressable>
+        <Text numberOfLines={1} style={{ ...type.heading, color: colors.text, flex: 1 }}>{chat.sessions.find((s) => s.id === chat.sessionId)?.title ?? "Nowa rozmowa"}</Text>
       </View>
 
       <FlatList
@@ -97,6 +129,9 @@ export function AgentScreen() {
         </Pressable>
       )}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Model" onPress={() => setSheet("models")} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: space.l }}>
+          <Text style={{ ...type.small, color: colors.accent }}>{chat.models.find((m) => m.id === chat.modelId)?.displayName ?? "model"} ▴</Text>
+        </Pressable>
         <View style={{ flexDirection: "row", gap: space.s, padding: space.m, alignItems: "flex-end" }}>
           <TextInput
             accessibilityLabel="Wiadomość"
@@ -111,20 +146,6 @@ export function AgentScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      {sheet === "sessions" ? (
-        <Sheet title="Rozmowy" onClose={() => setSheet(null)}>
-          <Button label="Nowa rozmowa" onPress={() => { chat.startNew(); setSheet(null); }} />
-          <FlatList
-            data={chat.sessions}
-            keyExtractor={(s) => String(s.id)}
-            renderItem={({ item }) => (
-              <Pressable accessibilityRole="button" accessibilityLabel={item.title ?? `Rozmowa ${item.id}`} onPress={() => { chat.open(item.id); setSheet(null); }} style={{ padding: space.m, minHeight: 44 }}>
-                <Text style={{ ...type.body, color: item.id === chat.sessionId ? colors.accent : colors.text }}>{item.title ?? `Rozmowa ${item.id}`}</Text>
-              </Pressable>
-            )}
-          />
-        </Sheet>
-      ) : null}
       {sheet === "models" ? (
         <Sheet title="Model" onClose={() => setSheet(null)}>
           {chat.models.map((m) => (

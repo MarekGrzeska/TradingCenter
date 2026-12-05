@@ -3,12 +3,12 @@
 import { RESOLUTIONS, type ChartFocusRequest, type Resolution } from "@tradingcenter/chart";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useApp } from "../app-context.tsx";
 import type { FromPage } from "../chart/bridge.ts";
 import type { Applied } from "../chart/chartCommand.ts";
 import { IslandChart, type IslandChartHandle } from "../chart/IslandChart.tsx";
-import { DrawingSheet, IndicatorSheet, InstrumentSheet } from "../chart/Sheets.tsx";
+import { DrawingSheet, IndicatorSheet, InstrumentSheet, IntervalSheet } from "../chart/Sheets.tsx";
 import { Page } from "../components/ui.tsx";
 import { createMarketApi } from "../market/candles.ts";
 import { useCandleFeed } from "../market/useCandleFeed.ts";
@@ -26,7 +26,7 @@ export function MarketScreen() {
   const [channel, setChannel] = useState<IslandChartHandle["channel"] | null>(null);
   const [symbol, setSymbol] = useState("US100");
   const [resolution, setResolution] = useState<Resolution>("MINUTE_5");
-  const [sheet, setSheet] = useState<"instruments" | "indicators" | null>(null);
+  const [sheet, setSheet] = useState<"instruments" | "intervals" | "indicators" | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [window, setWindow] = useState<{ from: number; to: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -92,20 +92,9 @@ export function MarketScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={`${t.chart.instruments}: ${symbol}`} onPress={() => setSheet("instruments")} style={{ minHeight: 44, justifyContent: "center" }}>
           <Text style={{ ...type.heading, color: colors.text }}>{symbol} ▾</Text>
         </Pressable>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, alignItems: "center" }} style={{ flex: 1 }}>
-          {intervals.map((r) => (
-            <Pressable
-              key={r}
-              accessibilityRole="button"
-              accessibilityLabel={SHORT[r]}
-              accessibilityState={{ selected: r === resolution }}
-              onPress={() => setResolution(r)}
-              style={{ paddingHorizontal: space.m, minHeight: 36, justifyContent: "center", borderRadius: radius.chip, backgroundColor: r === resolution ? colors.accent : colors.surface2 }}
-            >
-              <Text style={{ ...type.small, fontWeight: "600", color: r === resolution ? colors.onAccent : colors.text }}>{SHORT[r]}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t.chart.intervals}: ${SHORT[resolution]}`} onPress={() => setSheet("intervals")} style={{ minHeight: 44, justifyContent: "center", flex: 1 }}>
+          <Text style={{ ...type.heading, color: colors.text }}>{SHORT[resolution]} ▾</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t.chart.indicators} onPress={() => setSheet("indicators")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: space.s }}>
           <Text style={{ ...type.small, fontWeight: "600", color: indicators.failed.length > 0 ? colors.warn : colors.accent }}>ƒ {indicators.selections.length}</Text>
         </Pressable>
@@ -127,6 +116,18 @@ export function MarketScreen() {
           onPick={(s) => {
             setSheet(null);
             setSymbol(s);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === "intervals" ? (
+        <IntervalSheet
+          intervals={intervals}
+          current={resolution}
+          label={(r) => SHORT[r as Resolution]}
+          onPick={(r) => {
+            setSheet(null);
+            setResolution(r as Resolution);
           }}
           onClose={() => setSheet(null)}
         />

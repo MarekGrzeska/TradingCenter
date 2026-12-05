@@ -1,5 +1,5 @@
 // Archiwa: what the three archives hold, for reading — Polymarket's tracked events and their prices, the news headlines, the
-// posts of the accounts followed. A viewer may read all three; only an admin is offered the one write here, keeping a headline.
+// posts of the accounts followed. A viewer may read all three; only an admin is offered writes: managing the Polymarket observations (as the pocket does) and keeping a headline.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Linking, Text } from "react-native";
@@ -8,35 +8,14 @@ import type { Http } from "../api/http.ts";
 import { canWrite } from "../access/roles.ts";
 import { Reading, Row, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
 import { Page } from "../components/ui.tsx";
-import type { components as Poly } from "../data/contract.polymarket.generated.ts";
+import { PolymarketPane } from "../polymarket/PolymarketPane.tsx";
 import type { components as Social } from "../data/contract.social.generated.ts";
 import { writeErrorText } from "../query.ts";
 import { dayAndClock } from "../signals/format.ts";
 import { colors, type } from "../theme.ts";
 
-type Event = Poly["schemas"]["TrackedEventOut"];
 type News = Social["schemas"]["NewsOut"];
 type Posts = Social["schemas"]["PostsOut"];
-
-/** A probability on 0..1 as a percentage. */
-export const asPercent = (p: number | null): string => (p === null ? "—" : `${Math.round(p * 100)}%`);
-
-function PolymarketPane({ http }: { http: Http }) {
-  const events = useRead<Event[]>(http, "/polymarket/events");
-  return (
-    <Reading query={events}>
-      {(list) =>
-        list.length === 0 ? <Text style={{ ...type.body, color: colors.muted }}>Brak śledzonych wydarzeń.</Text> : list.map((event) => (
-          <Row
-            key={event.id}
-            title={event.title}
-            meta={event.markets.slice(0, 3).map((m) => `${m.label ?? m.question}: ${m.outcomes.map((o) => `${o.name} ${asPercent(o.price)}`).join(" / ")}`).join("\n")}
-          />
-        ))
-      }
-    </Reading>
-  );
-}
 
 function NewsPane({ http, writable }: { http: Http; writable: boolean }) {
   const client = useQueryClient();
@@ -89,7 +68,7 @@ export function ArchivesScreen() {
   return (
     <Page style={{ padding: 0, gap: 0 }}>
       <Segmented<"polymarket" | "news" | "social"> value={pane} onChange={setPane} options={[{ value: "polymarket", label: "Polymarket" }, { value: "news", label: "News" }, { value: "social", label: "Social" }]} />
-      {pane === "polymarket" ? <PolymarketPane http={workbench} /> : pane === "news" ? <NewsPane http={workbench} writable={canWrite(me.roles)} /> : <SocialPane http={workbench} />}
+      {pane === "polymarket" ? <PolymarketPane http={workbench} writable={canWrite(me.roles)} /> : pane === "news" ? <NewsPane http={workbench} writable={canWrite(me.roles)} /> : <SocialPane http={workbench} />}
     </Page>
   );
 }

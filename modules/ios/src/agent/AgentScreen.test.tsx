@@ -7,25 +7,34 @@ const msg = (id: number, role: string, content: string, tool_calls: unknown[] = 
 
 function workbench(messages: unknown[]) {
   return fakeHttp({
-    "/agent/models": [{ id: "m", display_name: "Model", cost_rank: 1, input_rate_per_1m: "1", output_rate_per_1m: "1" }],
-    "/agent/sessions": [{ id: 1, title: "Rozmowa o US100", current_model_id: "m", created_at: "2026-12-04T10:00:00Z", last_active_at: "2026-12-04T10:00:00Z" }],
-    "/agent/sessions/1/messages": messages,
+    "/models": [{ id: "m", display_name: "Model", cost_rank: 1, input_rate_per_1m: "1", output_rate_per_1m: "1" }],
+    "/sessions": [{ id: 1, title: "Rozmowa o US100", current_model_id: "m", created_at: "2026-12-04T10:00:00Z", last_active_at: "2026-12-04T10:00:00Z" }],
+    "/sessions/1/messages": messages,
   });
 }
 
+/** The tab opens on the list; a conversation is entered from it. */
+const enter = async () => fireEvent.press(await screen.findByRole("button", { name: "Rozmowa o US100" }));
+
 describe("AgentScreen", () => {
-  it("opens on the newest conversation with its transcript, formatted", async () => {
+  it("opens on the list of conversations, enters one with its transcript, formatted, and comes back", async () => {
     await renderScreen(<AgentScreen />, { workbench: workbench([msg(1, "operator", "Co z US100?"), msg(2, "agent", "To jest **ważne**")]) });
+    expect(screen.queryByLabelText("Wiadomość")).toBeNull();
+
+    await enter();
 
     expect(await screen.findByText("Co z US100?")).toBeTruthy();
     expect(screen.getByText("ważne")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Rozmowy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Model" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Wróć do rozmów" }));
+    expect(await screen.findByRole("button", { name: "Nowa rozmowa" })).toBeTruthy();
   });
 
   it("offers 'show on chart' on a reply that set the chart, and takes the operator to it", async () => {
     const navigate = jest.fn();
     (globalThis as { navigate?: unknown }).navigate = navigate;
     await renderScreen(<AgentScreen />, { workbench: workbench([msg(2, "agent", "Ustawiłem wykres", [toolCall("set_chart")])]) });
+    await enter();
 
     await fireEvent.press(await screen.findByRole("button", { name: "Pokaż na wykresie" }));
 
@@ -34,6 +43,7 @@ describe("AgentScreen", () => {
 
   it("offers it on no other reply, nor on a set_chart the module refused", async () => {
     await renderScreen(<AgentScreen />, { workbench: workbench([msg(2, "agent", "Odmowa", [toolCall("set_chart", "refused")]), msg(3, "agent", "Zwykła", [toolCall("get_candles")])]) });
+    await enter();
     await screen.findByText("Zwykła");
 
     expect(screen.queryByRole("button", { name: "Pokaż na wykresie" })).toBeNull();
@@ -42,6 +52,7 @@ describe("AgentScreen", () => {
   it("sends nothing for an empty message", async () => {
     const http = workbench([]);
     await renderScreen(<AgentScreen />, { workbench: http });
+    await enter();
     await screen.findByLabelText("Wiadomość");
 
     expect(screen.getByRole("button", { name: "Wyślij" }).props.accessibilityState.disabled).toBe(true);

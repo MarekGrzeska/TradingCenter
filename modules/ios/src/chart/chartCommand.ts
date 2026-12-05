@@ -20,7 +20,7 @@ export async function readCursor(store: KeyValue): Promise<number> {
 export function createChartCommandApi(http: Http) {
   return {
     async since(after: number, signal: AbortSignal): Promise<AgentCommand | null> {
-      return http.json<AgentCommand | null>(`/agent/chart?after=${after}`, { signal });
+      return http.json<AgentCommand | null>(`/chart?after=${after}`, { signal });
     },
   };
 }

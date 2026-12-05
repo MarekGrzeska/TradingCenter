@@ -1,7 +1,7 @@
 // The three sheets the chart opens: the instruments (with a search), the indicators (chosen from the archive's catalogue,
 // params edited as numbers) and one drawing (its prices and label, saved or deleted through the drawings contract).
 import { useState, type ReactNode } from "react";
-import { FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Button } from "../components/ui.tsx";
 import type { components } from "../data/contract.agent.generated.ts";
 import { defaultParams, newKey, type CatalogueEntry, type Selection } from "../market/indicators.ts";
@@ -9,14 +9,18 @@ import { t } from "../strings.ts";
 import { colors, radius, space, type } from "../theme.ts";
 import { editToPatch, priceFields, type Drawing } from "./drawings.ts";
 
-export function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+/** `scroll` false for a sheet that holds a list of its own: a list inside a scroller loses its virtualization. */
+export function Sheet({ title, onClose, children, scroll = true }: { title: string; onClose(): void; children: ReactNode; scroll?: boolean }) {
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel={t.chart.cancel} style={{ flex: 1, backgroundColor: "#000a" }} onPress={onClose} />
-      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: space.l, maxHeight: "75%", gap: space.m }}>
-        <Text accessibilityRole="header" style={{ ...type.heading, color: colors.text }}>{title}</Text>
-        {children}
-      </View>
+      {/* Lifted by the keyboard: a sheet is anchored to the bottom, which is exactly where the keyboard opens. */}
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+        <Pressable accessibilityLabel={t.chart.cancel} style={{ flex: 1, backgroundColor: "#000a" }} onPress={onClose} />
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: space.l, maxHeight: "85%", gap: space.m }}>
+          <Text accessibilityRole="header" style={{ ...type.heading, color: colors.text }}>{title}</Text>
+          {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.m }}>{children}</ScrollView> : children}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -27,7 +31,7 @@ export function InstrumentSheet({ symbols, current, onPick, onClose }: { symbols
   const [query, setQuery] = useState("");
   const shown = symbols.filter((s) => s.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <Sheet title={t.chart.instruments} onClose={onClose}>
+    <Sheet title={t.chart.instruments} onClose={onClose} scroll={false}>
       <TextInput accessibilityLabel={t.chart.search} placeholder={t.chart.search} placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} value={query} onChangeText={setQuery} style={fieldStyle} />
       <FlatList
         data={shown}
@@ -39,6 +43,18 @@ export function InstrumentSheet({ symbols, current, onPick, onClose }: { symbols
           </Pressable>
         )}
       />
+    </Sheet>
+  );
+}
+
+export function IntervalSheet({ intervals, current, label, onPick, onClose }: { intervals: string[]; current: string; label(interval: string): string; onPick(interval: string): void; onClose(): void }) {
+  return (
+    <Sheet title={t.chart.intervals} onClose={onClose}>
+      {intervals.map((item) => (
+        <Pressable key={item} accessibilityRole="button" accessibilityLabel={label(item)} onPress={() => onPick(item)} style={{ padding: space.m, minHeight: 44 }}>
+          <Text style={{ ...type.body, color: item === current ? colors.accent : colors.text, fontWeight: item === current ? "700" : "400" }}>{label(item)}</Text>
+        </Pressable>
+      ))}
     </Sheet>
   );
 }
@@ -64,7 +80,7 @@ export function IndicatorSheet({
 
   if (adding) {
     return (
-      <Sheet title={t.chart.addIndicator} onClose={() => setAdding(false)}>
+      <Sheet title={t.chart.addIndicator} onClose={() => setAdding(false)} scroll={false}>
         <TextInput accessibilityLabel={t.chart.search} placeholder={t.chart.search} placeholderTextColor={colors.muted} autoCorrect={false} value={query} onChangeText={setQuery} style={fieldStyle} />
         <FlatList
           data={offered}
@@ -89,7 +105,7 @@ export function IndicatorSheet({
   }
 
   return (
-    <Sheet title={t.chart.indicators} onClose={onClose}>
+    <Sheet title={t.chart.indicators} onClose={onClose} scroll={false}>
       <ScrollView contentContainerStyle={{ gap: space.m }}>
         {selections.length === 0 ? <Text style={{ ...type.body, color: colors.muted }}>{t.chart.noIndicators}</Text> : null}
         {selections.map((selection) => (

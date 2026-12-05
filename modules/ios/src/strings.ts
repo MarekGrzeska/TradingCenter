@@ -15,6 +15,7 @@ export const t = {
   loading: "Wczytuję…",
   chart: {
     instruments: "Instrumenty",
+    intervals: "Interwały",
     search: "Szukaj instrumentu",
     indicators: "Wskaźniki",
     noIndicators: "Brak wskaźników",
