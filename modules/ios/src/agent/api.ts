@@ -1,4 +1,4 @@
-// The conversation as the phone talks to it: the same routes as the terminal and pocket (`/agent/...`), the turn read as it
+// The conversation as the phone talks to it: the same routes as the terminal and pocket (`/...`), the turn read as it
 // arrives. A refusal (402 the cost limit, 409, 422) reaches the screen with the module's own words.
 import type { Http } from "../api/http.ts";
 import type { components } from "../data/contract.agent.generated.ts";
@@ -61,27 +61,27 @@ export interface AgentApi {
 export function createAgentApi(http: Http): AgentApi {
   return {
     async listModels(signal) {
-      return (await http.json<Wire["ModelOut"][]>("/agent/models", { signal })).map((m) => ({ id: m.id, displayName: m.display_name, costRank: m.cost_rank }));
+      return (await http.json<Wire["ModelOut"][]>("/models", { signal })).map((m) => ({ id: m.id, displayName: m.display_name, costRank: m.cost_rank }));
     },
     async listSessions(signal) {
-      return (await http.json<Wire["SessionOut"][]>("/agent/sessions", { signal })).map(mapSession);
+      return (await http.json<Wire["SessionOut"][]>("/sessions", { signal })).map(mapSession);
     },
     async createSession(modelId, signal) {
-      return mapSession(await http.json<Wire["SessionOut"]>("/agent/sessions", { method: "POST", body: modelId === null ? {} : { model_id: modelId }, signal }));
+      return mapSession(await http.json<Wire["SessionOut"]>("/sessions", { method: "POST", body: modelId === null ? {} : { model_id: modelId }, signal }));
     },
     async setModel(sessionId, modelId, signal) {
-      return mapSession(await http.json<Wire["SessionOut"]>(`/agent/sessions/${sessionId}`, { method: "PATCH", body: { model_id: modelId }, signal }));
+      return mapSession(await http.json<Wire["SessionOut"]>(`/sessions/${sessionId}`, { method: "PATCH", body: { model_id: modelId }, signal }));
     },
     async listMessages(sessionId, signal) {
-      return (await http.json<Wire["MessageOut"][]>(`/agent/sessions/${sessionId}/messages`, { signal })).map(mapMessage);
+      return (await http.json<Wire["MessageOut"][]>(`/sessions/${sessionId}/messages`, { signal })).map(mapMessage);
     },
     async sendMessage(sessionId, content, signal) {
-      const response = await http.raw(`/agent/sessions/${sessionId}/messages`, { method: "POST", body: { content }, signal });
+      const response = await http.raw(`/sessions/${sessionId}/messages`, { method: "POST", body: { content }, signal });
       if (response.body === null) throw new Error("the workbench answered the turn with no body to read");
       return readAgentStream(response.body);
     },
     async stop(sessionId, signal) {
-      await http.raw(`/agent/sessions/${sessionId}/stop`, { method: "POST", signal });
+      await http.raw(`/sessions/${sessionId}/stop`, { method: "POST", signal });
     },
   };
 }

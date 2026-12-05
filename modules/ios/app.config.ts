@@ -10,6 +10,8 @@ const config: ExpoConfig = {
   orientation: "default",
   userInterfaceStyle: "dark",
   backgroundColor: "#14120F",
+  // Drawn by `scripts/make-icon.py`: 1024x1024, no alpha.
+  icon: "./assets/icon.png",
   platforms: ["ios"],
   ios: {
     // [BUNDLE_ID] is set with the operator's Apple Developer account (design.md, open question).
@@ -25,7 +27,8 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     ["expo-local-authentication", { faceIDPermission: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live." }],
-    "expo-notifications",
+    // A free Apple account cannot sign the Push Notifications capability: `IOS_PUSH=off` builds without it (the app then simply never registers).
+    ...(process.env.IOS_PUSH === "off" ? [] : ["expo-notifications"]),
   ],
   experiments: { typedRoutes: true },
   extra: {

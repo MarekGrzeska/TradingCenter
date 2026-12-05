@@ -1,5 +1,5 @@
 // The agent's drawings as the phone reads and corrects them: the same routes as the terminal's chart panel
-// (`/agent/drawings`), mapped to the page's vocabulary in epoch seconds.
+// (`/drawings`), mapped to the page's vocabulary in epoch seconds.
 import type { Http } from "../api/http.ts";
 import type { components } from "../data/contract.agent.generated.ts";
 import type { DrawingItem } from "./bridge.ts";
@@ -39,16 +39,16 @@ export interface DrawingsApi {
 export function createDrawingsApi(http: Http): DrawingsApi {
   return {
     async list(symbol, signal) {
-      const raw = await http.json<Wire["ChartDrawingOut"][]>(`/agent/drawings?symbol=${encodeURIComponent(symbol)}`, { signal });
+      const raw = await http.json<Wire["ChartDrawingOut"][]>(`/drawings?symbol=${encodeURIComponent(symbol)}`, { signal });
       return raw.map(toDrawing).filter((d): d is Drawing => d !== null);
     },
     async patch(id, patch) {
-      const drawing = toDrawing(await http.json<Wire["ChartDrawingOut"]>(`/agent/drawings/${id}`, { method: "PATCH", body: patch }));
+      const drawing = toDrawing(await http.json<Wire["ChartDrawingOut"]>(`/drawings/${id}`, { method: "PATCH", body: patch }));
       if (drawing === null) throw new Error(`drawing ${id} came back in a shape this app cannot draw`);
       return drawing;
     },
     async remove(id) {
-      await http.json<unknown>(`/agent/drawings/${id}`, { method: "DELETE" });
+      await http.json<unknown>(`/drawings/${id}`, { method: "DELETE" });
     },
   };
 }

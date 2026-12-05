@@ -12,7 +12,7 @@ export const colors = {
   accent: "#4DA3FF",
   /** Text on the accent colour. */
   onAccent: "#14120F",
-  tabBar: "#181512",
+  tabBar: "#14120F",
   /** Candles and profit; loss. */
   up: "#4CC38A",
   down: "#F2645A",

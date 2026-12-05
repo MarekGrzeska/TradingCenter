@@ -15,6 +15,9 @@ const TABS: { name: TabName; icon: keyof typeof Ionicons.glyphMap }[] = [
   { name: "archives", icon: "library" },
 ];
 
+// Set on every screen: a screen's own `tabBarStyle: undefined` would replace a navigator-wide one and leave the theme's white.
+const BAR = { backgroundColor: colors.tabBar, borderTopColor: colors.line } as const;
+
 export default function TabsLayout() {
   const allowed = tabsFor(useApp().me.roles);
   const { width, height } = useWindowDimensions();
@@ -26,7 +29,6 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.line },
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         sceneStyle: { backgroundColor: colors.bg },
       }}
@@ -38,7 +40,7 @@ export default function TabsLayout() {
           options={{
             title: t.tabs[tab.name],
             tabBarAccessibilityLabel: t.tabs[tab.name],
-            tabBarStyle: tab.name === "market" && landscape ? { display: "none" } : undefined,
+            tabBarStyle: tab.name === "market" && landscape ? { ...BAR, display: "none" } : BAR,
             href: allowed.includes(tab.name) ? undefined : null,
             tabBarIcon: ({ color }) => <Ionicons name={tab.icon} color={String(color)} size={24} />,
           }}
