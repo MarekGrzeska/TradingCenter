@@ -47,7 +47,7 @@ describe("MarketScreen", () => {
     expect(await screen.findByRole("button", { name: /Interwały: H1/ })).toBeTruthy();
   });
 
-  it("switches the instrument from the list, filtered by what is typed", async () => {
+  it("switches the instrument from the list, filtered by what is typed, to an interval it is collected in", async () => {
     await renderScreen(<MarketScreen />, { workbench: workbench({ "/drawings?symbol=BTCUSD": [] }) });
     await fireEvent.press(await screen.findByRole("button", { name: /Instrumenty: US100/ }));
     await fireEvent.changeText(await screen.findByLabelText("Szukaj instrumentu"), "btc");
@@ -56,6 +56,7 @@ describe("MarketScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "BTCUSD" }));
 
     expect(await screen.findByRole("button", { name: /Instrumenty: BTCUSD/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Interwały: H1/ })).toBeTruthy();
   });
 
   it("opens the sheet of a drawing that was tapped, and saves a changed price through the contract", async () => {

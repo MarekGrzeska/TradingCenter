@@ -1,4 +1,4 @@
-import { bandColor, formatChange, formatProbability, groupKeys, marketsForDisplay, parseFilters, sections, UNGROUPED, type Market, type TrackedEvent } from "./model.ts";
+import { bandColor, formatChange, formatProbability, groupKeys, marketsForDisplay, moveFilter, parseFilters, sections, UNGROUPED, type Market, type TrackedEvent } from "./model.ts";
 
 const market = (id: number, price: number | null, resolved: string | null = null): Market => ({ id, question: `q${id}`, label: null, resolvedOutcome: resolved, outcomes: [{ id: id * 10, name: "Tak", price, priceAt: null }] });
 const event = (id: number, title: string, group: string | null): TrackedEvent => ({ id, providerEventId: `e${id}`, title, url: "", group, collection: { state: "collecting", reason: null }, markets: [] });
@@ -11,6 +11,12 @@ describe("polymarket model", () => {
     expect(formatChange(-0.5)).toBe("-50.0 pp");
     expect(formatChange(null)).toBe("—");
     expect(bandColor(null)).toBeNull();
+  });
+
+  it("carries a group's on/off over a rename and forgets a deleted group", () => {
+    expect(moveFilter({ Wybory: false, Fed: true }, "Wybory", "Wybory USA")).toEqual({ "Wybory USA": false, Fed: true });
+    expect(moveFilter({ Wybory: false, Fed: true }, "Wybory", null)).toEqual({ Fed: true });
+    expect(moveFilter({ Fed: true }, "Wybory", "Wybory USA")).toEqual({ Fed: true });
   });
 
   it("orders open markets by their leading price, resolved and unpriced last", () => {

@@ -85,6 +85,7 @@ export function IndicatorSheet({
         <FlatList
           data={offered}
           keyExtractor={(e) => e.id}
+          keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"

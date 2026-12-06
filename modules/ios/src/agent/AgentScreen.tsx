@@ -1,8 +1,8 @@
 // Agent: the conversation with the workbench's agent — the turn as it streams, the tools it called, earlier conversations, the
 // model — and "show on chart" on a reply that set the chart.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useApp } from "../app-context.tsx";
 import { Sheet } from "../chart/Sheets.tsx";
 import { Button, Loading, Page } from "../components/ui.tsx";
@@ -50,6 +50,13 @@ export function AgentScreen() {
   const [view, setView] = useState<"list" | "chat">("list");
   const [sheet, setSheet] = useState<"models" | null>(null);
   const running = chat.streaming !== null;
+  const focused = useIsFocused();
+  const { refresh } = chat;
+
+  // The terminal and the pocket start conversations too: the list is read again whenever it comes on screen.
+  useEffect(() => {
+    if (focused && view === "list") refresh();
+  }, [focused, view, refresh]);
 
   if (chat.loading) return <Loading />;
 
@@ -75,6 +82,8 @@ export function AgentScreen() {
         <FlatList
           data={chat.sessions}
           keyExtractor={(s) => String(s.id)}
+          refreshing={false}
+          onRefresh={refresh}
           contentContainerStyle={{ padding: space.l, gap: space.s }}
           ListEmptyComponent={<Text style={{ ...type.body, color: colors.muted }}>Brak rozmów — zacznij pierwszą.</Text>}
           renderItem={({ item }) => (

@@ -17,8 +17,10 @@ function workbench(messages: unknown[]) {
 const enter = async () => fireEvent.press(await screen.findByRole("button", { name: "Rozmowa o US100" }));
 
 describe("AgentScreen", () => {
-  it("opens on the list of conversations, enters one with its transcript, formatted, and comes back", async () => {
-    await renderScreen(<AgentScreen />, { workbench: workbench([msg(1, "operator", "Co z US100?"), msg(2, "agent", "To jest **ważne**")]) });
+  it("opens on the list of conversations, enters one with its transcript, formatted, and comes back to a list read again", async () => {
+    const http = workbench([msg(1, "operator", "Co z US100?"), msg(2, "agent", "To jest **ważne**")]);
+    const listReads = () => http.calls.filter((c) => c.path === "/sessions").length;
+    await renderScreen(<AgentScreen />, { workbench: http });
     expect(screen.queryByLabelText("Wiadomość")).toBeNull();
 
     await enter();
@@ -26,8 +28,10 @@ describe("AgentScreen", () => {
     expect(await screen.findByText("Co z US100?")).toBeTruthy();
     expect(screen.getByText("ważne")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Model" })).toBeTruthy();
+    const before = listReads();
     await fireEvent.press(screen.getByRole("button", { name: "Wróć do rozmów" }));
     expect(await screen.findByRole("button", { name: "Nowa rozmowa" })).toBeTruthy();
+    expect(listReads()).toBeGreaterThan(before);
   });
 
   it("offers 'show on chart' on a reply that set the chart, and takes the operator to it", async () => {

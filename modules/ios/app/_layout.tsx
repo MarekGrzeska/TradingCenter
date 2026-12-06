@@ -92,7 +92,8 @@ function Services({ name, onSignOut }: { name: string | null; onSignOut(): void 
   if (tabsFor(services.me.roles).length === 0) return <NoAccessScreen name={name} onSignOut={onSignOut} />;
   return (
     <AppProvider value={services}>
-      <PushBridge />
+      {/* Without the entitlement the token request fails: a build with no push asks for no permission it cannot use. */}
+      {Constants.expoConfig?.extra?.["push"] === "off" ? null : <PushBridge />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
     </AppProvider>
   );

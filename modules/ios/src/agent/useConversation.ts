@@ -1,6 +1,5 @@
-// The conversations, resumed rather than started: the newest is picked up on open, and a new one is created on its first
-// message only (a session made every time the tab opens is a list of empty rows). A turn the phone loses — the app went to
-// the background, the connection dropped — keeps running on the workbench, so the reply is read back from the transcript.
+// A new conversation is created on its first message only (one made every time the tab opens is a list of empty rows). A
+// turn the phone loses — background, dropped connection, the operator leaving it — keeps running on the workbench.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { AgentApi, AgentMessage, AgentModel, AgentSession } from "./api.ts";
@@ -27,6 +26,8 @@ export interface Conversation {
   stop(): void;
   open(sessionId: number): void;
   startNew(): void;
+  /** Reads the list of conversations again. */
+  refresh(): void;
   chooseModel(modelId: string): void;
   dismissError(): void;
 }
@@ -50,8 +51,8 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
 
   const turn = useRef<AbortController | null>(null);
   const reading = useRef<AbortController | null>(null);
+  const opening = useRef<AbortController | null>(null);
   const current = useRef<number | null>(null);
-  const unmounted = useRef(false);
 
   const remember = useCallback((id: number | null) => {
     current.current = id;
@@ -66,12 +67,7 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
         if (controller.signal.aborted) return;
         setModels(catalogue);
         setSessions(list);
-        const newest = list[0];
-        if (newest !== undefined) {
-          remember(newest.id);
-          setModelId(newest.currentModelId);
-          setMessages(await api.listMessages(newest.id, controller.signal));
-        }
+        setModelId(list[0]?.currentModelId ?? null);
         setLoading(false);
       } catch (cause) {
         if (controller.signal.aborted) return;
@@ -80,37 +76,59 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
       }
     })();
     return () => controller.abort();
-  }, [api, remember]);
+  }, [api]);
+
+  /** Another conversation on screen: the phone stops reading the running turn (it goes on, on the workbench) and any earlier read. */
+  const leave = useCallback(() => {
+    turn.current?.abort();
+    turn.current = null;
+    opening.current?.abort();
+    opening.current = null;
+    setStreaming(null);
+    setCatchingUp(false);
+  }, []);
 
   const open = useCallback(
     (id: number) => {
-      if (id === current.current) return;
+      leave();
       remember(id);
       setMessages([]);
-      setStreaming(null);
       setModelId(sessions.find((s) => s.id === id)?.currentModelId ?? null);
-      void api.listMessages(id, new AbortController().signal).then(setMessages, (cause: unknown) => setError(messageOf(cause)));
+      const controller = new AbortController();
+      opening.current = controller;
+      void api.listMessages(id, controller.signal).then(
+        (transcript) => {
+          if (!controller.signal.aborted) setMessages(transcript);
+        },
+        (cause: unknown) => {
+          if (!controller.signal.aborted) setError(messageOf(cause));
+        },
+      );
     },
-    [api, remember, sessions],
+    [api, leave, remember, sessions],
   );
 
   const startNew = useCallback(() => {
+    leave();
     remember(null);
     setMessages([]);
-    setStreaming(null);
     setError(null);
-  }, [remember]);
+  }, [leave, remember]);
+
+  const refresh = useCallback(() => {
+    void api.listSessions(new AbortController().signal).then(setSessions, (cause: unknown) => setError(messageOf(cause)));
+  }, [api]);
 
   /** The turn went on without this phone: read the transcript until the agent's reply is in it. */
   const catchUp = useCallback(
-    async (id: number): Promise<AgentMessage[] | null> => {
+    async (id: number, signal: AbortSignal): Promise<AgentMessage[] | null> => {
       setCatchingUp(true);
       try {
-        for (let attempt = 0; attempt < CATCH_UP_TRIES && !unmounted.current; attempt += 1) {
+        for (let attempt = 0; attempt < CATCH_UP_TRIES && !signal.aborted; attempt += 1) {
           // While the app is behind the screen lock the read waits: it would only fail and burn a try.
-          while (AppState.currentState === "background" && !unmounted.current) await pause(500);
+          while (AppState.currentState === "background" && !signal.aborted) await pause(500);
           try {
-            const transcript = await api.listMessages(id, new AbortController().signal);
+            const transcript = await api.listMessages(id, signal);
             if (transcript[transcript.length - 1]?.role === "agent") return transcript;
           } catch {
             // A read that failed is the same as one that found nothing yet.
@@ -119,7 +137,7 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
         }
         return null;
       } finally {
-        setCatchingUp(false);
+        if (!signal.aborted) setCatchingUp(false);
       }
     },
     [api, pause],
@@ -132,26 +150,30 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
       turn.current = controller;
       setError(null);
 
+      // Every write below is the turn's own: once the operator left it (`leave`), its session is no longer the one on screen.
+      const mine = () => !controller.signal.aborted;
       void (async () => {
-        let id: number | null = null;
         try {
           if (current.current === null) {
             const session = await api.createSession(modelId, controller.signal);
+            if (!mine()) return;
             remember(session.id);
             setModelId(session.currentModelId);
           }
-          id = current.current as number;
+          const id = current.current as number;
           // Shown before the workbench confirms it: it stores the message before the model is ever called.
           setMessages((previous) => [...previous, { id: -Date.now(), role: "operator", content, incomplete: false, stopped: false, createdAt: new Date(), toolCalls: [] }]);
           setStreaming({ text: "", toolCalls: [] });
 
-          reading.current = new AbortController();
-          const stop = () => reading.current?.abort();
+          const reader = new AbortController();
+          reading.current = reader;
+          const stop = () => reader.abort();
           controller.signal.addEventListener("abort", stop);
           let finished = false;
           try {
-            const events = await api.sendMessage(id, content, reading.current.signal);
+            const events = await api.sendMessage(id, content, reader.signal);
             for await (const event of events) {
+              if (!mine()) break;
               if (event.kind === "fragment") setStreaming((p) => ({ text: (p?.text ?? "") + event.text, toolCalls: p?.toolCalls ?? [] }));
               else if (event.kind === "toolCall") setStreaming((p) => ({ text: p?.text ?? "", toolCalls: [...(p?.toolCalls ?? []), event.call] }));
               else if (event.kind === "error") setError(event.message);
@@ -162,26 +184,30 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
             if (controller.signal.aborted) throw cause;
           } finally {
             controller.signal.removeEventListener("abort", stop);
-            reading.current = null;
+            if (reading.current === reader) reading.current = null;
           }
 
           let transcript: AgentMessage[] | null;
           if (finished) transcript = await api.listMessages(id, controller.signal);
           else {
             setStreaming((p) => p);
-            transcript = await catchUp(id);
+            transcript = await catchUp(id, controller.signal);
+            if (!mine()) return;
             if (transcript === null) {
               setError("Odpowiedź nie dotarła — sprawdź rozmowę za chwilę");
               transcript = await api.listMessages(id, controller.signal).catch(() => null);
             }
           }
+          if (!mine()) return;
           if (transcript !== null) setMessages(transcript);
           setSessions(await api.listSessions(controller.signal));
         } catch (cause) {
-          if (!controller.signal.aborted) setError(messageOf(cause));
+          if (mine()) setError(messageOf(cause));
         } finally {
-          setStreaming(null);
-          turn.current = null;
+          if (turn.current === controller) {
+            setStreaming(null);
+            turn.current = null;
+          }
         }
       })();
     },
@@ -214,12 +240,11 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
   );
 
   useEffect(() => {
-    unmounted.current = false;
     return () => {
-      unmounted.current = true;
       turn.current?.abort();
+      opening.current?.abort();
     };
   }, []);
 
-  return { messages, streaming, catchingUp, models, modelId, sessions, sessionId, loading, error, send, stop, open, startNew, chooseModel, dismissError: () => setError(null) };
+  return { messages, streaming, catchingUp, models, modelId, sessions, sessionId, loading, error, send, stop, open, startNew, refresh, chooseModel, dismissError: () => setError(null) };
 }
