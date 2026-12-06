@@ -1,6 +1,5 @@
-// What the Polymarket tab renders, from the archive's wire shape: the same rules as the pocket's (a probability is 0..1 until
-// the one place that multiplies; a window the history does not reach is a reason, never a zero; an event with no group is
-// filed under a key that cannot be typed).
+// The pocket's rules on the archive's wire shape: a probability is 0..1 until the one place that multiplies, a window the
+// history does not reach is a reason, never a zero, and an event with no group is filed under a key that cannot be typed.
 import type { components } from "../data/contract.polymarket.generated.ts";
 
 type Schemas = components["schemas"];
@@ -159,6 +158,12 @@ export function sections(events: TrackedEvent[], enabled: Record<string, boolean
   return [...byKey.entries()]
     .sort(([a], [b]) => compareKeys(a, b))
     .map(([key, list]) => ({ key, label: labelFor(key), events: [...list].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" })) }));
+}
+
+/** A group renamed keeps its chip's on/off under the new name; a deleted one (`to` null) leaves nothing behind in storage. */
+export function moveFilter(filters: Record<string, boolean>, from: string, to: string | null): Record<string, boolean> {
+  const { [from]: kept, ...rest } = filters;
+  return to === null || kept === undefined ? rest : { ...rest, [to]: kept };
 }
 
 /** A stored value that is not a map of booleans is dropped rather than trusted: it could hide every event with no way to say why. */

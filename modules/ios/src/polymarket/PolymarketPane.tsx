@@ -1,8 +1,8 @@
-// Polymarket: the observed events as the pocket shows them — grouped under chips that switch a group on and off, a card per
-// event with its leading market and a bar, the markets and their windows when it is opened — and, for an admin, the same
-// management: track, file under a group, remove, rename or delete a group. A viewer reads.
+// Polymarket as the pocket shows it — group chips, a card per event, its markets and windows when opened — and for an admin
+// the same management: track, file under a group, remove, rename or delete a group. A viewer reads.
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { classify, type Http } from "../api/http.ts";
@@ -10,7 +10,7 @@ import { Button, Loading, Problem } from "../components/ui.tsx";
 import { deviceStorage, type KeyValue } from "../storage.ts";
 import { colors, radius, space, type } from "../theme.ts";
 import { createPolymarketApi, type OutcomeChanges, type PolymarketApi } from "./api.ts";
-import { bandColor, formatAge, formatChange, formatProbability, groupKeys, isStale, labelFor, leadingOutcome, marketsForDisplay, parseFilters, sections, type Market, type TrackedEvent, type WindowName } from "./model.ts";
+import { bandColor, formatAge, formatChange, formatProbability, groupKeys, isStale, labelFor, leadingOutcome, marketsForDisplay, moveFilter, parseFilters, sections, type Market, type TrackedEvent, type WindowName } from "./model.ts";
 import { GroupsSheet, MoveSheet, RemoveSheet, TrackSheet } from "./Sheets.tsx";
 
 /** The archive samples once a minute; asking more often redraws the same numbers. */
@@ -72,13 +72,13 @@ function MarketRow({ market, changes, now }: { market: Market; changes: OutcomeC
   );
 }
 
-function EventCard({ api, event, now, onMove, onRemove }: { api: PolymarketApi; event: TrackedEvent; now: Date; onMove?(): void; onRemove?(): void }) {
+function EventCard({ api, event, now, poll, onMove, onRemove }: { api: PolymarketApi; event: TrackedEvent; now: Date; poll: number | false; onMove?(): void; onRemove?(): void }) {
   const [open, setOpen] = useState(false);
   const markets = useMemo(() => marketsForDisplay(event.markets), [event.markets]);
   const headline = markets[0];
   const headlineOutcome = headline === undefined ? undefined : leadingOutcome(headline);
   // Windows are a query per outcome: asked for only while the card is open, and re-read with the archive.
-  const changes = useQuery({ queryKey: ["polymarket", "changes", event.providerEventId], queryFn: ({ signal }) => api.changes(event.providerEventId, signal), enabled: open, refetchInterval: POLL_MS });
+  const changes = useQuery({ queryKey: ["polymarket", "changes", event.providerEventId], queryFn: ({ signal }) => api.changes(event.providerEventId, signal), enabled: open, refetchInterval: poll });
   const byOutcome = useMemo(() => new Map((changes.data ?? []).map((c) => [c.outcomeId, c])), [changes.data]);
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, padding: space.l, gap: space.m }}>
@@ -124,8 +124,10 @@ function EventCard({ api, event, now, onMove, onRemove }: { api: PolymarketApi; 
 export function PolymarketPane({ http, writable, storage = deviceStorage, now = () => new Date() }: { http: Http; writable: boolean; storage?: KeyValue; now?(): Date }) {
   const api = useMemo(() => createPolymarketApi(http), [http]);
   const client = useQueryClient();
-  const events = useQuery({ queryKey: ["polymarket", http.base, "events"], queryFn: ({ signal }) => api.events(signal), refetchInterval: POLL_MS });
-  const groups = useQuery({ queryKey: ["polymarket", http.base, "groups"], queryFn: ({ signal }) => api.groups(signal), refetchInterval: POLL_MS });
+  // Tabs stay mounted: a tab nobody looks at reads nothing.
+  const poll = useIsFocused() ? POLL_MS : false;
+  const events = useQuery({ queryKey: ["polymarket", http.base, "events"], queryFn: ({ signal }) => api.events(signal), refetchInterval: poll });
+  const groups = useQuery({ queryKey: ["polymarket", http.base, "groups"], queryFn: ({ signal }) => api.groups(signal), refetchInterval: poll });
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
   const [loaded, setLoaded] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -141,11 +143,11 @@ export function PolymarketPane({ http, writable, storage = deviceStorage, now = 
     return () => { live = false; };
   }, [storage]);
 
-  const toggle = (key: string) => {
-    const next = { ...enabled, [key]: enabled[key] === false };
+  const remember = (next: Record<string, boolean>) => {
     setEnabled(next);
     void storage.set(FILTERS_KEY, JSON.stringify(next));
   };
+  const toggle = (key: string) => remember({ ...enabled, [key]: enabled[key] === false });
 
   const list = events.data ?? [];
   const known = groups.data ?? [];
@@ -158,7 +160,8 @@ export function PolymarketPane({ http, writable, storage = deviceStorage, now = 
   }
   if (!loaded) return <Loading />;
 
-  const changed = (message: string) => {
+  const changed = (message: string, renamed?: { from: string; to: string | null }) => {
+    if (renamed !== undefined) remember(moveFilter(enabled, renamed.from, renamed.to));
     setSheet(null);
     setNotice(message);
     void client.invalidateQueries({ queryKey: ["polymarket"] });
@@ -196,7 +199,7 @@ export function PolymarketPane({ http, writable, storage = deviceStorage, now = 
           <View key={section.key} style={{ gap: space.s }}>
             <Text accessibilityRole="header" style={{ ...type.kicker, color: colors.muted }}>{section.label}</Text>
             {section.events.map((event) => (
-              <EventCard key={event.providerEventId} api={api} event={event} now={at} onMove={writable ? () => setSheet({ kind: "move", event }) : undefined} onRemove={writable ? () => setSheet({ kind: "remove", event }) : undefined} />
+              <EventCard key={event.providerEventId} api={api} event={event} now={at} poll={poll} onMove={writable ? () => setSheet({ kind: "move", event }) : undefined} onRemove={writable ? () => setSheet({ kind: "remove", event }) : undefined} />
             ))}
           </View>
         ))}

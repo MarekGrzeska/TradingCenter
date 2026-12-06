@@ -36,11 +36,17 @@ export function MarketScreen() {
 
   const pairs = useQuery({ queryKey: ["pairs"], queryFn: ({ signal }) => market.pairs(signal), staleTime: 60_000 });
   const symbols = useMemo(() => [...new Set((pairs.data ?? []).map((p) => p.symbol))].sort(), [pairs.data]);
-  const intervals = useMemo(() => {
-    const held = new Set((pairs.data ?? []).filter((p) => p.symbol === symbol).map((p) => p.resolution));
-    // Before the archive answers, the chart still has its one interval.
-    return RESOLUTIONS.filter((r) => held.has(r) || (held.size === 0 && r === resolution));
-  }, [pairs.data, symbol, resolution]);
+  const held = useMemo(() => new Set((pairs.data ?? []).filter((p) => p.symbol === symbol).map((p) => p.resolution)), [pairs.data, symbol]);
+  // Before the archive answers, the chart still has its one interval.
+  const intervals = useMemo(() => RESOLUTIONS.filter((r) => held.has(r) || (held.size === 0 && r === resolution)), [held, resolution]);
+
+  // An instrument the archive does not collect in this interval moves to the nearest one it does, not to an empty series.
+  useEffect(() => {
+    if (held.size === 0 || held.has(resolution)) return;
+    const at = RESOLUTIONS.indexOf(resolution);
+    const nearest = RESOLUTIONS.filter((r) => held.has(r)).sort((a, b) => Math.abs(RESOLUTIONS.indexOf(a) - at) - Math.abs(RESOLUTIONS.indexOf(b) - at))[0];
+    if (nearest !== undefined) setResolution(nearest);
+  }, [held, resolution]);
 
   const feed = useCandleFeed(market, symbol, resolution, channel);
   const olderBars = useOlderBars(market, symbol, resolution, channel);

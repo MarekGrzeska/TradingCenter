@@ -106,7 +106,10 @@ export function RemoveSheet({ api, event, onClose, onDone }: { api: PolymarketAp
 type GroupMode = { kind: "rename" | "delete"; group: Group } | null;
 
 /** The groups, each with its two acts on the row: renamed in place of the list, deleted after saying where its events go. */
-export function GroupsSheet({ api, groups, onClose, onDone }: { api: PolymarketApi; groups: Group[]; onClose(): void; onDone(notice: string): void }) {
+/** `renamed` says what became of a group's name — a new one, or none — so the chip filter, keyed by name, can follow. */
+type GroupDone = (notice: string, renamed: { from: string; to: string | null }) => void;
+
+export function GroupsSheet({ api, groups, onClose, onDone }: { api: PolymarketApi; groups: Group[]; onClose(): void; onDone: GroupDone }) {
   const [mode, setMode] = useState<GroupMode>(null);
   if (mode?.kind === "rename") return <RenameGroup api={api} group={mode.group} onBack={() => setMode(null)} onDone={onDone} />;
   if (mode?.kind === "delete") return <DeleteGroup api={api} group={mode.group} others={groups.filter((g) => g.id !== mode.group.id)} onBack={() => setMode(null)} onDone={onDone} />;
@@ -129,13 +132,13 @@ export function GroupsSheet({ api, groups, onClose, onDone }: { api: PolymarketA
   );
 }
 
-function RenameGroup({ api, group, onBack, onDone }: { api: PolymarketApi; group: Group; onBack(): void; onDone(notice: string): void }) {
+function RenameGroup({ api, group, onBack, onDone }: { api: PolymarketApi; group: Group; onBack(): void; onDone: GroupDone }) {
   const [name, setName] = useState(group.name);
   const { busy, error, run } = useAct();
   const rename = () =>
     run(async () => {
       const renamed = await api.rename(group.id, name.trim());
-      onDone(`„${group.name}” nazywa się teraz „${renamed.name}”.`);
+      onDone(`„${group.name}” nazywa się teraz „${renamed.name}”.`, { from: group.name, to: renamed.name });
     });
   return (
     <Sheet title={`Zmień nazwę „${group.name}”`} onClose={onBack}>
@@ -147,7 +150,7 @@ function RenameGroup({ api, group, onBack, onDone }: { api: PolymarketApi; group
   );
 }
 
-function DeleteGroup({ api, group, others, onBack, onDone }: { api: PolymarketApi; group: Group; others: Group[]; onBack(): void; onDone(notice: string): void }) {
+function DeleteGroup({ api, group, others, onBack, onDone }: { api: PolymarketApi; group: Group; others: Group[]; onBack(): void; onDone: GroupDone }) {
   const [moveTo, setMoveTo] = useState<number | null>(null);
   const { busy, error, run } = useAct();
   const remove = () =>
@@ -156,7 +159,7 @@ function DeleteGroup({ api, group, others, onBack, onDone }: { api: PolymarketAp
       // A target gone since the list was read would turn a merge into a plain delete without a word.
       if (moveTo !== null && target === undefined) throw new Error("Grupa wybrana dla jej wydarzeń już nie istnieje. Wybierz jeszcze raz.");
       await api.deleteGroup(group.id, target?.id);
-      onDone(target === undefined ? `„${group.name}” zniknęła. Jej wydarzenia są dalej obserwowane, bez grupy.` : `„${group.name}” połączona z „${target.name}”. Nic zebranego nie ruszono.`);
+      onDone(target === undefined ? `„${group.name}” zniknęła. Jej wydarzenia są dalej obserwowane, bez grupy.` : `„${group.name}” połączona z „${target.name}”. Nic zebranego nie ruszono.`, { from: group.name, to: null });
     });
   return (
     <Sheet title={`Usuń grupę „${group.name}”`} onClose={onBack}>

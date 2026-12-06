@@ -27,7 +27,7 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     ["expo-local-authentication", { faceIDPermission: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live." }],
-    // A free Apple account cannot sign the Push Notifications capability: `IOS_PUSH=off` builds without it (the app then simply never registers).
+    // A free Apple account cannot sign the Push Notifications capability: `IOS_PUSH=off` builds without it, and `extra.push` keeps the app from asking.
     ...(process.env.IOS_PUSH === "off" ? [] : ["expo-notifications"]),
   ],
   experiments: { typedRoutes: true },
@@ -39,6 +39,7 @@ const config: ExpoConfig = {
     workbenchUrl: process.env.EXPO_PUBLIC_WORKBENCH_URL,
     gatewayUrl: process.env.EXPO_PUBLIC_GATEWAY_URL,
     liveGatewayUrl: process.env.EXPO_PUBLIC_LIVE_GATEWAY_URL,
+    push: process.env.IOS_PUSH === "off" ? "off" : "on",
   },
 };
 
