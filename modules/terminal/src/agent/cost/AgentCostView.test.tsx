@@ -56,6 +56,7 @@ function fakeApi(overrides: Partial<AgentApi> = {}): AgentApi {
       throw new Error("not used in this test");
     },
     deleteDrawing: async () => {},
+    transcribe: async () => "",
     ...overrides,
   };
 }

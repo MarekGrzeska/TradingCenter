@@ -476,6 +476,13 @@ class UsageSummaryOut(BaseModel):
     by_day: list[UsageAggregateOut]
 
 
+class TranscriptionOut(BaseModel):
+    """What the operator said, for the client to send as an ordinary message: the recording itself is gone."""
+
+    text: str
+    language: str | None
+
+
 class PromptOut(BaseModel):
     version: str
     with_tools: str

@@ -33,5 +33,7 @@ app goes to the background; the page only draws what arrives as `postMessage` JS
 - A token is asked for per back end (`getToken("workbench" | "gateway")`): one refresh token, one access token each.
 - The account is polled only while its tab is on screen and the app is in front (capital.com's 10 req/s is per account, and
   the terminal spends the same budget).
+- The microphone in the Agent tab is `expo-audio`, a native module: a build from before it does not have it, so a JavaScript
+  update alone is not enough. After adding a native module, `expo prebuild -p ios` and a new Release build.
 
 `RUNBOOK.md` has the release steps.

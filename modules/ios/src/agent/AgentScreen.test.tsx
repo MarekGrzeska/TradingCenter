@@ -66,13 +66,59 @@ describe("AgentScreen", () => {
     expect(screen.queryByRole("button", { name: "Model" })).toBeNull();
   });
 
-  it("sends nothing for an empty message", async () => {
+  it("offers the microphone, not Send, for an empty message", async () => {
     const http = workbench([]);
     await renderScreen(<AgentScreen />, { workbench: http });
     await enter();
     await screen.findByLabelText("Wiadomość");
 
-    expect(screen.getByRole("button", { name: "Wyślij" }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Wyślij" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Nagraj głosówkę" })).toBeTruthy();
     expect(http.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  describe("a voice message", () => {
+    beforeEach(() => {
+      (globalThis as { micGranted?: boolean; deletedFiles?: string[] }).micGranted = true;
+      (globalThis as { deletedFiles?: string[] }).deletedFiles = [];
+    });
+
+    it("is transcribed, sent as the operator's text, and its file deleted from the phone", async () => {
+      const sent: unknown[] = [];
+      const http = workbench([]);
+      const routes = http as unknown as { json: (path: string, init?: { method?: string; body?: unknown }) => Promise<unknown> };
+      const json = routes.json;
+      routes.json = async (path, init) => {
+        if (path === "/transcriptions") {
+          sent.push(init?.body);
+          return { text: "pokaż US100 na H1", language: "pl" };
+        }
+        return json(path, init);
+      };
+      const raw = jest.fn(async () => new Response(""));
+      http.raw = raw as typeof http.raw;
+      await renderScreen(<AgentScreen />, { workbench: http });
+      await enter();
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Nagraj głosówkę" }));
+      await fireEvent.press(await screen.findByRole("button", { name: "Wyślij" }));
+
+      expect(await screen.findByText("pokaż US100 na H1")).toBeTruthy();
+      expect(sent[0]).toBeInstanceOf(FormData);
+      expect(raw).toHaveBeenCalledWith("/sessions/1/messages", expect.objectContaining({ body: { content: "pokaż US100 na H1" } }));
+      expect((globalThis as { deletedFiles?: string[] }).deletedFiles).toEqual(["file:///cache/voice.m4a"]);
+    });
+
+    it("says where to allow the microphone when it was refused, and sends nothing", async () => {
+      (globalThis as { micGranted?: boolean }).micGranted = false;
+      const http = workbench([]);
+      await renderScreen(<AgentScreen />, { workbench: http });
+      await enter();
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Nagraj głosówkę" }));
+
+      expect(await screen.findByText(/Ustawieniach/)).toBeTruthy();
+      expect(http.calls.some((c) => c.method === "POST")).toBe(false);
+    });
   });
 });

@@ -209,6 +209,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transcriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transcribe */
+        post: operations["transcribe_transcriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/usage": {
         parameters: {
             query?: never;
@@ -230,6 +247,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_transcribe_transcriptions_post */
+        Body_transcribe_transcriptions_post: {
+            /** File */
+            file: string;
+        };
         /**
          * ChartCommandOut
          * @description What the chart should show now, and the sequence number that says so. Several commands the consumer
@@ -586,6 +608,16 @@ export interface components {
             source: string;
             /** Tool Name */
             tool_name: string;
+        };
+        /**
+         * TranscriptionOut
+         * @description What the operator said, for the client to send as an ordinary message: the recording itself is gone.
+         */
+        TranscriptionOut: {
+            /** Language */
+            language: string | null;
+            /** Text */
+            text: string;
         };
         /** UsageAggregateOut */
         UsageAggregateOut: {
@@ -1095,6 +1127,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolCallOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcribe_transcriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_transcribe_transcriptions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptionOut"];
                 };
             };
             /** @description Validation Error */

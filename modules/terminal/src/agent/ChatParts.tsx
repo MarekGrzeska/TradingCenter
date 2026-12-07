@@ -4,6 +4,7 @@ import type { AgentEngine, AgentToolCall } from "./agentApi";
 import { engineOf, type AgentChatState, type ChatMessage } from "./agentChatStore";
 import { MessageBody } from "./MessageBody";
 import { ToolCallEntry } from "./ToolCallEntry";
+import { canRecord, MAX_RECORDING_SECONDS, startRecording, type Recording } from "./voiceRecorder";
 
 /**
  * The parts of a conversation on screen, shared by the terminal's agent panel and the chat beside a strategy's editor
@@ -244,6 +245,7 @@ function Bubble({ message, streaming = false }: { message: ChatMessage; streamin
 export function Composer({
   onSend,
   onStop,
+  onTranscribe,
   disabled,
   placeholder = "Ask the agent…",
   children,
@@ -252,12 +254,16 @@ export function Composer({
   /** Ends the turn in flight. Takes the place of Send while one is running — the button the operator is
    *  looking at is the one they can use, and there is nothing else in this corner to reach for. */
   onStop: () => void;
+  /** Turns a voice message into text, which then goes through `onSend`. Absent, or a browser that cannot record,
+   *  and there is no microphone. */
+  onTranscribe?: (audio: Blob, signal: AbortSignal) => Promise<string>;
   disabled: boolean;
   placeholder?: string;
   /** Rendered between the box and the send row — the model picker, today. */
   children?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
+  const voice = useVoiceMessage(onTranscribe, onSend);
 
   function submit(): void {
     if (disabled) return;
@@ -274,40 +280,180 @@ export function Composer({
     }
   }
 
+  const button =
+    "cursor-pointer rounded border px-2 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-transparent disabled:text-ink-faint";
+  const sendButton = `${button} ml-auto border-primary-line bg-primary-soft text-ink hover:bg-primary-strong hover:text-ink-inverse`;
+
   return (
     <div className="shrink-0 border-t border-primary-line bg-panel-strong p-3">
-      <textarea
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={onKeyDown}
-        rows={2}
-        disabled={disabled}
-        aria-label="Message the agent"
-        placeholder={disabled ? "Waiting for the reply…" : placeholder}
-        className="w-full resize-none rounded border border-primary-line bg-sunken px-2 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-      />
+      {voice.phase === "recording" || voice.phase === "transcribing" ? (
+        <div
+          role="status"
+          aria-label={voice.phase === "recording" ? "Recording a voice message" : "Transcribing"}
+          className="flex h-[52px] items-center gap-2 rounded border border-primary-line bg-sunken px-2 text-xs text-ink"
+        >
+          {voice.phase === "recording" ? (
+            <>
+              <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-critical" />
+              <span className="tabular-nums">{clock(voice.seconds)}</span>
+              <span className="text-ink-faint">/ {clock(MAX_RECORDING_SECONDS)}</span>
+            </>
+          ) : (
+            <span className="text-ink-secondary">Transcribing…</span>
+          )}
+        </div>
+      ) : (
+        <textarea
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onKeyDown}
+          rows={2}
+          disabled={disabled}
+          aria-label="Message the agent"
+          placeholder={disabled ? "Waiting for the reply…" : placeholder}
+          className="w-full resize-none rounded border border-primary-line bg-sunken px-2 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+      {voice.error !== null && (
+        <p role="alert" className="mt-1 text-[11px] text-critical">
+          {voice.error}
+        </p>
+      )}
       {children}
       <div className="mt-2 flex items-center gap-2">
-        <span className="text-[10px] text-ink-faint">Enter sends · Shift+Enter new line</span>
-        {disabled ? (
-          <button
-            type="button"
-            onClick={onStop}
-            className="ml-auto cursor-pointer rounded border border-critical/40 px-2 py-1 text-xs text-critical transition-colors hover:bg-critical hover:text-ink-inverse"
-          >
-            Stop
-          </button>
+        {voice.phase === "recording" ? (
+          <>
+            <button type="button" onClick={voice.cancel} className={`${button} border-border text-ink-secondary hover:text-ink`}>
+              Cancel
+            </button>
+            <button type="button" onClick={voice.finish} className={sendButton}>
+              Send
+            </button>
+          </>
         ) : (
-          <button
-            type="button"
-            onClick={submit}
-            disabled={draft.trim() === ""}
-            className="ml-auto cursor-pointer rounded border border-primary-line bg-primary-soft px-2 py-1 text-xs text-ink transition-colors hover:bg-primary-strong hover:text-ink-inverse disabled:cursor-not-allowed disabled:border-border disabled:bg-transparent disabled:text-ink-faint"
-          >
-            Send
-          </button>
+          <>
+            <span className="text-[10px] text-ink-faint">Enter sends · Shift+Enter new line</span>
+            {disabled ? (
+              <button
+                type="button"
+                onClick={onStop}
+                className="ml-auto cursor-pointer rounded border border-critical/40 px-2 py-1 text-xs text-critical transition-colors hover:bg-critical hover:text-ink-inverse"
+              >
+                Stop
+              </button>
+            ) : (
+              <>
+                {voice.available && (
+                  <button
+                    type="button"
+                    onClick={voice.start}
+                    disabled={voice.phase === "transcribing"}
+                    aria-label="Record a voice message"
+                    title="Record a voice message — it is sent as text"
+                    className={`${button} ml-auto border-primary-line text-ink hover:bg-primary-soft`}
+                  >
+                    🎙
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={submit}
+                  disabled={draft.trim() === "" || voice.phase === "transcribing"}
+                  className={voice.available ? sendButton.replace(" ml-auto", "") : sendButton}
+                >
+                  Send
+                </button>
+              </>
+            )}
+          </>
         )}
       </div>
     </div>
   );
+}
+
+function clock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+type VoicePhase = "idle" | "starting" | "recording" | "transcribing";
+
+/** Record → stop → text → `onSend`. The blob lives in this closure until the transcription answers. */
+function useVoiceMessage(
+  transcribe: ((audio: Blob, signal: AbortSignal) => Promise<string>) | undefined,
+  onSend: (text: string) => void,
+) {
+  const [phase, setPhase] = useState<VoicePhase>("idle");
+  const [seconds, setSeconds] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const recording = useRef<Recording | null>(null);
+  const aborter = useRef<AbortController | null>(null);
+  // In refs, not in the effect's dependencies: the parent hands a new `onSend` on every render, and the clock must not
+  // start again each time it does.
+  const startedAt = useRef(0);
+  const latest = useRef({ transcribe, onSend });
+  latest.current = { transcribe, onSend };
+
+  const finish = useRef(async () => {
+    const current = recording.current;
+    const { transcribe: toText } = latest.current;
+    if (current === null || toText === undefined) return;
+    recording.current = null;
+    setPhase("transcribing");
+    const controller = new AbortController();
+    aborter.current = controller;
+    try {
+      const audio = await current.stop();
+      const text = await toText(audio, controller.signal);
+      if (!controller.signal.aborted) latest.current.onSend(text);
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(`The voice message was not sent: ${(cause as Error).message}`);
+    } finally {
+      if (!controller.signal.aborted) setPhase("idle");
+    }
+  }).current;
+
+  useEffect(() => {
+    if (phase !== "recording") return;
+    const tick = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt.current) / 1000);
+      setSeconds(elapsed);
+      if (elapsed >= MAX_RECORDING_SECONDS) void finish();
+    }, 250);
+    return () => window.clearInterval(tick);
+  }, [phase, finish]);
+
+  useEffect(
+    () => () => {
+      recording.current?.cancel();
+      aborter.current?.abort();
+    },
+    [],
+  );
+
+  return {
+    available: transcribe !== undefined && canRecord(),
+    phase,
+    seconds,
+    error,
+    async start() {
+      setError(null);
+      setSeconds(0);
+      setPhase("starting");
+      try {
+        recording.current = await startRecording();
+        startedAt.current = Date.now();
+        setPhase("recording");
+      } catch (cause) {
+        setError((cause as Error).message);
+        setPhase("idle");
+      }
+    },
+    finish: () => void finish(),
+    cancel() {
+      recording.current?.cancel();
+      recording.current = null;
+      setPhase("idle");
+    },
+  };
 }

@@ -54,6 +54,7 @@ class Settings(BaseSettings):
 
     agent_models: list[AgentModelCatalogueEntry] = Field(default_factory=list)
     agent_default_model_id: str
+    agent_transcribe_model: str = "gpt-transcribe"
     agent_provider: Literal["openai", "sim"] = "openai"
     agent_sim_scenario: str | None = None
     teams_models: list[TeamsModelCatalogueEntry] = Field(default_factory=list)
@@ -230,6 +231,7 @@ class Settings(BaseSettings):
             openai_api_key=self.agent_openai_api_key,
             models=self.agent_models,
             default_model_id=self.agent_default_model_id,
+            transcribe_model=self.agent_transcribe_model,
             provider=self.agent_provider,
             sim_scenario=self.agent_sim_scenario,
             # No market server and no teams server: both are reached in this process, and the fields they

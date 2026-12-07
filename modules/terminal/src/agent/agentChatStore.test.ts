@@ -261,6 +261,9 @@ function createFakeApi(): FakeApi {
       throw new Error("not used");
     },
     async deleteDrawing() {},
+    async transcribe() {
+      return "";
+    },
   };
   return api;
 }

@@ -14,7 +14,8 @@ from .claude_code import Relay
 from .config import Settings
 from .models_catalogue import ModelCatalogue
 from .provider import ModelProvider
-from .routers import chart, drawings, models, prompt, sessions, usage
+from .routers import chart, drawings, models, prompt, sessions, transcriptions, usage
+from .transcription import Transcriber
 
 
 @dataclass
@@ -35,6 +36,12 @@ class State:
     running_turns: dict[int, asyncio.Event] = field(default_factory=dict)
     # Who waits for Claude Code on the server, and whether its channel is there (`claude_code.py`).
     relay: Relay = field(default_factory=Relay)
+    # Built from the settings unless a test hands one in with a fake transport.
+    transcriber: Transcriber | None = None
+
+    def __post_init__(self) -> None:
+        if self.transcriber is None:
+            self.transcriber = Transcriber(api_key=self.settings.openai_api_key, model=self.settings.transcribe_model)
 
 
 def include(app: FastAPI) -> None:
@@ -46,3 +53,4 @@ def include(app: FastAPI) -> None:
     app.include_router(prompt.router)
     app.include_router(chart.router)
     app.include_router(drawings.router)
+    app.include_router(transcriptions.router)

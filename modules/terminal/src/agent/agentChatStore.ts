@@ -187,6 +187,8 @@ export interface AgentChatStore {
    *  on the stream and the reply from the transcript, the same as every other turn. A
    *  no-op when nothing is running. */
   stop(): void;
+  /** What a voice message said, for the composer to `send`; the recording goes nowhere else. */
+  transcribe(audio: Blob, signal: AbortSignal): Promise<string>;
 }
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
@@ -793,6 +795,9 @@ export function createAgentChatStore(
     stop,
     send(text) {
       void send(text);
+    },
+    transcribe(audio, signal) {
+      return api.transcribe(audio, signal);
     },
   };
 }

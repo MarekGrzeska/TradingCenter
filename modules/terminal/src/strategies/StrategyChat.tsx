@@ -29,6 +29,7 @@ export function StrategyChat({ store }: { store: AgentChatStore }) {
       <Composer
         onSend={(text) => store.send(text)}
         onStop={() => store.stop()}
+        onTranscribe={(audio, signal) => store.transcribe(audio, signal)}
         disabled={turnInFlight}
         placeholder="Opisz strategię albo poproś o zmianę…"
       >

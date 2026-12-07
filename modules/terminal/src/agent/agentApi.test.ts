@@ -710,3 +710,25 @@ describe("agentApi drawings", () => {
     );
   });
 });
+
+describe("agentApi.transcribe", () => {
+  it("uploads the recording as a file named for its format and hands back the text", async () => {
+    let upload: File | null = null;
+    let contentType: string | null = null;
+    server.use(
+      http.post(`${HTTP_BASE}/transcriptions`, async ({ request }) => {
+        contentType = request.headers.get("content-type");
+        // The double hands the body over as it was given: the FormData itself.
+        upload = ((await request.json()) as FormData).get("file") as File;
+        return HttpResponse.json({ text: "pokaż US100", language: "pl" });
+      }),
+    );
+
+    const text = await api().transcribe(new Blob(["voice"], { type: "audio/ogg;codecs=opus" }), new AbortController().signal);
+
+    expect(text).toBe("pokaż US100");
+    expect(upload!.name).toBe("voice.ogg");
+    // Left to the browser, which writes the multipart boundary; a JSON content type would break the upload.
+    expect(contentType).toBeNull();
+  });
+});

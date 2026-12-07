@@ -166,6 +166,11 @@ existed on both surfaces with different answers, so the teams ones are `/teams/m
 before FastAPI reads it as an `int`, so order decides, and `tests/test_route_collisions.py`
 asserts the behaviour rather than the order.
 
+`POST /transcriptions` takes a voice message (multipart `file`, at most 8 MB) and answers its text, through OpenAI's
+`AGENT_TRANSCRIBE_MODEL` (`gpt-transcribe`, languages `pl` and `en`) on `AGENT_OPENAI_API_KEY`. It opens no conversation
+and stores nothing: the terminal and the iPhone send the text as an ordinary message, and the recording is gone with the
+request (`openspec/changes/agent-voice-messages`).
+
 ## Packages it takes
 
 `tc-runtime` (database, migrations, schema check, Easy Auth principal, `GET /models`, and the
