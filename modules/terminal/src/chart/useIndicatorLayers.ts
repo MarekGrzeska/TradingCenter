@@ -16,8 +16,8 @@ import {
   type UTCTimestamp,
   type WhitespaceData,
 } from "lightweight-charts";
-import type { IndicatorCatalogueEntry } from "../data/types";
-import { RayPrimitive } from "@tradingcenter/chart";
+import type { Bar, IndicatorCatalogueEntry } from "../data/types";
+import { RayPrimitive, hasLiveTail, liveTail } from "@tradingcenter/chart";
 import { TimeProfilePrimitive, type ProfileBar } from "@tradingcenter/chart";
 import { ZonePrimitive, type DrawnZone } from "@tradingcenter/chart";
 import { assignLineColors, drawnInstances } from "./chartLines";
@@ -25,6 +25,14 @@ import type { useIndicators } from "./indicators/useIndicators";
 import { readChartColors, type ChartColors } from "@tradingcenter/chart";
 
 const OWN_PANE_STRETCH = 1;
+
+/** A drawn line whose newest candle this chart extends by itself, and the archive's last value it extends. */
+interface TailSource {
+  series: ISeriesApi<"Line">;
+  indicatorId: string;
+  params: Record<string, number>;
+  settled: { time: number; value: number };
+}
 
 /**
  * One series, pane, marker plugin or primitive per instance, keyed by the instance — the same entry chosen
@@ -37,9 +45,14 @@ export function useIndicatorLayers({
   indicatorsState,
   catalogueById,
   instanceColors,
+  barsRef,
+  latestBar,
 }: {
   chartRef: RefObject<IChartApi | null>;
   seriesRef: RefObject<ISeriesApi<"Candlestick"> | null>;
+  barsRef: RefObject<Bar[]>;
+  /** Moves once a frame with the live edge; what makes the tails follow the forming candle. */
+  latestBar: Bar | null;
   colorsRef: RefObject<ChartColors | null>;
   indicatorsState: ReturnType<typeof useIndicators>;
   catalogueById: Map<string, IndicatorCatalogueEntry>;
@@ -71,6 +84,17 @@ export function useIndicatorLayers({
   // One `TimeProfilePrimitive` per (indicator, params) whose `levels` render as a histogram —
   // `time_profile`, the one entry that draws one rather than reference rays.
   const timeProfilePrimitivesRef = useRef<Map<string, TimeProfilePrimitive>>(new Map());
+  // The archive's answer ends on the last closed candle and is not asked again per tick; these lines get
+  // their newest point here instead, rebuilt with every answer.
+  const tailSourcesRef = useRef<TailSource[]>([]);
+
+  const drawTails = useCallback(() => {
+    const series = barsRef.current;
+    for (const source of tailSourcesRef.current) {
+      const tail = liveTail(source.indicatorId, source.params, source.settled, series);
+      if (tail) source.series.update({ time: tail.time as UTCTimestamp, value: tail.value });
+    }
+  }, [barsRef]);
 
   // Keyed by the instance, so the same entry chosen twice draws twice and changing one instance's period
   // moves its own line rather than tearing a series down and building it again.
@@ -91,6 +115,7 @@ export function useIndicatorLayers({
       catalogueById,
     );
     const lineColors = assignLineColors(drawable, colors, instanceColors);
+    const tailSources: TailSource[] = [];
 
     for (const { selection, result, entry } of drawable) {
       const ownPaneKey = selection.key;
@@ -280,6 +305,17 @@ export function useIndicatorLayers({
             series.applyOptions({ color: colorsForInstance[lineIndex] });
           }
           series.setData(points);
+          const settledTime = indicatorsState.times.at(-1);
+          const settledValue = values.at(-1);
+          if (hasLiveTail(entry.id) && settledTime !== undefined && typeof settledValue === "number") {
+            tailSources.push({
+              // This branch drew a line: the key carries its style, so the series it maps to is a line one.
+              series: series as ISeriesApi<"Line">,
+              indicatorId: entry.id,
+              params: selection.params,
+              settled: { time: settledTime, value: settledValue },
+            });
+          }
         }
         firstLine ??= series;
       });
@@ -301,6 +337,9 @@ export function useIndicatorLayers({
         levelLinesRef.current.set(ownPaneKey, { series: anchor, lines: priceLines });
       }
     }
+
+    tailSourcesRef.current = tailSources;
+    drawTails();
 
     for (const [key, line] of indicatorSeriesRef.current) {
       if (active.has(key)) continue;
@@ -355,7 +394,12 @@ export function useIndicatorLayers({
     chartRef,
     seriesRef,
     colorsRef,
+    drawTails,
   ]);
+
+  useEffect(() => {
+    if (latestBar) drawTails();
+  }, [latestBar, drawTails]);
 
   const clear = useCallback(() => {
     indicatorSeriesRef.current.clear();
@@ -365,6 +409,7 @@ export function useIndicatorLayers({
     rayPrimitivesRef.current.clear();
     zonePrimitivesRef.current.clear();
     timeProfilePrimitivesRef.current.clear();
+    tailSourcesRef.current = [];
   }, []);
 
   return { clear };

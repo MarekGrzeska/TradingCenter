@@ -573,6 +573,8 @@ export function Chart({
     indicatorsState,
     catalogueById,
     instanceColors,
+    barsRef,
+    latestBar,
   });
   // The other end of the knot the instance hook describes: the ref is filled here, after
   // the hook that owns this function has returned, and read at unmount.

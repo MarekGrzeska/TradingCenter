@@ -63,10 +63,11 @@ export function indicatorWindow(
   // what asks the archive for a new answer.
   if (series[toIndex].forming && toIndex > fromIndex) toIndex -= 1;
 
-  const to = series[toIndex].time;
+  // The archive reads `[from, to)`: ending on the last closed candle's own start left that candle out.
+  const to = series[toIndex].time + RESOLUTION_SECONDS[resolution];
   // Clamped in time, not in candle count: the module prices a request as periods between two moments, so
   // a window straddling the hole a jump leaves is enormous however few candles are in it.
-  const floor = to - MAX_INDICATOR_SPAN_BARS * RESOLUTION_SECONDS[resolution];
+  const floor = series[toIndex].time - MAX_INDICATOR_SPAN_BARS * RESOLUTION_SECONDS[resolution];
   return { from: Math.max(series[fromIndex].time, floor), to };
 }
 
