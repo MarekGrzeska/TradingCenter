@@ -1,5 +1,6 @@
 // Agent: the conversation with the workbench's agent — the turn as it streams, the tools it called, earlier conversations, the
 // model — and "show on chart" on a reply that set the chart.
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
@@ -11,6 +12,8 @@ import { createAgentApi, type AgentMessage } from "./api.ts";
 import { Markdown } from "./Markdown.tsx";
 import type { AgentToolCall } from "./toolCall.ts";
 import { useConversation } from "./useConversation.ts";
+import { useVoiceMessage } from "./useVoiceMessage.ts";
+import { clock, MAX_SECONDS } from "./voice.ts";
 
 /** The tools whose effect is on the chart; a reply that ran one successfully offers to show it. */
 const CHART_TOOLS = new Set(["set_chart", "draw_on_chart"]);
@@ -45,6 +48,7 @@ export function AgentScreen() {
   const { workbench } = useApp();
   const api = useMemo(() => createAgentApi(workbench), [workbench]);
   const chat = useConversation(api);
+  const voice = useVoiceMessage(api.transcribe, chat.send);
   const router = useRouter();
   const [draft, setDraft] = useState("");
   const [view, setView] = useState<"list" | "chat">("list");
@@ -141,18 +145,49 @@ export function AgentScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Model" onPress={() => setSheet("models")} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: space.l }}>
           <Text style={{ ...type.small, color: colors.accent }}>{chat.models.find((m) => m.id === chat.modelId)?.displayName ?? "model"} ▴</Text>
         </Pressable>
-        <View style={{ flexDirection: "row", gap: space.s, padding: space.m, alignItems: "flex-end" }}>
-          <TextInput
-            accessibilityLabel="Wiadomość"
-            placeholder="Napisz do agenta"
-            placeholderTextColor={colors.muted}
-            multiline
-            value={draft}
-            onChangeText={setDraft}
-            style={{ flex: 1, backgroundColor: colors.surface2, color: colors.text, borderRadius: radius.card, paddingHorizontal: space.l, paddingVertical: space.m, maxHeight: 120, fontSize: 16 }}
-          />
-          {running ? <Button label="Stop" tone="danger" onPress={chat.stop} /> : <Button label="Wyślij" disabled={draft.trim() === ""} onPress={send} />}
-        </View>
+        {voice.problem === null ? null : <Text accessibilityRole="alert" style={{ ...type.small, color: colors.down, paddingHorizontal: space.l }}>{voice.problem}</Text>}
+        {voice.phase === "idle" ? (
+          <View style={{ flexDirection: "row", gap: space.s, padding: space.m, alignItems: "flex-end" }}>
+            <TextInput
+              accessibilityLabel="Wiadomość"
+              placeholder="Napisz do agenta"
+              placeholderTextColor={colors.muted}
+              multiline
+              value={draft}
+              onChangeText={setDraft}
+              style={{ flex: 1, backgroundColor: colors.surface2, color: colors.text, borderRadius: radius.card, paddingHorizontal: space.l, paddingVertical: space.m, maxHeight: 120, fontSize: 16 }}
+            />
+            {running ? (
+              <Button label="Stop" tone="danger" onPress={chat.stop} />
+            ) : draft.trim() === "" ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Nagraj głosówkę" onPress={() => void voice.start()} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.card, backgroundColor: colors.surface2 }}>
+                <Ionicons name="mic" size={22} color={colors.accent} />
+              </Pressable>
+            ) : (
+              <Button label="Wyślij" onPress={send} />
+            )}
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", gap: space.s, padding: space.m, alignItems: "center" }}>
+            <View accessibilityLabel={voice.phase === "recording" ? "Nagrywanie" : "Przepisuję"} style={{ flex: 1, flexDirection: "row", gap: space.s, alignItems: "center", backgroundColor: colors.surface2, borderRadius: radius.card, paddingHorizontal: space.l, minHeight: 44 }}>
+              {voice.phase === "recording" ? (
+                <>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.down }} />
+                  <Text style={{ ...type.body, color: colors.text, fontVariant: ["tabular-nums"] }}>{clock(voice.seconds)}</Text>
+                  <Text style={{ ...type.small, color: colors.muted }}>/ {clock(MAX_SECONDS)}</Text>
+                </>
+              ) : (
+                <Text style={{ ...type.body, color: colors.muted }}>Przepisuję…</Text>
+              )}
+            </View>
+            {voice.phase === "recording" ? (
+              <>
+                <Button label="Anuluj" tone="plain" onPress={() => void voice.cancel()} />
+                <Button label="Wyślij" onPress={() => void voice.send()} />
+              </>
+            ) : null}
+          </View>
+        )}
       </KeyboardAvoidingView>
 
       {sheet === "models" ? (

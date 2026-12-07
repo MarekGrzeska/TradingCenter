@@ -71,16 +71,18 @@ const UNAUTHENTICATED = 401;
  */
 export function jsonClient(label: string, mapStatus: StatusMapper, identity: Identity = noIdentity) {
   async function attempt(url: string, request: JsonRequest, token: string | null) {
+    // An upload goes as it is: the browser writes the multipart boundary into Content-Type itself.
+    const form = typeof FormData !== "undefined" && request.body instanceof FormData;
     try {
       return await fetch(url, {
         method: request.method ?? "GET",
         signal: request.signal,
         headers: {
-          ...(request.body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(request.body === undefined || form ? {} : { "Content-Type": "application/json" }),
           ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
           ...request.headers,
         },
-        ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
+        ...(request.body === undefined ? {} : { body: form ? (request.body as FormData) : JSON.stringify(request.body) }),
       });
     } catch (cause) {
       // An abort is the caller's own doing and must stay distinguishable from

@@ -142,6 +142,7 @@ export function AgentChat({ store = agentChatStore }: { store?: AgentChatStore }
           <Composer
             onSend={(text) => store.send(text)}
             onStop={() => store.stop()}
+            onTranscribe={(audio, signal) => store.transcribe(audio, signal)}
             disabled={turnInFlight}
           >
             <ModelPicker state={state} onChange={(modelId) => store.setModel(modelId)} />

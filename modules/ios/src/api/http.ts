@@ -59,14 +59,16 @@ export function createHttp(options: HttpOptions): Http {
   const send = async (path: string, init: Parameters<Http["raw"]>[1] = {}): Promise<Response> => {
     const attempt = async (force: boolean) => {
       const token = await options.getToken(options.audience, { force });
+      // An upload goes as it is: React Native writes the multipart boundary into content-type itself.
+      const form = init.body instanceof FormData;
       return fetcher(`${options.base}${path}`, {
         method: init.method ?? "GET",
         headers: {
           authorization: `Bearer ${token}`,
-          ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+          ...(init.body === undefined || form ? {} : { "content-type": "application/json" }),
           ...init.headers,
         },
-        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
         signal: init.signal,
       });
     };
