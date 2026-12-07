@@ -15,9 +15,11 @@ from . import tools
 from .tools import ToolContext
 
 __all__ = [
+    "ALERT_TOOLS",
     "MOUNT_PATH",
     "TEAM_TOOLS",
     "ToolSurfaceAddress",
+    "build_alert_server",
     "build_mcp_app",
     "build_server",
     "build_team_server",
@@ -34,6 +36,10 @@ INSTRUCTIONS = (
 # a schedule would spend the queue and the trial count on runs nobody asked for.
 TEAM_TOOLS = frozenset({"list_strategies", "read_strategy", "strategy_signal"})
 
+ALERT_TOOLS = frozenset({"formula_value"})
+
+ALERT_INSTRUCTIONS = "A formula of the strategy language, computed now on the price still being built."
+
 TEAM_INSTRUCTIONS = (
     "The operator's trading strategies, read-only, and what the backtest engine would do now for a revision — so a "
     "team trades the decision the backtest made, not its own reading of the rules."
@@ -49,11 +55,21 @@ def build_mcp_app(app) -> tuple[FastMCP, ASGIApp]:
     return _mount(build_server(app))
 
 
-def build_team_server(app) -> FastMCP:
+def _only(app, kept: frozenset[str]):
     def register(mcp: FastMCP) -> None:
         tools.register(mcp, ToolContext(app=app))
         # Private, as in `tc_mcp_kit.tool_schemas`: FastMCP has no public list of what is registered before serving.
-        for name in [tool.name for tool in mcp._tool_manager.list_tools() if tool.name not in TEAM_TOOLS]:
+        for name in [tool.name for tool in mcp._tool_manager.list_tools() if tool.name not in kept]:
             mcp.remove_tool(name)
 
-    return _build("strategies", TEAM_INSTRUCTIONS, register)
+    return register
+
+
+def build_team_server(app) -> FastMCP:
+    return _build("strategies", TEAM_INSTRUCTIONS, _only(app, TEAM_TOOLS))
+
+
+def build_alert_server(app) -> FastMCP:
+    """What a notification rule may read from this package: a formula's value, and no strategy — a strategy is not a
+    value to watch, and its signal would run the engine at every look."""
+    return _build("strategies", ALERT_INSTRUCTIONS, _only(app, ALERT_TOOLS))

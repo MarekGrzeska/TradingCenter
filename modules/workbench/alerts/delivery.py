@@ -153,27 +153,8 @@ class Deliverer:
         return await self._settle_push(row, "failed", last or "every device was refused")
 
     async def _to_devices(self, *, title: str, body: str, link: str) -> tuple[int | None, str | None, str | None]:
-        """How many devices took it (`None`: there was none to ask), why Apple asked to wait, and the last refusal."""
         assert self._pusher is not None
-        async with self._pool.acquire() as conn:
-            devices = await store.active_devices(conn)
-        if not devices:
-            return None, None, None
-        landed, wait, last = 0, None, None
-        for device in devices:
-            pushed = await self._pusher.send(
-                device_token=device["token"], environment=device["environment"], title=title, body=body, link=link
-            )
-            if pushed.ok:
-                landed += 1
-            elif pushed.dead_token:
-                async with self._pool.acquire() as conn:
-                    await store.disable_device(conn, device["id"], pushed.reason or "APNs refused the token")
-            elif pushed.transient:
-                wait = pushed.reason or "APNs asked to wait"
-            else:
-                last = pushed.reason
-        return landed, wait, last
+        return await to_devices(self._pool, self._pusher, title=title, body=body, link=link)
 
     async def _settle_push(self, row: asyncpg.Record, state: str, reason: str | None) -> PushOutcome:
         async with self._pool.acquire() as conn:
@@ -234,3 +215,29 @@ def _subject(row: asyncpg.Record) -> tuple[str | None, str | None]:
         instrument = named[0] if isinstance(named, list) and named else None
     interval = arguments.get("resolution") or arguments.get("interval")
     return (instrument if isinstance(instrument, str) else None, interval if isinstance(interval, str) else None)
+
+
+async def to_devices(
+    pool: asyncpg.Pool, pusher: ApnsSender, *, title: str, body: str, link: str
+) -> tuple[int | None, str | None, str | None]:
+    """How many devices took it (`None`: there was none to ask), why Apple asked to wait, and the last refusal. A token
+    Apple calls dead is switched off on the way."""
+    async with pool.acquire() as conn:
+        devices = await store.active_devices(conn)
+    if not devices:
+        return None, None, None
+    landed, wait, last = 0, None, None
+    for device in devices:
+        pushed = await pusher.send(
+            device_token=device["token"], environment=device["environment"], title=title, body=body, link=link
+        )
+        if pushed.ok:
+            landed += 1
+        elif pushed.dead_token:
+            async with pool.acquire() as conn:
+                await store.disable_device(conn, device["id"], pushed.reason or "APNs refused the token")
+        elif pushed.transient:
+            wait = pushed.reason or "APNs asked to wait"
+        else:
+            last = pushed.reason
+    return landed, wait, last

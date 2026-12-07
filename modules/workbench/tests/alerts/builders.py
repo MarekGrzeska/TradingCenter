@@ -184,3 +184,18 @@ def said(**overrides: Any) -> Answer:
     }
     return Answer(json.dumps({**payload, **overrides}), "test-model", 1200, 300)
 
+
+
+class FakePusher:
+    """APNs: what it was asked to send, and what it answers, in the order the test queued it (`ok` once empty)."""
+
+    def __init__(self) -> None:
+        from alerts.push import Pushed
+
+        self.sent: list[dict[str, str]] = []
+        self.answers: list[Pushed] = []
+        self._ok = Pushed(ok=True)
+
+    async def send(self, **fields: str):
+        self.sent.append(fields)
+        return self.answers.pop(0) if self.answers else self._ok

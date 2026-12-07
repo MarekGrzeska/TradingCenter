@@ -19,7 +19,7 @@ RULE_COLUMNS = """
     tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
     event_type, filter, enabled, disabled_reason, defect,
     next_check_at, last_result, last_known_result, last_checked_at, last_fired_at, throttle_notified_at,
-    created_by, created_at, updated_at
+    created_by, updated_by, created_at, updated_at, last_value, last_value_at
 """
 
 
@@ -65,9 +65,9 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         INSERT INTO rules (
             name, kind, destination, template, cooldown_seconds, mode, max_per_hour, enabled,
             tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
-            event_type, filter, next_check_at, created_by, bot, push_enabled
+            event_type, filter, next_check_at, created_by, bot, push_enabled, updated_by
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19, $20)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19, $20, $18)
         RETURNING {RULE_COLUMNS}
         """,
         rule.name,
@@ -93,7 +93,7 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
     )
 
 
-async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, now: datetime) -> asyncpg.Record | None:
+async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, by: str, now: datetime) -> asyncpg.Record | None:
     """The rule as written again. What it had learned about its value is forgotten with the value it was learned from:
     a threshold that moved makes the last result a statement about a different question."""
     kind, tool, arguments, field, comparison, threshold, interval, event_type, filter_ = _source_columns(rule)
@@ -105,7 +105,8 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, now: datetime)
             tool_name = $10, arguments = $11::jsonb, field_path = $12, comparison = $13, threshold = $14,
             poll_interval_seconds = $15, event_type = $16, filter = $17::jsonb,
             defect = NULL, next_check_at = $18, last_result = NULL, last_known_result = NULL,
-            bot = $19, push_enabled = $20, throttle_notified_at = NULL, updated_at = now(),
+            bot = $19, push_enabled = $20, throttle_notified_at = NULL, updated_at = now(), updated_by = $21,
+            last_value = NULL, last_value_at = NULL,
             last_fired_at = CASE WHEN $7 = 'once' THEN NULL ELSE last_fired_at END
          WHERE id = $1
         RETURNING {RULE_COLUMNS}
@@ -130,11 +131,12 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, now: datetime)
         now if kind == "condition" and rule.enabled else None,
         rule.bot,
         rule.push_enabled,
+        by,
     )
 
 
 async def set_enabled(
-    conn: Conn, rule_id: int, enabled: bool, *, now: datetime
+    conn: Conn, rule_id: int, enabled: bool, *, by: str, now: datetime
 ) -> asyncpg.Record | None:
     """Switched on, a value rule is looked at again at once and starts from no memory of its last result (a one-time rule
     also from its 'already told', or it would never tell again); switched off,
@@ -143,18 +145,26 @@ async def set_enabled(
         f"""
         UPDATE rules SET
             enabled = $2,
-            disabled_reason = CASE WHEN $2 THEN NULL ELSE 'switched off by the operator' END,
+            disabled_reason = CASE WHEN $2 THEN NULL ELSE 'switched off by the ' || $4 END,
             next_check_at = CASE WHEN $2 AND kind = 'condition' THEN $3::timestamptz ELSE NULL END,
             last_result = CASE WHEN $2 THEN NULL ELSE last_result END,
             last_known_result = CASE WHEN $2 THEN NULL ELSE last_known_result END,
             last_fired_at = CASE WHEN $2 AND mode = 'once' THEN NULL ELSE last_fired_at END,
-            updated_at = now()
+            updated_at = now(), updated_by = $4
          WHERE id = $1
         RETURNING {RULE_COLUMNS}
         """,
         rule_id,
         enabled,
         now,
+        by,
+    )
+
+
+async def record_value(conn: Conn, rule_id: int, value: float, *, now: datetime) -> asyncpg.Record | None:
+    """The number read when the rule was saved — shown at once, and no baseline: the clock's first look still sets that."""
+    return await conn.fetchrow(
+        f"UPDATE rules SET last_value = $2, last_value_at = $3 WHERE id = $1 RETURNING {RULE_COLUMNS}", rule_id, value, now
     )
 
 
@@ -238,20 +248,24 @@ async def claim_due(conn: Conn, *, limit: int, now: datetime) -> list[asyncpg.Re
     )
 
 
-async def record_look(conn: Conn, rule_id: int, *, result: bool | None, now: datetime) -> None:
+async def record_look(conn: Conn, rule_id: int, *, result: bool | None, value: float | None, now: datetime) -> None:
     """What a look found. `last_result` is the last look's answer, empty when none was had; `last_known_result` only ever
-    takes a real answer, so it survives an outage and is what the next edge is measured against."""
+    takes a real answer, so it survives an outage and is what the next edge is measured against. The value keeps the
+    moment it was read, so a look without one leaves an aging number rather than none."""
     await conn.execute(
         """
         UPDATE rules
            SET last_result = $2,
                last_known_result = COALESCE($2, last_known_result),
-               last_checked_at = $3
+               last_checked_at = $3,
+               last_value = COALESCE($4, last_value),
+               last_value_at = CASE WHEN $4::double precision IS NULL THEN last_value_at ELSE $3 END
          WHERE id = $1
         """,
         rule_id,
         result,
         now,
+        value,
     )
 
 

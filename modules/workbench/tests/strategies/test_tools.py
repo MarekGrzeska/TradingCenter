@@ -25,12 +25,14 @@ from .market import flat, minutes, strategy
 EXPECTED = {
     "strategy_language", "list_strategies", "read_strategy", "validate_strategy", "draft_strategy", "save_strategy",
     "run_backtest", "read_backtest", "read_backtest_trades", "compare_runs", "delete_backtests", "strategy_signal",
+    "formula_value",
 }
 # Characters of the serialized `list_tools()` the conversation reads before every turn. Measured 8 827 on 25 October 2026
 # when the surface was written; 10 367 with draft_strategy, the ninth tool, the same day. The headroom is for a description
 # that has to say one more thing. 12 454 on 26 October 2026 with delete_backtests and read_backtest_trades, the eleventh;
-# 13 214 the same day with strategy_signal, the twelfth (CI on Linux measures a few per cent more than Windows).
-SURFACE_CEILING_CHARS = 14_500
+# 13 214 the same day with strategy_signal, the twelfth (CI on Linux measures a few per cent more than Windows);
+# 14 647 on 7 December 2026 with formula_value, the thirteenth.
+SURFACE_CEILING_CHARS = 16_000
 
 COSTS = CostModel(spread=1.0, slippage=0.0, overnight_long=0.0, overnight_short=0.0, rollover_hour=22)
 MINUTES = minutes(flat(0, 5 * 86400, 100.0))
@@ -51,7 +53,7 @@ async def _call(app, name: str, **arguments):
     return structured
 
 
-async def test_the_surface_is_the_twelve_tools_and_none_sets_costs() -> None:
+async def test_the_surface_is_the_thirteen_tools_and_none_sets_costs() -> None:
     tools = await _app().state.mcp_server.list_tools()
 
     assert {t.name for t in tools} == EXPECTED
@@ -63,6 +65,13 @@ async def test_a_team_gets_the_three_that_read_and_nothing_that_writes() -> None
 
     assert {t.name for t in tools} == {"list_strategies", "read_strategy", "strategy_signal"}
     assert all(t.annotations is not None and t.annotations.readOnlyHint for t in tools)
+
+
+async def test_a_notification_rule_may_read_a_formula_and_no_strategy() -> None:
+    [tool] = await _app().state.alert_mcp_server.list_tools()
+
+    assert tool.name == "formula_value" and tool.annotations is not None and tool.annotations.readOnlyHint
+    assert tool.outputSchema is not None and "value" in tool.outputSchema["properties"]
 
 
 @pytest.mark.db

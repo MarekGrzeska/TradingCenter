@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { ApiError, type Http } from "../api/http.ts";
 import { Sheet } from "../chart/Sheets.tsx";
-import { useRead } from "../components/lists.tsx";
+import { Badge, useRead } from "../components/lists.tsx";
 import { Button } from "../components/ui.tsx";
 import type { components } from "../data/contract.alerts.generated.ts";
 import { writeErrorText } from "../query.ts";
@@ -15,6 +15,7 @@ import {
   argumentFields,
   attributeKind,
   attributesOf,
+  authorBadge,
   blankForm,
   botsOf,
   CHECK_LABEL,
@@ -22,17 +23,20 @@ import {
   defectsAt,
   filterableAttributes,
   FIRE_LABEL,
+  FORMULA_TOOL,
   formFrom,
   formProblem,
   inputFrom,
+  isAgentTool,
+  lastValueOf,
   OP_LABEL,
+  offeredTools,
   opsFor,
   previewOf,
   PUSH_LABEL,
   pushNote,
   recipientNames,
   templateSlots,
-  watchableTools,
   type Catalog,
   type Comparison,
   type Defect,
@@ -127,7 +131,7 @@ function RuleHistory({ http, ruleId }: { http: Http; ruleId: number }) {
   );
 }
 
-export function RuleSheet({ http, catalog, rule, onClose, onDone }: { http: Http; catalog: Catalog; rule: Rule | null; onClose(): void; onDone(notice: string): void }) {
+export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose, onDone }: { http: Http; catalog: Catalog; rule: Rule | null; now?: () => Date; onClose(): void; onDone(notice: string): void }) {
   const [form, setForm] = useState<RuleForm>(() => (rule === null ? blankForm(catalog) : formFrom(rule, catalog)));
   const [defects, setDefects] = useState<Defect[]>(rule?.defects ?? []);
   const [busy, setBusy] = useState(false);
@@ -139,7 +143,10 @@ export function RuleSheet({ http, catalog, rule, onClose, onDone }: { http: Http
   const change = (patch: Partial<RuleForm>) => setForm((current) => ({ ...current, ...patch }));
   const at = (name: string) => defectsAt(defects, name);
   const problem = formProblem(form, catalog);
-  const tools = watchableTools(catalog);
+  const tools = offeredTools(catalog, form);
+  const formula = form.tool === FORMULA_TOOL;
+  const badge = rule === null ? null : authorBadge(rule, dayAndClock);
+  const reading = rule === null ? null : lastValueOf(rule, now());
   const tool = catalog.tools.find((one) => one.name === form.tool);
   const eventType = catalog.event_types.find((one) => one.name === form.eventType);
   const bots = botsOf(form.destination, catalog);
@@ -182,6 +189,13 @@ export function RuleSheet({ http, catalog, rule, onClose, onDone }: { http: Http
 
   return (
     <Sheet title={rule === null ? "Nowa reguła" : rule.name} onClose={onClose}>
+      {badge === null ? null : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+          <Badge label={badge.label} />
+          <Text style={{ ...type.small, color: colors.muted, flexShrink: 1 }}>{badge.detail}</Text>
+        </View>
+      )}
+      {reading === null ? null : <Text style={{ ...type.small, color: reading.stale ? colors.warn : colors.muted }}>{reading.text}</Text>}
       {catalog.drafting ? (
         <Labelled label="Opisz zdaniem" defects={at("sentence")}>
           <TextInput accessibilityLabel="Zdanie" placeholder="np. US100 poniżej 20000, powiedz raz" placeholderTextColor={colors.muted} multiline value={sentence} onChangeText={setSentence} editable={!busy} style={field} />
@@ -204,11 +218,20 @@ export function RuleSheet({ http, catalog, rule, onClose, onDone }: { http: Http
       {form.kind === "condition" ? (
         <>
           <Labelled label="Narzędzie" defects={at("source.tool_name")} hint={tool?.description.split("\n")[0] ?? null}>
-            <Chips options={tools.map((one) => ({ value: one.name, label: one.name }))} value={form.tool} onChange={(name) => change({ tool: name, args: {}, fieldPath: catalog.tools.find((one) => one.name === name)?.number_fields[0] ?? "" })} />
+            {isAgentTool(form.tool) ? (
+              <Text style={{ ...type.body, color: colors.text }}>{form.tool}</Text>
+            ) : (
+              <Chips options={tools.map((one) => ({ value: one.name, label: one.name }))} value={form.tool} onChange={(name) => change({ tool: name, args: {}, fieldPath: catalog.tools.find((one) => one.name === name)?.number_fields[0] ?? "" })} />
+            )}
           </Labelled>
           {argumentFields(tool, catalog.symbols).map((arg) => (
             <Labelled key={arg.name} label={`${arg.name}${arg.required ? "" : " (opcjonalnie)"}`} defects={at(`source.arguments.${arg.name}`)}>
-              {arg.kind === "symbol" || arg.kind === "choice" ? (
+              {formula && arg.name === "formula" ? (
+                <>
+                  <Text accessibilityLabel="Formuła" selectable style={{ ...field, fontFamily: "Menlo" }}>{form.args.formula ?? ""}</Text>
+                  <Text style={{ ...type.small, color: colors.muted }}>Formułę pisze agent: zmień ją zdaniem albo w rozmowie.</Text>
+                </>
+              ) : arg.kind === "symbol" || arg.kind === "choice" ? (
                 <Chips options={arg.choices.map((one) => ({ value: one, label: one }))} value={form.args[arg.name] ?? ""} onChange={(value) => change({ args: { ...form.args, [arg.name]: value } })} />
               ) : (
                 <TextInput accessibilityLabel={arg.name} placeholder={arg.description} placeholderTextColor={colors.muted} autoCorrect={false} autoCapitalize="none" keyboardType={arg.kind === "number" ? "decimal-pad" : "default"} value={form.args[arg.name] ?? ""} onChangeText={(value) => change({ args: { ...form.args, [arg.name]: value } })} style={field} />

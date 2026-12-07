@@ -3,7 +3,9 @@ import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { RuleRefused, type AlertsApi, type Catalog, type Defect, type Rule, type FilterOp, type CatalogEventType } from "./alertsApi";
 import {
+  AGENT_TOOLS,
   COMPARISON_LABEL,
+  FORMULA_TOOL,
   OP_LABEL,
   argumentFields,
   attributeKind,
@@ -12,6 +14,7 @@ import {
   defectsFor,
   formProblem,
   inputFrom,
+  offeredTools,
   opsFor,
   previewOf,
   recipientNames,
@@ -141,7 +144,7 @@ export function RuleDialog({
               type="radio"
               name="kind"
               checked={form.kind === "condition"}
-              disabled={catalog.tools.length === 0}
+              disabled={offeredTools(catalog, form).length === 0}
               onChange={() => change({ kind: "condition" })}
             />
             Wartość (cena, wskaźnik) przekroczy próg
@@ -164,12 +167,13 @@ export function RuleDialog({
               <select
                 className={INPUT}
                 value={form.tool}
+                disabled={AGENT_TOOLS.includes(form.tool)}
                 onChange={(e) => {
                   const next = catalog.tools.find((one) => one.name === e.target.value);
                   change({ tool: e.target.value, args: {}, fieldPath: next?.numberFields[0] ?? "" });
                 }}
               >
-                {catalog.tools.map((one) => (
+                {offeredTools(catalog, form).map((one) => (
                   <option key={one.name} value={one.name}>
                     {one.name} ({one.source})
                   </option>
@@ -184,7 +188,12 @@ export function RuleDialog({
                 hint={field.description}
                 problems={about(`source.arguments.${field.name}`)}
               >
-                {field.kind === "symbol" || field.kind === "choice" ? (
+                {form.tool === FORMULA_TOOL && field.name === "formula" ? (
+                  <div className="flex flex-col gap-1">
+                    <code className="rounded bg-sunken px-2 py-1 text-ink">{form.args.formula ?? ""}</code>
+                    <span className="text-ink-faint">Formułę pisze agent: zmień ją zdaniem albo w rozmowie.</span>
+                  </div>
+                ) : field.kind === "symbol" || field.kind === "choice" ? (
                   <select
                     className={INPUT}
                     value={form.args[field.name] ?? ""}

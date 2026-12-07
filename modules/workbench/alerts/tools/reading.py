@@ -1,4 +1,4 @@
-"""The rules and what became of them. Both tools read; neither takes a rule's id as a way to change it."""
+"""The rules and what became of them. Both tools read; a rule read here is written back whole by replace_alert_rule."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
 from .. import known, rules, store
-from ..contract import ConditionSource
+from ..contract import Author, ConditionSource, Source
 from ..template import CONDITION_DEFAULT, EVENT_DEFAULT
 from ._shared import READ_ONLY, ToolContext
 
@@ -22,6 +22,7 @@ class RuleOut(BaseModel):
     name: str
     kind: Literal["condition", "event"]
     watches: str = Field(description="the rule in one line: what it looks at and when it goes off")
+    source: Source = Field(description="what it watches, in the shape create_alert_rule and replace_alert_rule take")
     destination: str | None = Field(description="the Telegram recipient; null for a rule that tells through push alone")
     bot: str | None = Field(default=None, description="the bot the message goes through; null is the recipient's only bot")
     push: bool = Field(description="whether the rule also tells the operator's iPhone")
@@ -37,6 +38,10 @@ class RuleOut(BaseModel):
     disabled_reason: str | None = None
     problems: list[str] = Field(default_factory=list, description="what is wrong with the rule now, if anything")
     last_checked_at: datetime | None = Field(default=None, description="a value rule's last look; null for an event rule")
+    last_value: float | None = Field(default=None, description="the last number a value rule read, at last_value_at")
+    last_value_at: datetime | None = None
+    created_by: Author
+    updated_by: Author = Field(description="who wrote it last: the operator on a screen, or an agent through a tool")
     last_fired_at: datetime | None = None
 
 
@@ -95,6 +100,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                     name=row["name"],
                     kind=row["kind"],
                     watches=describe(row),
+                    source=shown.source,
                     destination=row["destination"],
                     bot=row["bot"],
                     push=row["push_enabled"],
@@ -108,6 +114,10 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                     problems=[defect.message for defect in shown.defects],
                     last_checked_at=row["last_checked_at"],
                     last_fired_at=row["last_fired_at"],
+                    last_value=row["last_value"],
+                    last_value_at=row["last_value_at"],
+                    created_by=row["created_by"],
+                    updated_by=row["updated_by"],
                 )
             )
         return RulesOut(rules=out)

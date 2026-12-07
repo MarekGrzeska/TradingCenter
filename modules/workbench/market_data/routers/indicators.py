@@ -12,7 +12,7 @@ from ..contract import (
     Problem,
 )
 from ..indicators import service
-from .deps import indicator_limiter, pool
+from .deps import hub_over_http, indicator_limiter, pool
 
 router = APIRouter()
 
@@ -48,8 +48,9 @@ async def compute(
     body: IndicatorsRequest,
     db=Depends(pool),
     limiter=Depends(indicator_limiter),
+    hub=Depends(hub_over_http),
 ) -> IndicatorsOut:
     try:
-        return await service.compute(symbol, body, db, limiter)
+        return await service.compute(symbol, body, db, limiter, hub)
     except service.IndicatorRequestRejected as rejected:
         raise HTTPException(status_code=422, detail=str(rejected)) from rejected

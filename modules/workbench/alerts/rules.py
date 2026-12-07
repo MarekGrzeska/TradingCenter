@@ -11,6 +11,7 @@ from .contract import ConditionSource, Defect, EventSource, FilterTerm, RuleIn, 
 from .reach import Reach
 from .store import json_of
 from .validation import filter_defects
+from .writing import Written
 
 
 def source_of(row: asyncpg.Record | dict[str, Any]) -> ConditionSource | EventSource:
@@ -45,7 +46,7 @@ def as_input(row: asyncpg.Record) -> RuleIn:
     )
 
 
-def out(row: asyncpg.Record, *, recipients: Reach | None) -> RuleOut:
+def out(row: asyncpg.Record, *, recipients: Reach | None, checked_on_save: str | None = None) -> RuleOut:
     """`recipients` is who the door knows now and through which bots, or `None` when there is no door to ask: a rule is
     flagged for a recipient or a bot that is gone, not for one nobody could look up."""
     defects: list[Defect] = []
@@ -69,12 +70,16 @@ def out(row: asyncpg.Record, *, recipients: Reach | None) -> RuleOut:
         disabled_reason=row["disabled_reason"],
         defects=defects,
         created_by=row["created_by"],
+        updated_by=row["updated_by"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         last_result=row["last_result"],
         last_checked_at=row["last_checked_at"],
         last_fired_at=row["last_fired_at"],
         next_check_at=row["next_check_at"],
+        last_value=row["last_value"],
+        last_value_at=row["last_value_at"],
+        checked_on_save=checked_on_save,
     )
 
 
@@ -87,3 +92,10 @@ def drift(row: asyncpg.Record, schema: dict[str, Any]) -> str | None:
     if not found:
         return None
     return "; ".join(f"{defect.field}: {defect.message}" for defect in found)
+
+
+def written(done: Written) -> RuleOut:
+    """A rule as the answer to a save says it: with why its value could not be read then, when it could not."""
+    look = done.look
+    unread = None if look is None or look.value is not None else look.reason
+    return out(done.row, recipients=done.recipients, checked_on_save=unread)

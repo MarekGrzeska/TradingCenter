@@ -47,6 +47,8 @@ class Needs:
     warm: frozenset[Context]
     indicators: frozenset[IndicatorKey]
     warmup_seconds: int
+    # How far back the deepest formula reaches behind the bar it is evaluated on, before the calendar's allowance.
+    deepest_seconds: int = 0
 
 
 def needs(checked: Checked, params: Mapping[str, float], catalogue: Mapping[str, Indicator]) -> Needs:
@@ -93,7 +95,7 @@ def needs(checked: Checked, params: Mapping[str, float], catalogue: Mapping[str,
 
     deepest = max((reach(node, decision) for node in checked.formulas.values()), default=0)
     warmup = int(deepest * _CALENDAR_FACTOR) + _CALENDAR_MARGIN_SECONDS
-    return Needs(frozenset(contexts(d, checked.formulas)), frozenset(warm), frozenset(keys), warmup)
+    return Needs(frozenset(contexts(d, checked.formulas)), frozenset(warm), frozenset(keys), warmup, deepest)
 
 
 def _window_of(arg: f.Node) -> int | f.Param:

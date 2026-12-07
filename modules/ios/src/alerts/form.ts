@@ -74,6 +74,58 @@ export const filterableAttributes = (type: EventType | undefined): string[] =>
 /** The tools a value rule can watch: those whose answer has a number to compare. */
 export const watchableTools = (catalog: Catalog): Tool[] => catalog.tools.filter((tool) => tool.number_fields.length > 0);
 
+/** The strategies package's live formula: written by the agent, shown verbatim, never typed on the phone. */
+export const FORMULA_TOOL = "formula_value";
+/** The agent package's distance from a drawing: the id comes from the chart's drawings, which the agent reads. */
+export const DRAWING_TOOL = "drawing_distance";
+const AGENT_TOOLS: readonly string[] = [FORMULA_TOOL, DRAWING_TOOL];
+
+/** The tools a sheet may choose: the agent's only for the rule that already has one. */
+export const offeredTools = (catalog: Catalog, form: Pick<RuleForm, "tool">): Tool[] =>
+  watchableTools(catalog).filter((tool) => !AGENT_TOOLS.includes(tool.name) || form.tool === tool.name);
+
+export const isAgentTool = (name: string): boolean => AGENT_TOOLS.includes(name);
+
+export interface Formula {
+  symbol: string;
+  resolution: string;
+  text: string;
+}
+
+export function formulaOf(source: Rule["source"]): Formula | null {
+  if (source.kind !== "condition" || source.tool_name !== FORMULA_TOOL) return null;
+  const given = source.arguments ?? {};
+  return { symbol: String(given.symbol ?? ""), resolution: String(given.resolution ?? ""), text: String(given.formula ?? "") };
+}
+
+export const COMPARISON_SIGN: Record<Comparison, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤", eq: "=" };
+
+type Authored = Pick<Rule, "created_by" | "created_at" | "updated_by" | "updated_at">;
+
+/** "od agenta" when the agent made the rule or wrote it last, with which write was its; `null` for the operator's own. */
+export function authorBadge(rule: Authored, when: (iso: string) => string): { label: string; detail: string } | null {
+  if (rule.created_by !== "agent" && rule.updated_by !== "agent") return null;
+  const who = (author: Rule["created_by"]) => (author === "agent" ? "agent" : "operator");
+  const changed = rule.updated_at === rule.created_at ? "" : ` · ostatnio zmienił ${who(rule.updated_by)} ${when(rule.updated_at)}`;
+  return { label: "od agenta", detail: `Założył ${who(rule.created_by)} ${when(rule.created_at)}${changed}` };
+}
+
+export function ageText(seconds: number): string {
+  if (seconds < 60) return `${Math.max(0, Math.round(seconds))} s temu`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min temu`;
+  if (seconds < 86_400) return `${Math.round(seconds / 3600)} h temu`;
+  return `${Math.round(seconds / 86_400)} d temu`;
+}
+
+/** A value rule's last reading and its age; older than ten of its intervals it says it is not current. */
+export function lastValueOf(rule: Pick<Rule, "source" | "last_value" | "last_value_at">, now: Date): { text: string; stale: boolean } | null {
+  if (rule.source.kind !== "condition" || rule.last_value == null || rule.last_value_at == null) return null;
+  const age = (now.getTime() - new Date(rule.last_value_at).getTime()) / 1000;
+  const stale = age > rule.source.poll_interval_seconds * 10;
+  const value = rule.last_value.toLocaleString("pl-PL", { maximumFractionDigits: 4 });
+  return { text: `ostatnia wartość ${value} · ${ageText(age)}${stale ? " — nie jest bieżąca" : ""}`, stale };
+}
+
 export interface ArgumentField {
   name: string;
   required: boolean;
@@ -137,7 +189,7 @@ export function botsOf(destination: string, catalog: Catalog): { name: string; r
 
 /** A new rule from the phone tells the phone, and Telegram only when it is asked to (spec ios-alerts). */
 export function blankForm(catalog: Catalog): RuleForm {
-  const tool = watchableTools(catalog)[0];
+  const tool = offeredTools(catalog, { tool: "" })[0];
   return {
     name: "",
     kind: tool !== undefined || catalog.event_types.length === 0 ? "condition" : "event",
@@ -314,6 +366,14 @@ export const defectsAt = (defects: Defect[], field: string): Defect[] => defects
 
 /** A rule's source in one line, for its row. */
 export function describeSource(source: Rule["source"]): string {
+  const formula = formulaOf(source);
+  if (formula !== null && source.kind === "condition") {
+    return `${formula.symbol} · ${formula.resolution} · ${formula.text} ${COMPARISON_SIGN[source.comparison]} ${source.threshold}`;
+  }
+  if (source.kind === "condition" && source.tool_name === DRAWING_TOOL) {
+    const given = source.arguments ?? {};
+    return `${String(given.symbol)} · rysunek ${String(given.drawing_id)} · ${source.field_path} ${COMPARISON_SIGN[source.comparison]} ${source.threshold}`;
+  }
   if (source.kind === "condition") {
     const given = Object.values(source.arguments ?? {}).map(String).join(" ");
     return `${given ? `${given} · ` : ""}${source.field_path} ${COMPARISON_LABEL[source.comparison]} ${source.threshold}`;

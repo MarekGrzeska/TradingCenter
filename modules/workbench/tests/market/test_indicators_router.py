@@ -11,6 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from market_data.contract import IndicatorResultOut
+from market_data.hub import Hub
 from market_data.models import Candle, CandleSource, Resolution
 from market_data.store import write_candles
 
@@ -111,6 +112,7 @@ async def api(app, pool, settings):
     app.state.pool = pool
     app.state.settings = settings
     app.state.indicator_limiter = asyncio.Semaphore(4)
+    app.state.hub = Hub()
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://archive.test") as client:
         yield client
@@ -906,3 +908,47 @@ async def test_the_arithmetic_does_not_hold_the_event_loop(api, pool, monkeypatc
 
     assert response.status_code == 200
     assert longest_gap < 0.15, f"the loop stood still for {longest_gap:.3f}s during the computation"
+
+
+class TestFormingCandle:
+    """"Obliczenie obejmuje wyłącznie świece zamknięte" — closed by default, the period being built only on request."""
+
+    def _request(self, *, include_forming: bool) -> dict:
+        return {
+            "resolution": "MINUTE",
+            "from": (NOW - timedelta(minutes=10)).isoformat(),
+            "to": (NOW + timedelta(minutes=2)).isoformat(),
+            "specs": [{"id": "ema", "params": {"period": 5}}],
+            "include_forming": include_forming,
+        }
+
+    async def _forming_at_next_minute(self, app, close: float) -> None:
+        await app.state.hub.publish(
+            "US100", Resolution.MINUTE,
+            candle(-1, close=close, source=CandleSource.STREAM, forming=True),
+        )
+
+    async def test_asked_for_the_forming_candle_ends_the_axis_on_it(self, api, app, pool) -> None:
+        async with pool.acquire() as conn:
+            await write_candles(conn, [candle(m) for m in range(30, -1, -1)])
+        await self._forming_at_next_minute(app, close=150.0)
+
+        closed = (await api.post("/indicators/US100", json=self._request(include_forming=False))).json()
+        live = (await api.post("/indicators/US100", json=self._request(include_forming=True))).json()
+
+        assert closed["forming"] is False and live["forming"] is True
+        assert live["times"][:-1] == closed["times"]
+        assert datetime.fromisoformat(live["times"][-1]) == NOW + timedelta(minutes=1)
+        [closed_ema] = [r["lines"]["ema"] for r in closed["results"]]
+        [live_ema] = [r["lines"]["ema"] for r in live["results"]]
+        # One more step of the same recursion, pulled toward the forming close.
+        assert live_ema[:-1] == closed_ema and live_ema[-1] > closed_ema[-1]
+
+    async def test_without_a_forming_candle_the_answer_says_none_was_added(self, api, pool) -> None:
+        async with pool.acquire() as conn:
+            await write_candles(conn, [candle(m) for m in range(30, -1, -1)])
+
+        body = (await api.post("/indicators/US100", json=self._request(include_forming=True))).json()
+
+        assert body["forming"] is False
+        assert datetime.fromisoformat(body["times"][-1]) == NOW

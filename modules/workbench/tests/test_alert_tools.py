@@ -48,3 +48,12 @@ async def test_a_read_that_asks_a_provider_each_time_is_not_offered_to_a_rule(to
 
     assert not {tool.name for tool in await tools.tools()} & LIVE_READS
     assert (await tools.call("search_events", {"query": "x"})).kind == "refused"
+
+
+async def test_from_the_strategies_a_rule_is_offered_a_formula_and_nothing_else() -> None:
+    from strategies.app import create_app
+
+    offered = await AlertTools({"strategies": create_app().state.alert_mcp_server}).tools()
+
+    assert [(tool.name, usable(tool)) for tool in offered] == [("formula_value", True)]
+    assert "value" in number_fields(offered[0].output_schema)

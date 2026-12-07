@@ -1,9 +1,16 @@
-// Where a push opens: the alerts package writes the address into the payload (`tradingcenter://chart/<instrument>?interval=` or
-// `tradingcenter://signals/<fire id>`). Anything else is ignored — a push can only take the app to one of its own screens.
-export type PushLink = { kind: "chart"; symbol: string; resolution: string | null } | { kind: "signals"; fireId: number };
+// Where a push opens: the alerts package writes the address into the payload (`tradingcenter://chart/<instrument>?interval=`,
+// `tradingcenter://signals/<fire id>`, or for a rule the agent wrote `tradingcenter://alerts/rules/<id>` and, once it is
+// gone, `tradingcenter://alerts`). Anything else is ignored — a push can only take the app to one of its own screens.
+export type PushLink =
+  | { kind: "chart"; symbol: string; resolution: string | null }
+  | { kind: "signals"; fireId: number }
+  | { kind: "rule"; ruleId: number | null };
 
 export function parsePushLink(url: unknown): PushLink | null {
   if (typeof url !== "string") return null;
+  if (url === "tradingcenter://alerts") return { kind: "rule", ruleId: null };
+  const rule = /^tradingcenter:\/\/alerts\/rules\/(\d+)$/.exec(url);
+  if (rule !== null) return { kind: "rule", ruleId: Number(rule[1]) };
   const match = /^tradingcenter:\/\/(chart|signals)\/([^?#]+)(?:\?([^#]*))?$/.exec(url);
   if (match === null) return null;
   const [, kind, rest, query] = match;

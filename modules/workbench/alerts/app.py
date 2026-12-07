@@ -123,6 +123,7 @@ def create_app() -> FastAPI:
 
     server, tool_app = mcp_app.build_mcp_app(app)
     app.state.mcp_server = server
+    app.state.team_mcp_server = mcp_app.build_team_server(app)
     app.mount(mcp_app.MOUNT_PATH, tool_app)
 
     # In front of the whole application: nothing decides who may call after routing has begun.

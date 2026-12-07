@@ -1,6 +1,6 @@
 """The one tool of this package that asks a model: what a sentence would change in a rule. It saves no rule — the operator
-does, on the screen — but it spends tokens, so it is not marked read-only: a read-only tool with a number in its answer
-is one the catalogue offers as a value to watch."""
+on the screen or replace_alert_rule does — but it spends tokens, so it is not marked read-only: a read-only tool with a
+number in its answer is one the catalogue offers as a value to watch."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from ._shared import ToolContext
 PROPOSES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False)
 
 APPLY = (
-    "The rule has NOT been changed. The operator applies it on the Alerts tab: Edytuj… on the rule, with these values, or "
-    "Zmień zdaniem… with the same sentence."
+    "The rule has NOT been changed. Save it with replace_alert_rule (rule_id and this rule) when the operator wants it, or "
+    "the operator applies it on the Alerts tab."
 )
 
 
@@ -39,8 +39,8 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         threshold to 1.12" or "no more often than every two hours". Takes the rule's id (from alert_rules) and the change.
 
         Changes nothing: the answer is a proposal, checked the way a saved rule is, with every reason it cannot work as it
-        stands. Tell the operator what would change and that they apply it on the Alerts tab. It asks a model and counts
-        against a daily token ceiling, so call it once the operator has said what they want changed, not to explore.
+        stands; replace_alert_rule saves it. It asks a model and counts against a daily token ceiling — when you can
+        write the change yourself, write it with replace_alert_rule instead.
         """
         try:
             draft = await proposing.propose(ctx._state, change, rule_id)  # pyright: ignore[reportPrivateUsage]

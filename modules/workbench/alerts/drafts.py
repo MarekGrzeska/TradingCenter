@@ -99,6 +99,32 @@ threshold, comparison, tool, field and any scalar argument (e.g. {symbol}); for 
 - name is a short label in Polish; `understood` is one sentence in Polish saying how you read the request.
 - Prices: the "close" of a pair's latest candle is the price; "above" is gt, "below" is lt."""
 
+# The one tool whose answer is a formula's value; named here because the model needs a language, not only a schema.
+FORMULA_TOOL = "formula_value"
+
+FORMULA_INSTRUCTIONS = f"""PRICE AGAINST AN INDICATOR — a condition rule over {FORMULA_TOOL}: arguments_json {{"symbol", \
+"resolution", "formula"}}, field_path "value". The formula is the strategy language (Python expression syntax), computed on \
+the price still being built. Series: open high low close; `x[1]` is the previous bar; indicators are functions by catalogue \
+id with positional parameters: ema(12), sma(50), atr(14), rsi(14), bbands(20, 2).upper; `x @ HOUR_4` reads another \
+resolution. Functions: abs, min, max, highest(x, n), lowest(x, n), crosses_above(a, b), crosses_below(a, b). A condition \
+formula gives 1 or 0. Resolutions: MINUTE, MINUTE_5, MINUTE_15, MINUTE_30, HOUR, HOUR_4, DAY, WEEK (H1 is HOUR, M15 is MINUTE_15). Patterns:
+- within N points of EMA 12, either side: formula "abs(close - ema(12))", comparison lte, threshold N
+- within P % of EMA 12: formula "abs(close - ema(12)) / ema(12) * 100", comparison lte, threshold P
+- K ATR above EMA 20: formula "(close - ema(20)) / atr(14)", comparison gte, threshold K
+- price crosses above EMA 12: formula "close - ema(12)", comparison gt, threshold 0 (below: lt 0)
+- EMA 12 crosses above EMA 26: formula "ema(12) - ema(26)", comparison gt, threshold 0"""
+
+NO_FORMULAS = f"""PRICE AGAINST AN INDICATOR is not available in this process ({FORMULA_TOOL} is not offered): a sentence about a \
+price against an indicator, a distance from an average or two averages crossing gets kind "none" with the problem \
+"formuły cenowe są niedostępne: pakiet strategii nie jest uruchomiony"."""
+
+DRAWING_TOOL = "drawing_distance"
+
+# A draft has no list of the chart's drawings, so an id it wrote would be a guess the trial read then refuses.
+DRAWING_INSTRUCTIONS = f"""PRICE AGAINST A DRAWING ({DRAWING_TOOL}) needs the id of an object drawn on the chart, which you do not \
+have: use {DRAWING_TOOL} only when the CURRENT RULE already reads it, keeping its arguments. A new rule about a level, a zone or \
+a trend line on the chart gets kind "none" with the problem "regułę na rysunku zakłada agent w rozmowie, który zna rysunki"."""
+
 CHANGE_INSTRUCTIONS = """The sentence is not a new rule: it is a change to the CURRENT RULE below. Return that rule in full, with exactly what the sentence changes and nothing else — the same tool, arguments, event type, filter, recipient, template, cool-down and mode unless the sentence says otherwise. `understood` says in one Polish sentence what was changed. A change the lists cannot support goes in `problems`, with the field left as it was."""
 
 
@@ -130,9 +156,13 @@ def system_prompt(
         for name, schema in sorted(known.event_types.items())
     ]
     changing = [CHANGE_INSTRUCTIONS, "CURRENT RULE:\n" + current.model_dump_json()] if current else []
+    formulas = FORMULA_INSTRUCTIONS if any(tool.name == FORMULA_TOOL for tool in tools) else NO_FORMULAS
+    drawings = [DRAWING_INSTRUCTIONS] if any(tool.name == DRAWING_TOOL for tool in tools) else []
     return "\n\n".join(
         [
             INSTRUCTIONS,
+            formulas,
+            *drawings,
             *changing,
             f"Minimum poll_interval_seconds: {known.min_interval_seconds}",
             "TOOLS (condition rules):\n" + json.dumps(offered, ensure_ascii=False),

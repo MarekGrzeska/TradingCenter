@@ -19,7 +19,7 @@ from alerts.delivery import Deliverer
 from alerts.gateway import Sent
 from alerts.push import ApnsSender, Pushed, body_of, link_of
 
-from .builders import condition, rule
+from .builders import FakePusher, condition, rule
 
 T0 = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
 TOKEN = "ab" * 32
@@ -103,18 +103,6 @@ async def test_an_unanswered_request_is_transient() -> None:
         raise httpx.ConnectError("no route", request=request)
 
     assert (await sender_over(down).send(device_token=TOKEN, environment="production", title="T", body="B", link="l")).transient
-
-
-class FakePusher:
-    def __init__(self) -> None:
-        self.sent: list[dict[str, str]] = []
-        self.answers: list[Pushed] = []
-
-    async def send(self, **fields: str) -> Pushed:
-        self.sent.append(fields)
-        return self.answers.pop(0) if self.answers else Pushed(ok=True)
-
-
 
 
 async def pushing_fire(pool, *, at: datetime = T0, **overrides) -> int:

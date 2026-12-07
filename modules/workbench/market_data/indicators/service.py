@@ -25,6 +25,7 @@ from ..contract import (
     Uncovered,
 )
 from ..coverage import uncovered_within
+from ..hub import Hub
 from ..models import Candle, PriceSide, Resolution
 from ..periods import period_length, periods_between
 from ..rollups import DERIVABLE, DerivedCandle, read_derived
@@ -106,7 +107,7 @@ def catalogue() -> IndicatorsCatalogueOut:
     )
 
 
-async def compute(symbol: str, body: IndicatorsRequest, db, limiter) -> IndicatorsOut:
+async def compute(symbol: str, body: IndicatorsRequest, db, limiter, hub: Hub | None = None) -> IndicatorsOut:
     """Compute one or more indicators over a range, on one shared time axis. Reads further back than
     `from` by each indicator's warmup, and says whether the archive held enough for that."""
     start = _ensure_utc(body.from_)
@@ -205,6 +206,10 @@ async def compute(symbol: str, body: IndicatorsRequest, db, limiter) -> Indicato
                     "opening_range need one of those two read directly"
                 )
 
+    forming = _forming_in_range(hub, symbol, body, rows, start, end) if body.include_forming else None
+    if forming is not None:
+        rows = [*rows, forming]
+
     available_warmup_bars = first_requested
     times_all = [row.period_start for row in rows]
 
@@ -235,7 +240,26 @@ async def compute(symbol: str, body: IndicatorsRequest, db, limiter) -> Indicato
         warmup_from=rows[0].period_start if rows else None,
         uncovered=[Uncovered(from_=gap_start, to=gap_end) for gap_start, gap_end in gaps],
         results=results,
+        forming=forming is not None,
     )
+
+
+def _forming_in_range(
+    hub: Hub | None,
+    symbol: str,
+    body: IndicatorsRequest,
+    rows: Sequence[Candle | DerivedCandle],
+    start: datetime,
+    end: datetime,
+) -> Candle | None:
+    """The hub's period still being built, when it belongs after the stored series and inside the range. Read
+    from memory and handed to the arithmetic only: it is never stored, and nothing computed from it is kept."""
+    candle = hub.forming(symbol, body.resolution) if hub is not None else None
+    if candle is None or candle.close is None or not (start <= candle.period_start < end):
+        return None
+    if rows and candle.period_start <= rows[-1].period_start:
+        return None
+    return candle
 
 
 def _compute_results(

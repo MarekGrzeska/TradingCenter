@@ -98,6 +98,7 @@ def create_app() -> FastAPI:
     app.mount(mcp_app.MOUNT_PATH, tool_app)
     # The three of them a team may call, for the teams registry — the same functions, fewer of them.
     app.state.team_mcp_server = mcp_app.build_team_server(app)
+    app.state.alert_mcp_server = mcp_app.build_alert_server(app)
 
     # In front of the whole application, and in this order: the address fix runs before routing, and the caller record
     # before that, so nothing decides who may call after routing has begun.

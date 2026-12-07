@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, Rule, RuleInput } from "./alertsApi";
 import {
+  DRAWING_TOOL,
+  FORMULA_TOOL,
   argumentFields,
   attributeKind,
+  authorBadge,
   blankForm,
   botsOf,
   recipientNames,
@@ -11,6 +14,8 @@ import {
   formFrom,
   formProblem,
   inputFrom,
+  lastValueOf,
+  offeredTools,
   opsFor,
   previewOf,
   statusOf,
@@ -113,6 +118,12 @@ function rule(overrides: Partial<Rule> = {}): Rule {
     lastCheckedAt: new Date("2026-10-18T12:00:00Z"),
     lastFiredAt: null,
     nextCheckAt: null,
+    createdBy: "operator",
+    createdAt: new Date("2026-10-18T10:00:00Z"),
+    updatedBy: "operator",
+    updatedAt: new Date("2026-10-18T10:00:00Z"),
+    lastValue: null,
+    lastValueAt: null,
     ...overrides,
   };
 }
@@ -271,5 +282,86 @@ describe("what the package cannot do", () => {
     expect(found).toHaveLength(3);
     expect(found.join(" ")).toMatch(/bramy Telegrama/);
     expect(found.join(" ")).toMatch(/Zegar nie tyka/);
+  });
+});
+
+describe("a rule the agent wrote, and a price against an indicator", () => {
+  const formula = rule({
+    source: {
+      kind: "condition",
+      toolName: FORMULA_TOOL,
+      arguments: { symbol: "US100", resolution: "HOUR", formula: "abs(close - ema(12))" },
+      fieldPath: "value",
+      comparison: "lte",
+      threshold: "20",
+      pollIntervalSeconds: 60,
+    },
+  });
+  const withFormula: Catalog = {
+    ...CATALOG,
+    tools: [
+      { name: FORMULA_TOOL, description: "A formula now.", source: "strategies", arguments: { properties: {} }, numberFields: ["value"] },
+      ...CATALOG.tools,
+    ],
+  };
+
+  it("says a formula rule as its instrument, resolution and formula, verbatim", () => {
+    expect(describeSource(formula.source)).toBe("US100 · HOUR · abs(close - ema(12)) ≤ 20 · co 60 s");
+  });
+
+  it("marks only a rule the agent made or wrote last, and says which write was its", () => {
+    expect(authorBadge(rule())).toBeNull();
+
+    const badge = authorBadge(rule({ createdBy: "agent", updatedAt: new Date("2026-10-18T11:00:00Z") }));
+
+    expect(badge?.label).toBe("od agenta");
+    expect(badge?.title).toMatch(/^Założył agent .* · ostatnio zmienił operator /);
+  });
+
+  it("says a last value older than ten intervals is not current", () => {
+    const now = new Date("2026-10-18T12:00:00Z");
+    const read = (at: string) => lastValueOf({ ...formula, lastValue: 12.5, lastValueAt: new Date(at) }, now);
+
+    expect(read("2026-10-18T11:59:30Z")).toEqual({ text: "ostatnia wartość 12,5 · 30 s temu", stale: false });
+    expect(read("2026-10-18T11:00:00Z")).toEqual({ text: "ostatnia wartość 12,5 · 1 h temu — nie jest bieżąca", stale: true });
+    expect(lastValueOf(formula, now)).toBeNull();
+  });
+
+  it("never offers the formula to a new form, whose text it cannot type", () => {
+    const blank = blankForm(withFormula);
+
+    expect(blank.tool).toBe("get_last_price");
+    expect(offeredTools(withFormula, blank).map((one) => one.name)).toEqual(["get_last_price"]);
+    expect(offeredTools(withFormula, formFrom(formula, withFormula)).map((one) => one.name)).toContain(FORMULA_TOOL);
+  });
+});
+
+describe("a price against a drawing on the chart", () => {
+  const drawing = rule({
+    source: {
+      kind: "condition",
+      toolName: DRAWING_TOOL,
+      arguments: { symbol: "US100", drawing_id: 12 },
+      fieldPath: "abs_distance",
+      comparison: "lte",
+      threshold: "20",
+      pollIntervalSeconds: 60,
+    },
+  });
+  const withDrawings: Catalog = {
+    ...CATALOG,
+    tools: [
+      { name: DRAWING_TOOL, description: "A drawing.", source: "chart", arguments: { properties: {} }, numberFields: ["abs_distance"] },
+      ...CATALOG.tools,
+    ],
+  };
+
+  it("says the instrument, the drawing and what is measured", () => {
+    expect(describeSource(drawing.source)).toBe("US100 · rysunek 12 · abs_distance ≤ 20 · co 60 s");
+  });
+
+  it("offers a drawing only to the rule that already reads one", () => {
+    expect(offeredTools(withDrawings, blankForm(withDrawings)).map((one) => one.name)).toEqual(["get_last_price"]);
+    expect(offeredTools(withDrawings, formFrom(drawing, withDrawings)).map((one) => one.name)).toContain(DRAWING_TOOL);
   });
 });

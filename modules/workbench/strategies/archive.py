@@ -92,15 +92,24 @@ class Archive:
             raise ArchiveUnavailable(f"the candle archive's candles for {symbol} have a shape this package does not read")
         return answer
 
+    async def forming(self, symbol: str, resolution: str) -> dict | None:
+        """`GET /candles/{symbol}/forming` at one resolution: the period being built now, or `None` when there is none."""
+        answer = await self._get(f"/candles/{symbol}/forming", params={"resolution": resolution})
+        if not isinstance(answer, dict):
+            raise ArchiveUnavailable(f"the archive's forming candle for {symbol} has a shape this package does not read")
+        candle = answer.get("candle")
+        return candle if isinstance(candle, dict) else None
+
     async def indicator(
-        self, symbol: str, resolution: str, start: datetime, end: datetime, id: str, params: dict[str, float]
+        self, symbol: str, resolution: str, start: datetime, end: datetime, id: str, params: dict[str, float],
+        *, include_forming: bool = False,
     ) -> dict:
         """`POST /indicators/{symbol}` for one indicator: its lines on the archive's time axis for `[start, end)`."""
         answer = await self._get(
             f"/indicators/{symbol}",
             body={
                 "resolution": resolution, "from": start.isoformat(), "to": end.isoformat(),
-                "specs": [{"id": id, "params": params}],
+                "specs": [{"id": id, "params": params}], "include_forming": include_forming,
             },
         )
         try:
@@ -110,4 +119,7 @@ class Archive:
             raise ArchiveUnavailable(f"the archive's indicator answer has a shape this package does not read: {err!r}") from err
         if result.get("error"):
             raise ArchiveUnavailable(f"the archive could not compute {id} for {symbol}: {result['error']}")
-        return {"times": times, "lines": result.get("lines") or {}, "settled": bool(result.get("settled", True))}
+        return {
+            "times": times, "lines": result.get("lines") or {}, "settled": bool(result.get("settled", True)),
+            "forming": bool(answer.get("forming", False)),  # type: ignore[union-attr]
+        }

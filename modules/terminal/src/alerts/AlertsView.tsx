@@ -15,7 +15,7 @@ import {
   type Rule,
 } from "./alertsApi";
 import { DeleteRuleDialog, RuleDialog, type Start } from "./dialogs";
-import { CHECK_LABEL, FIRE_LABEL, blankForm, describeSource, formFrom, statusOf, warnings } from "./present";
+import { CHECK_LABEL, FIRE_LABEL, authorBadge, blankForm, describeSource, formFrom, lastValueOf, statusOf, warnings } from "./present";
 
 /**
  * Who is told what, and why not. **The question is "will I be told, and if not, why"**: every rule says what it watches in
@@ -233,10 +233,17 @@ export function AlertsView({ api }: { api?: AlertsApi } = {}) {
         )}
         {rules.value.map((rule) => {
           const status = statusOf(rule);
+          const badge = authorBadge(rule);
+          const reading = lastValueOf(rule, new Date());
           return (
             <li key={rule.id} className="flex flex-col gap-1 rounded border border-border/60 bg-sunken/40 px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-ink">{rule.name}</span>
+                {badge && (
+                  <span title={badge.title} className="rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary">
+                    {badge.label}
+                  </span>
+                )}
                 <span className={`text-xs ${TONE[status.tone]}`}>{status.label}</span>
                 <span className="ml-auto flex gap-1">
                   <Button size="2xs" tone="muted" aria-expanded={open === rule.id} onClick={() => setOpen(open === rule.id ? null : rule.id)}>
@@ -274,6 +281,7 @@ export function AlertsView({ api }: { api?: AlertsApi } = {}) {
                 </span>
               </div>
               <p className="text-xs text-ink-secondary">{describeSource(rule.source)}</p>
+              {reading && <p className={`text-xs ${reading.stale ? "text-warning" : "text-ink-faint"}`}>{reading.text}</p>}
               <p className="text-xs text-ink-faint">
                 → {rule.destination ?? "tylko push"}
                 {rule.bot && ` przez @${rule.bot}`}

@@ -119,21 +119,22 @@ async def lifespan(app: FastAPI):
         else ConversationLocalTools("alerts", alerts_app.state.mcp_server)
     )
     # Every tool to the conversation; a team gets only the three that read (`team_mcp_server`, below) — a schedule would
-    # run backtests nobody asked for and spend the trial count. Not the alerts' catalogue: a strategy is not a value to watch.
+    # run backtests nobody asked for and spend the trial count. The alerts' catalogue gets only `formula_value`.
     strategies_tools = (
         None
         if strategies_app is None
         else ConversationLocalTools("strategies", strategies_app.state.mcp_server)
     )
     # What a rule can read: every package's read-only tools, called as functions. The door to Telegram has nothing to read.
-    alert_tools = AlertTools(
-        {
-            "market-data": market_app.state.mcp_server,
-            "polymarket-data": polymarket_app.state.mcp_server,
-            "social-data": social_app.state.mcp_server,
-            **({} if youtube_app is None else {"youtube-data": youtube_app.state.local_mcp_server}),
-        }
-    )
+    # The drawings' source joins once the conversation's pool exists, where the alerts package is entered.
+    alert_servers = {
+        "market-data": market_app.state.mcp_server,
+        "polymarket-data": polymarket_app.state.mcp_server,
+        "social-data": social_app.state.mcp_server,
+        **({} if youtube_app is None else {"youtube-data": youtube_app.state.local_mcp_server}),
+        # Only `formula_value`: a strategy is not a value to watch.
+        **({} if strategies_app is None else {"strategies": strategies_app.state.alert_mcp_server}),
+    }
 
     # Constructed, not connected: a session opens on the first turn that wants a tool. Reaching trading-mcp at startup
     # would make this process's health depend on another module's, whose answer is to run without its tools.
@@ -184,7 +185,11 @@ async def lifespan(app: FastAPI):
         ) as alerts_telegram,
         (
             alerts.app.serving(
-                alerts_app, alerts_settings, tools=alert_tools, telegram=alerts_telegram, hold_clock=True
+                alerts_app,
+                alerts_settings,
+                tools=AlertTools({**alert_servers, "chart": chart_tools.build_alert_server(conversation_pool, market_tools)}),
+                telegram=alerts_telegram,
+                hold_clock=True,
             )
             if alerts_app is not None and alerts_settings is not None
             else nullcontext()
@@ -247,7 +252,7 @@ async def lifespan(app: FastAPI):
             )
 
         if alerts_app is not None:
-            teams_tool_servers.local["alerts"] = TeamsLocalTools("alerts", alerts_app.state.mcp_server)
+            teams_tool_servers.local["alerts"] = TeamsLocalTools("alerts", alerts_app.state.team_mcp_server)
         if strategies_app is not None:
             teams_tool_servers.local["strategies"] = TeamsLocalTools(
                 "strategies", strategies_app.state.team_mcp_server

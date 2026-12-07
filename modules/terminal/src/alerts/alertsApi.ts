@@ -18,6 +18,7 @@ export type FilterOp = Schemas["FilterTerm"]["op"];
 export type Mode = Schemas["RuleIn"]["mode"];
 export type FireState = Schemas["FireOut"]["state"];
 export type CheckOutcome = Schemas["CheckOut"]["outcome"];
+export type Author = Schemas["RuleOut"]["created_by"];
 
 /** A value the tool surface is asked for, compared with a number. `threshold` stays text: it is what the operator typed. */
 export interface ConditionSource {
@@ -75,6 +76,13 @@ export interface Rule extends RuleInput {
   lastCheckedAt: Date | null;
   lastFiredAt: Date | null;
   nextCheckAt: Date | null;
+  createdBy: Author;
+  createdAt: Date;
+  updatedBy: Author;
+  updatedAt: Date;
+  /** What a value rule last read, whether or not it crossed; `null` until a look could read one. */
+  lastValue: number | null;
+  lastValueAt: Date | null;
 }
 
 export interface CatalogTool {
@@ -268,6 +276,12 @@ function mapRule(raw: Schemas["RuleOut"]): Rule {
     lastCheckedAt: raw.last_checked_at ? new Date(raw.last_checked_at) : null,
     lastFiredAt: raw.last_fired_at ? new Date(raw.last_fired_at) : null,
     nextCheckAt: raw.next_check_at ? new Date(raw.next_check_at) : null,
+    createdBy: raw.created_by,
+    createdAt: new Date(raw.created_at),
+    updatedBy: raw.updated_by,
+    updatedAt: new Date(raw.updated_at),
+    lastValue: raw.last_value,
+    lastValueAt: raw.last_value_at ? new Date(raw.last_value_at) : null,
   };
 }
 

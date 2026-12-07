@@ -79,6 +79,12 @@ function rule(overrides: Partial<Rule> = {}): Rule {
     lastCheckedAt: new Date("2026-10-18T12:00:00Z"),
     lastFiredAt: null,
     nextCheckAt: null,
+    createdBy: "operator",
+    createdAt: new Date("2026-10-18T10:00:00Z"),
+    updatedBy: "operator",
+    updatedAt: new Date("2026-10-18T10:00:00Z"),
+    lastValue: null,
+    lastValueAt: null,
     ...overrides,
   };
 }
@@ -143,6 +149,61 @@ describe("AlertsView", () => {
       destination: "phone",
       bot: "alerts_bot",
       source: { kind: "condition", toolName: "get_last_price", arguments: { symbol: "XAUUSD" }, fieldPath: "close", threshold: "3000" },
+    });
+  });
+
+  it("marks the agent's rule, shows its formula and last value, and leaves the formula out of the form", async () => {
+    const formula = rule({
+      id: 3,
+      name: "US100 przy EMA 12",
+      source: {
+        kind: "condition",
+        toolName: "formula_value",
+        arguments: { symbol: "US100", resolution: "HOUR", formula: "abs(close - ema(12))" },
+        fieldPath: "value",
+        comparison: "lte",
+        threshold: "20",
+        pollIntervalSeconds: 60,
+      },
+      createdBy: "agent",
+      updatedBy: "agent",
+      lastValue: 12.5,
+      lastValueAt: new Date(),
+    });
+    const text = { type: "string" };
+    const catalog: Catalog = {
+      ...CATALOG,
+      tools: [
+        ...CATALOG.tools,
+        {
+          name: "formula_value",
+          description: "A formula now.",
+          source: "strategies",
+          arguments: { properties: { symbol: text, resolution: text, formula: text }, required: ["symbol", "resolution", "formula"] },
+          numberFields: ["value"],
+        },
+      ],
+    };
+    const client = api([formula, rule()], { replaceRule: vi.fn(async (id, input) => rule({ ...input, id })) }, catalog);
+    render(<AlertsView api={client} />);
+
+    const row = (await screen.findByText("US100 przy EMA 12")).closest("li") as HTMLElement;
+    expect(within(row).getByText("od agenta")).toBeInTheDocument();
+    expect(within(row).getByText("US100 · HOUR · abs(close - ema(12)) ≤ 20 · co 60 s")).toBeInTheDocument();
+    expect(within(row).getByText(/^ostatnia wartość 12,5/)).toBeInTheDocument();
+    expect(screen.getAllByText("od agenta")).toHaveLength(1);
+
+    await userEvent.click(within(row).getByRole("button", { name: "Edytuj…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("textbox", { name: /^formula/ })).not.toBeInTheDocument();
+    await userEvent.clear(within(dialog).getByLabelText("Próg"));
+    await userEvent.type(within(dialog).getByLabelText("Próg"), "15");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Zapisz" }));
+
+    const [id, sent] = vi.mocked(client.replaceRule).mock.calls[0];
+    expect(id).toBe(3);
+    expect(sent).toMatchObject({
+      source: { toolName: "formula_value", arguments: { symbol: "US100", resolution: "HOUR", formula: "abs(close - ema(12))" }, threshold: "15" },
     });
   });
 

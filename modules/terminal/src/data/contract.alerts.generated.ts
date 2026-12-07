@@ -607,6 +607,11 @@ export interface components {
         RuleOut: {
             /** Bot */
             bot: string | null;
+            /**
+             * Checked On Save
+             * @description only in the answer to a save: why the value could not be read then — the rule was saved anyway
+             */
+            checked_on_save: string | null;
             /** Cooldown Seconds */
             cooldown_seconds: number;
             /**
@@ -614,8 +619,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Created By */
-            created_by: string;
+            /**
+             * Created By
+             * @description who made the rule: the operator on a screen, or an agent through a tool
+             * @enum {string}
+             */
+            created_by: "operator" | "agent";
             /** Defects */
             defects: components["schemas"]["Defect"][];
             /** Destination */
@@ -632,6 +641,13 @@ export interface components {
             last_fired_at: string | null;
             /** Last Result */
             last_result: boolean | null;
+            /**
+             * Last Value
+             * @description the last number a value rule read; kept through a look that read none
+             */
+            last_value: number | null;
+            /** Last Value At */
+            last_value_at: string | null;
             /** Max Per Hour */
             max_per_hour: number | null;
             /**
@@ -654,6 +670,12 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Updated By
+             * @description who wrote it last — made, changed, switched
+             * @enum {string}
+             */
+            updated_by: "operator" | "agent";
         };
         /** RulePatch */
         RulePatch: {

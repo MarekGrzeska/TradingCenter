@@ -65,7 +65,42 @@ export function opsFor(kind: AttributeKind | null): FilterOp[] {
   return kind === null ? [] : OPS[kind];
 }
 
+/** The strategies package's live formula: written by the agent, shown verbatim, never typed in the form. */
+export const FORMULA_TOOL = "formula_value";
+/** The agent package's distance from a drawing: its id comes from the chart's drawings, which the agent reads. */
+export const DRAWING_TOOL = "drawing_distance";
+/** Tools a rule is given by the agent and never chosen for a new one here. */
+export const AGENT_TOOLS: readonly string[] = [FORMULA_TOOL, DRAWING_TOOL];
+
+export const COMPARISON_SIGN: Record<Comparison, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤", eq: "=" };
+
+export interface Formula {
+  symbol: string;
+  resolution: string;
+  text: string;
+}
+
+export function formulaOf(source: Source): Formula | null {
+  if (source.kind !== "condition" || source.toolName !== FORMULA_TOOL) return null;
+  const given = source.arguments;
+  return { symbol: String(given.symbol ?? ""), resolution: String(given.resolution ?? ""), text: String(given.formula ?? "") };
+}
+
+/** The tools a form may choose: the agent's only for the rule that already has one — a formula's text and a drawing's
+ *  id are not typed here. */
+export function offeredTools(catalog: Catalog, form: RuleForm): CatalogTool[] {
+  return catalog.tools.filter((one) => !AGENT_TOOLS.includes(one.name) || form.tool === one.name);
+}
+
 export function describeSource(source: Source): string {
+  const formula = formulaOf(source);
+  if (formula && source.kind === "condition") {
+    return `${formula.symbol} · ${formula.resolution} · ${formula.text} ${COMPARISON_SIGN[source.comparison]} ${source.threshold} · co ${source.pollIntervalSeconds} s`;
+  }
+  if (source.kind === "condition" && source.toolName === DRAWING_TOOL) {
+    const { symbol, drawing_id: drawing } = source.arguments;
+    return `${String(symbol)} · rysunek ${String(drawing)} · ${source.fieldPath} ${COMPARISON_SIGN[source.comparison]} ${source.threshold} · co ${source.pollIntervalSeconds} s`;
+  }
   if (source.kind === "condition") {
     const given = Object.entries(source.arguments)
       .map(([name, value]) => `${name}=${String(value)}`)
@@ -96,6 +131,33 @@ export function statusOf(rule: Rule): Status {
     if (rule.lastResult === null) return { label: "nie może odczytać wartości", tone: "warning" };
   }
   return { label: "działa", tone: "ok" };
+}
+
+/** "od agenta" when the agent made the rule or wrote it last, and the title says which; `null` for the operator's own. */
+export function authorBadge(rule: Rule): { label: string; title: string } | null {
+  if (rule.createdBy === "operator" && rule.updatedBy === "operator") return null;
+  const when = (at: Date) => at.toLocaleString("pl-PL");
+  const who = (author: Rule["createdBy"]) => (author === "agent" ? "agent" : "operator");
+  const made = `Założył ${who(rule.createdBy)} ${when(rule.createdAt)}`;
+  const changed = rule.updatedAt.getTime() === rule.createdAt.getTime() ? "" : ` · ostatnio zmienił ${who(rule.updatedBy)} ${when(rule.updatedAt)}`;
+  return { label: "od agenta", title: made + changed };
+}
+
+export function ageText(seconds: number): string {
+  if (seconds < 60) return `${Math.max(0, Math.round(seconds))} s temu`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min temu`;
+  if (seconds < 86_400) return `${Math.round(seconds / 3600)} h temu`;
+  return `${Math.round(seconds / 86_400)} d temu`;
+}
+
+/** A value rule's last reading and how old it is. Older than ten of its intervals it is said to be not current, so a
+ *  number from an hour ago does not pass for the price now. */
+export function lastValueOf(rule: Rule, now: Date): { text: string; stale: boolean } | null {
+  if (rule.source.kind !== "condition" || rule.lastValue === null || rule.lastValueAt === null) return null;
+  const age = (now.getTime() - rule.lastValueAt.getTime()) / 1000;
+  const stale = age > rule.source.pollIntervalSeconds * 10;
+  const value = rule.lastValue.toLocaleString("pl-PL", { maximumFractionDigits: 4 });
+  return { text: `ostatnia wartość ${value} · ${ageText(age)}${stale ? " — nie jest bieżąca" : ""}`, stale };
 }
 
 export function defectsFor(defects: Defect[], field: string): Defect[] {
@@ -197,10 +259,10 @@ function firstRecipient(catalog: Catalog): { destination: string; bot: string } 
 }
 
 export function blankForm(catalog: Catalog): RuleForm {
-  const tool = catalog.tools[0];
+  const tool = catalog.tools.find((one) => !AGENT_TOOLS.includes(one.name));
   return {
     name: "",
-    kind: catalog.tools.length > 0 || catalog.eventTypes.length === 0 ? "condition" : "event",
+    kind: tool !== undefined || catalog.eventTypes.length === 0 ? "condition" : "event",
     tool: tool?.name ?? "",
     args: {},
     fieldPath: tool?.numberFields[0] ?? "",
