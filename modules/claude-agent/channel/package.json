@@ -1,0 +1,12 @@
+{
+  "name": "tc-chat-channel",
+  "private": true,
+  "type": "module",
+  "description": "The Claude Code channel that brings the operator's messages from the terminal and the iPhone app into the agent's session.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
+}

@@ -10,6 +10,7 @@ from typing import Any
 import asyncpg
 from fastapi import FastAPI
 
+from .claude_code import Relay
 from .config import Settings
 from .models_catalogue import ModelCatalogue
 from .provider import ModelProvider
@@ -33,6 +34,8 @@ class State:
     # The turn running in each rozmowa, so the stop route can find the one the operator is looking at. In
     # this process and nowhere else, resting on one fact: this plan runs exactly one worker, on purpose.
     running_turns: dict[int, asyncio.Event] = field(default_factory=dict)
+    # Who waits for Claude Code on the server, and whether its channel is there (`claude_code.py`).
+    relay: Relay = field(default_factory=Relay)
     # Built from the settings unless a test hands one in with a fake transport.
     transcriber: Transcriber | None = None
 

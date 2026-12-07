@@ -11,6 +11,13 @@ from fastapi.responses import StreamingResponse
 
 from .. import store
 from ..auth import PRINCIPAL_ID_HEADER, PRINCIPAL_NAME_HEADER, current_principal
+from ..claude_code import (
+    CLAUDE_CODE_MODEL_ID,
+    PICKUP_TIMEOUT,
+    REPLY_TIMEOUT_SECONDS,
+    Relay,
+    is_claude_code,
+)
 from ..contract import (
     CreateSessionIn,
     MessageOut,
@@ -35,12 +42,15 @@ _KEEPALIVE_SECONDS = 15
 async def create_session(
     body: CreateSessionIn, request: Request, owner: str = Depends(current_principal)
 ) -> SessionOut:
-    try:
-        model = request.app.state.agent.catalogue.resolve(body.model_id)
-    except ModelNotInCatalogue as err:
-        raise HTTPException(422, detail=str(err)) from err
+    if is_claude_code(body.model_id):
+        model_id = CLAUDE_CODE_MODEL_ID
+    else:
+        try:
+            model_id = request.app.state.agent.catalogue.resolve(body.model_id).id
+        except ModelNotInCatalogue as err:
+            raise HTTPException(422, detail=str(err)) from err
     async with request.app.state.agent.pool.acquire() as conn:
-        session = await store.create_session(conn, owner_principal=owner, model_id=model.id)
+        session = await store.create_session(conn, owner_principal=owner, model_id=model_id)
     return SessionOut.from_session(session)
 
 
@@ -98,7 +108,7 @@ async def get_unclaimed_tool_calls(
 async def patch_session(
     session_id: int, body: PatchSessionIn, request: Request, owner: str = Depends(current_principal)
 ) -> SessionOut:
-    if body.model_id is not None:
+    if body.model_id is not None and not is_claude_code(body.model_id):
         try:
             request.app.state.agent.catalogue.get(body.model_id)
         except ModelNotInCatalogue as err:
@@ -157,6 +167,11 @@ async def send_message(
         session = await store.get_session(conn, session_id=session_id, owner_principal=owner)
         if session is None:
             raise HTTPException(404, detail="no such session")
+        if is_claude_code(session.current_model_id):
+            message = await store.append_operator_message(
+                conn, session_id=session_id, content=body.content, relay="pending"
+            )
+            return _claude_code_turn(request, session_id=session_id, message_id=message.id)
         # Written before the model is ever called: what the operator typed survives a call that never
         # answers.
         await store.append_operator_message(conn, session_id=session_id, content=body.content)
@@ -254,3 +269,91 @@ async def stop_turn(
     stop = request.app.state.agent.running_turns.get(session_id)
     if stop is not None:
         stop.set()
+
+
+NOT_CONNECTED = (
+    "Claude Code na serwerze nie jest połączony — sesja agenta nie działa albo jej kanał nie wstał. "
+    "Wiadomość została wycofana."
+)
+NOT_PICKED_UP = (
+    "Claude Code na serwerze nie odebrał wiadomości w ciągu minuty — wiadomość została wycofana."
+)
+NO_FINAL_REPLY = (
+    "Claude Code nie skończył odpowiedzi w ciągu 20 minut; jeśli odpowie później, odpowiedź pojawi się w rozmowie."
+)
+
+
+def _claude_code_turn(request: Request, *, session_id: int, message_id: int) -> StreamingResponse:
+    """The same stream a turn of the API publishes, fed by the agent's replies: each one a `fragment`, the final one
+    followed by `complete`. Nothing here is priced — the subscription has no rate per token."""
+    state = request.app.state.agent
+    relay: Relay = state.relay
+    pool = state.pool
+    replies = relay.subscribe(session_id)
+    delivered = relay.watch_delivery(message_id)
+    stop = asyncio.Event()
+    state.running_turns[session_id] = stop
+    connected = relay.connected()
+    relay.queued()
+
+    def finish() -> None:
+        relay.unsubscribe(session_id, replies)
+        relay.forget_delivery(message_id)
+        if state.running_turns.get(session_id) is stop:
+            del state.running_turns[session_id]
+
+    async def withdrawn() -> bool:
+        async with pool.acquire() as conn:
+            return await store.expire_pending(conn, message_id=message_id)
+
+    async def first(*events: asyncio.Event, timeout: float) -> None:
+        waiters = [asyncio.ensure_future(event.wait()) for event in events]
+        try:
+            await asyncio.wait(waiters, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for waiter in waiters:
+                waiter.cancel()
+
+    async def event_stream():
+        try:
+            if not connected and await withdrawn():
+                yield _sse("error", {"message": NOT_CONNECTED})
+                return
+            await first(delivered, stop, timeout=PICKUP_TIMEOUT.total_seconds())
+            if not delivered.is_set() and await withdrawn():
+                yield _sse("stopped", {}) if stop.is_set() else _sse("error", {"message": NOT_PICKED_UP})
+                return
+
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + REPLY_TIMEOUT_SECONDS
+            separator = ""
+            while True:
+                if stop.is_set():
+                    yield _sse("stopped", {})
+                    return
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    yield _sse("error", {"message": NO_FINAL_REPLY})
+                    return
+                getting = asyncio.ensure_future(replies.get())
+                stopping = asyncio.ensure_future(stop.wait())
+                done, _ = await asyncio.wait(
+                    {getting, stopping},
+                    timeout=min(_KEEPALIVE_SECONDS, remaining),
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                stopping.cancel()
+                if getting not in done:
+                    getting.cancel()
+                    yield ": ping\n\n"
+                    continue
+                reply = getting.result()
+                yield _sse("fragment", {"text": separator + reply.text})
+                separator = "\n\n"
+                if reply.final:
+                    yield _sse("complete", {"incomplete": False})
+                    return
+        finally:
+            finish()
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")

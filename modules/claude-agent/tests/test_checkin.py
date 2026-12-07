@@ -76,3 +76,10 @@ def test_only_the_operators_messages_count_as_activity(tmp_path: Path) -> None:
     (tmp_path / "s.jsonl").write_text("\n".join(lines))
     expected = datetime.fromisoformat("2026-11-05T06:00:00Z")
     assert checkin.last_operator_activity(tmp_path) == expected
+
+
+def test_a_message_from_the_terminal_counts_as_activity(tmp_path: Path) -> None:
+    # claude-agent-runtime, "Przegląd po rozmowie w terminalu"
+    terminal = '<channel source="tc-chat" session_id="12" message_id="7">pozycje?</channel>'
+    (tmp_path / "s.jsonl").write_text(_entry(terminal, "2026-11-05T06:00:00Z", isMeta=True, origin={"kind": "channel"}))
+    assert checkin.last_operator_activity(tmp_path) == datetime.fromisoformat("2026-11-05T06:00:00Z")

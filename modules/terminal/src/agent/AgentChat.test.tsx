@@ -32,9 +32,19 @@ function toolCall(overrides: Partial<AgentToolCall> = {}): AgentToolCall {
 }
 
 const MODELS: AgentModel[] = [
-  { id: "luna", displayName: "Luna", costRank: 1, inputRatePer1M: "0.2", outputRatePer1M: "1.2" },
-  { id: "sol", displayName: "Sol", costRank: 3, inputRatePer1M: "5", outputRatePer1M: "30" },
+  { id: "luna", displayName: "Luna", costRank: 1, inputRatePer1M: "0.2", outputRatePer1M: "1.2", engine: "api", available: true },
+  { id: "sol", displayName: "Sol", costRank: 3, inputRatePer1M: "5", outputRatePer1M: "30", engine: "api", available: true },
 ];
+
+const CLAUDE_CODE: AgentModel = {
+  id: "claude-code",
+  displayName: "Claude Code · serwer",
+  costRank: 4,
+  inputRatePer1M: "0",
+  outputRatePer1M: "0",
+  engine: "claude_code",
+  available: true,
+};
 
 /** Suspends between events instead of resolving them all in one microtask sweep, so a
  *  test can observe the panel mid-turn without racing the code under test. */
@@ -353,6 +363,18 @@ describe("AgentChat", () => {
     await openPanel(api);
 
     await screen.findByText(/model picker unavailable/i);
+    expect(screen.queryByLabelText("Model")).not.toBeInTheDocument();
+  });
+
+  it("in Claude Code mode trades the model picker for whether the agent on the server is connected", async () => {
+    const api = createFakeApi();
+    api.listModels = async () => [...MODELS, { ...CLAUDE_CODE, available: false }];
+    const { user } = await openPanel(api);
+    await screen.findByLabelText("Model");
+
+    await user.click(screen.getByRole("radio", { name: "Claude Code" }));
+
+    expect(await screen.findByText(/not connected/i)).toBeInTheDocument();
     expect(screen.queryByLabelText("Model")).not.toBeInTheDocument();
   });
 

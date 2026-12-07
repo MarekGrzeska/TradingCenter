@@ -22,7 +22,8 @@
       "mcp__tc-trading",
       "mcp__tc-trading-live",
       "mcp__tc-telegram__telegram_destinations",
-      "mcp__plugin_telegram_telegram"
+      "mcp__plugin_telegram_telegram",
+      "mcp__tc-chat"
     ],
     "deny": [
       "Bash",

@@ -11,6 +11,9 @@ STATE=${AGENT_STATE_DIR:-$CONFIG/agent-state}
 PY=${AGENT_PYTHON:-/opt/agent/venv/bin/python}
 CLAUDE_BIN=${CLAUDE_BIN:-claude}
 CHANNELS=${CHANNELS:-}
+# The chat channel of the terminal and the iPhone app is a server of the image, not an allowlisted plugin, so it is
+# loaded as a development channel. Set AGENT_DEV_CHANNELS empty to run without it.
+DEV_CHANNELS=${AGENT_DEV_CHANNELS-server:tc-chat}
 SESSION=agent
 
 log() { echo "[entrypoint $(date '+%F %T')] $*"; }
@@ -76,10 +79,28 @@ wait_for_workbench() {
   done
   log "https://$API_HOST/health did not answer; starting without waiting longer"
 }
+# A development channel asks once per start, in a dialog nobody is there to answer: confirmed here, and only the
+# option naming local development, moved to when the cursor stands on "Exit".
+confirm_development_channels() {
+  [ -n "$DEV_CHANNELS" ] || return 0
+  for _ in $(seq 1 30); do
+    pane=$(tmux capture-pane -p -t "$SESSION" 2>/dev/null) || return 0
+    if grep -q "local development" <<<"$pane"; then
+      if grep -Eq '❯.*local development' <<<"$pane"; then
+        tmux send-keys -t "$SESSION" Enter
+        log "development channel confirmed: $DEV_CHANNELS"
+        return 0
+      fi
+      tmux send-keys -t "$SESSION" Up
+    fi
+    sleep 2
+  done
+}
 while true; do
   wait_for_workbench
   args=()
   [ -z "$CHANNELS" ] || args+=(--channels "$CHANNELS")
+  [ -z "$DEV_CHANNELS" ] || args+=(--dangerously-load-development-channels "$DEV_CHANNELS")
   if [ -f "$STATE/fresh-next" ]; then
     rm -f "$STATE/fresh-next"
     mode=fresh
@@ -92,6 +113,7 @@ while true; do
   cmd=$(printf '%q ' "$CLAUDE_BIN" "${args[@]}")
   log "starting session ($mode): $cmd"
   tmux new-session -d -s "$SESSION" -x 200 -y 50 -c "$WORKDIR" "$cmd"
+  confirm_development_channels &
   while tmux has-session -t "$SESSION" 2>/dev/null; do sleep 5; done
   log "session ended"
   sleep 5

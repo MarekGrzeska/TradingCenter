@@ -15,12 +15,13 @@ from fastapi.testclient import TestClient
 import agent.surface
 import teams.surface
 import teams_tools
+from agent.claude_code import Relay
 from teams.routers import catalogue, memory, models, recipes, runs, schedules, tools, usage
 
 
 class _Catalogue:
     """Enough of a catalogue for the route to answer: `GET /models` reads `entries()` and
-    nothing else."""
+    nothing else (and the conversation's, whether Claude Code's channel is there)."""
 
     def entries(self):
         return []
@@ -35,6 +36,7 @@ def surfaces() -> TestClient:
     teams.surface.include(app)
     stub = SimpleNamespace(
         catalogue=_Catalogue(),
+        relay=Relay(),
         settings=SimpleNamespace(require_authenticated_principal=False),
     )
     app.state.agent = stub

@@ -4,6 +4,7 @@ fake after the app's own lifespan has built a real pool — nothing here calls O
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import threading
 from decimal import Decimal
@@ -11,6 +12,7 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
+from agent import claude_code
 from agent.provider import TextDelta, ToolCallRequest, UsageReport
 from agent.simulation import Scenario, SimulatedProvider
 from agent.tools import ToolDescriptor, ToolOutcome, ToolOutcomeKind
@@ -652,3 +654,63 @@ def test_a_simulated_turn_runs_the_real_tool_and_records_usage_as_zero() -> None
     assert json.loads(events[0][1])["arguments"] == {"symbol": "US100"}
     [session] = [row for row in usage["by_session"] if row["key"] == str(session_id)]
     assert (session["input_tokens"], session["output_tokens"], session["unknown_count"]) == (0, 0, 0)
+
+
+def test_a_turn_in_claude_code_mode_streams_the_agents_replies_and_costs_nothing() -> None:
+    """`agent-claude-code`: the same route and the same events, fed by the channel instead of OpenAI. The channel is
+    played here by its two calls, run on the application's own loop from another thread while the stream is read."""
+    with TestClient(app) as client:
+        state = app.state.agent
+        state.relay.seen()
+        session_id = client.post("/sessions", json={"model_id": "claude-code"}).json()["id"]
+
+        def channel() -> None:
+            taken = client.portal.call(
+                functools.partial(
+                    claude_code.wait_for_operator_messages,
+                    state.pool, state.relay, owner_principal="anonymous", wait_seconds=10,
+                )
+            )
+            (message,) = taken.messages
+            for text, final in (("sprawdzam", False), ("brak pozycji", True)):
+                client.portal.call(
+                    functools.partial(
+                        claude_code.reply,
+                        state.pool, state.relay, owner_principal="anonymous",
+                        session_id=message.session_id, text=text, final=final,
+                    )
+                )
+
+        answering = threading.Thread(target=channel)
+        answering.start()
+        response = client.post(f"/sessions/{session_id}/messages", json={"content": "pozycje?"})
+        answering.join(timeout=15)
+        messages = client.get(f"/sessions/{session_id}/messages").json()
+        usage = client.get("/usage").json()
+
+    assert _sse_events(response.text) == [
+        ("fragment", json.dumps({"text": "sprawdzam"})),
+        ("fragment", json.dumps({"text": "\n\nbrak pozycji"})),
+        ("complete", json.dumps({"incomplete": False})),
+    ]
+    assert [(m["role"], m["model_id"]) for m in messages] == [
+        ("operator", None), ("agent", "claude-code"), ("agent", "claude-code"),
+    ]
+    assert Decimal(usage["total_cost"]) == 0
+
+
+def test_a_turn_in_claude_code_mode_with_no_channel_is_withdrawn_and_says_why() -> None:
+    with TestClient(app) as client:
+        session_id = client.post("/sessions", json={"model_id": "claude-code"}).json()["id"]
+        response = client.post(f"/sessions/{session_id}/messages", json={"content": "pozycje?"})
+        taken = client.portal.call(
+            functools.partial(
+                claude_code.wait_for_operator_messages,
+                app.state.agent.pool, app.state.agent.relay, owner_principal="anonymous", wait_seconds=0,
+            )
+        )
+
+    ((kind, data),) = _sse_events(response.text)
+    assert kind == "error"
+    assert "nie jest połączony" in json.loads(data)["message"]
+    assert taken.messages == []

@@ -5,9 +5,12 @@ import { AgentScreen } from "./AgentScreen.tsx";
 const toolCall = (name: string, outcome = "ok") => ({ round_index: 0, position: 0, tool_name: name, arguments: {}, outcome, result_text: "gotowe", duration_ms: 5, source: "module" });
 const msg = (id: number, role: string, content: string, tool_calls: unknown[] = []) => ({ id, role, content, created_at: "2026-12-04T10:00:00Z", incomplete: false, stopped: false, model_id: null, prompt_version: null, tool_calls });
 
-function workbench(messages: unknown[]) {
+const claudeCode = { id: "claude-code", display_name: "Claude Code · serwer", cost_rank: 2, input_rate_per_1m: "0", output_rate_per_1m: "0", engine: "claude_code", available: false };
+
+function workbench(messages: unknown[], extraModels: unknown[] = []) {
   return fakeHttp({
-    "/models": [{ id: "m", display_name: "Model", cost_rank: 1, input_rate_per_1m: "1", output_rate_per_1m: "1" }],
+    "/models": [{ id: "m", display_name: "Model", cost_rank: 1, input_rate_per_1m: "1", output_rate_per_1m: "1" }, ...extraModels],
+    "PATCH /sessions/1": { id: 1, title: "Rozmowa o US100", current_model_id: "claude-code", created_at: "2026-12-04T10:00:00Z", last_active_at: "2026-12-04T10:00:00Z" },
     "/sessions": [{ id: 1, title: "Rozmowa o US100", current_model_id: "m", created_at: "2026-12-04T10:00:00Z", last_active_at: "2026-12-04T10:00:00Z" }],
     "/sessions/1/messages": messages,
   });
@@ -51,6 +54,16 @@ describe("AgentScreen", () => {
     await screen.findByText("Zwykła");
 
     expect(screen.queryByRole("button", { name: "Pokaż na wykresie" })).toBeNull();
+  });
+
+  it("in Claude Code mode trades the model picker for whether the agent on the server is connected", async () => {
+    await renderScreen(<AgentScreen />, { workbench: workbench([], [claudeCode]) });
+    await enter();
+
+    await fireEvent.press(await screen.findByRole("radio", { name: "Claude Code" }));
+
+    expect(await screen.findByText("Claude Code na serwerze nie jest połączony")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Model" })).toBeNull();
   });
 
   it("offers the microphone, not Send, for an empty message", async () => {

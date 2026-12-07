@@ -30,7 +30,8 @@ SESSION = "agent"
 ZONE = ZoneInfo("Europe/Warsaw")
 _SLOT = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 _SKILL = re.compile(r"^[a-z0-9-]+$")
-_CHANNEL = re.compile(r"<channel\s+[^>]*source=\"[^\"]*telegram[^\"]*\"")
+# Telegram, or the terminal and the iPhone app through the chat channel (`agent-claude-code`).
+_CHANNEL = re.compile(r"<channel\s+[^>]*source=\"[^\"]*(?:telegram|tc-chat)[^\"]*\"")
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,7 @@ def decide_pending(
 
 
 def _operator_wrote(entry: dict[str, Any]) -> bool:
-    """A Telegram message, or something typed by a person (Remote Control); never a typed-in check-in, a tool result
+    """A Telegram or terminal message, or something typed by a person (Remote Control); never a typed-in check-in, a tool result
     or a skill body."""
     if entry.get("type") != "user" or entry.get("isSidechain") or entry.get("isCompactSummary"):
         return False

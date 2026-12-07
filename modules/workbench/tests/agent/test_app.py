@@ -60,7 +60,10 @@ def test_get_models_is_enough_to_build_a_wybierak() -> None:
         response = client.get("/models")
     assert response.status_code == 200
     body = response.json()
-    assert [m["id"] for m in body] == ["gpt-6-luna", "gpt-6.1-sol"]
+    assert [m["id"] for m in body] == ["gpt-6-luna", "gpt-6.1-sol", "claude-code"]
+    assert [m["engine"] for m in body] == ["api", "api", "claude_code"]
+    # Nobody's channel has asked yet: listed, and said to be away.
+    assert [m["available"] for m in body] == [True, True, False]
     assert body[0]["display_name"] == "Luna"
     assert body[0]["input_rate_per_1m"] == "1"
     assert "model" not in body[0]

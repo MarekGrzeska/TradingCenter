@@ -1,5 +1,5 @@
 // Agent: the conversation with the workbench's agent — the turn as it streams, the tools it called, earlier conversations, the
-// model — and "show on chart" on a reply that set the chart.
+// model or Claude Code on the server — and "show on chart" on a reply that set the chart.
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -54,6 +54,7 @@ export function AgentScreen() {
   const [view, setView] = useState<"list" | "chat">("list");
   const [sheet, setSheet] = useState<"models" | null>(null);
   const running = chat.streaming !== null;
+  const claudeCode = chat.models.find((m) => m.engine === "claude_code");
   const focused = useIsFocused();
   const { refresh } = chat;
 
@@ -125,6 +126,7 @@ export function AgentScreen() {
           chat.streaming === null ? undefined : (
             <View style={{ alignSelf: "flex-start", maxWidth: "92%", gap: space.s }}>
               {chat.catchingUp ? <Text style={{ ...type.small, color: colors.muted }}>Odpowiedź dopisuje się na serwerze…</Text> : null}
+              {chat.engine === "claude_code" && chat.streaming.text === "" ? <Text style={{ ...type.small, color: colors.muted }}>Claude Code pracuje…</Text> : null}
               {chat.streaming.text === "" ? null : (
                 <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, padding: space.m }}>
                   <Markdown text={chat.streaming.text} />
@@ -142,9 +144,32 @@ export function AgentScreen() {
         </Pressable>
       )}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Model" onPress={() => setSheet("models")} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: space.l }}>
-          <Text style={{ ...type.small, color: colors.accent }}>{chat.models.find((m) => m.id === chat.modelId)?.displayName ?? "model"} ▴</Text>
-        </Pressable>
+        {claudeCode === undefined ? null : (
+          <View accessibilityRole="radiogroup" accessibilityLabel="Agent" style={{ flexDirection: "row", gap: space.xs, marginHorizontal: space.l, padding: 2, backgroundColor: colors.surface2, borderRadius: radius.small }}>
+            {(["api", "claude_code"] as const).map((engine) => (
+              <Pressable
+                key={engine}
+                accessibilityRole="radio"
+                accessibilityLabel={engine === "api" ? "API" : "Claude Code"}
+                accessibilityState={{ checked: chat.engine === engine, disabled: running }}
+                disabled={running}
+                onPress={() => chat.engine !== engine && chat.chooseEngine(engine)}
+                style={{ flex: 1, minHeight: 32, justifyContent: "center", alignItems: "center", borderRadius: radius.small, backgroundColor: chat.engine === engine ? colors.accent : "transparent" }}
+              >
+                <Text style={{ ...type.small, color: chat.engine === engine ? colors.onAccent : colors.text }}>{engine === "api" ? "API" : "Claude Code"}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {chat.engine === "claude_code" && claudeCode !== undefined ? (
+          <Text accessibilityRole="text" style={{ ...type.small, color: claudeCode.available ? colors.muted : colors.down, paddingHorizontal: space.l, paddingTop: space.s }}>
+            {claudeCode.available ? "Claude Code na serwerze · połączony · jedna sesja, wspólna z Telegramem" : "Claude Code na serwerze nie jest połączony"}
+          </Text>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Model" onPress={() => setSheet("models")} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: space.l }}>
+            <Text style={{ ...type.small, color: colors.accent }}>{chat.models.find((m) => m.id === chat.modelId)?.displayName ?? "model"} ▴</Text>
+          </Pressable>
+        )}
         {voice.problem === null ? null : <Text accessibilityRole="alert" style={{ ...type.small, color: colors.down, paddingHorizontal: space.l }}>{voice.problem}</Text>}
         {voice.phase === "idle" ? (
           <View style={{ flexDirection: "row", gap: space.s, padding: space.m, alignItems: "flex-end" }}>
@@ -192,7 +217,7 @@ export function AgentScreen() {
 
       {sheet === "models" ? (
         <Sheet title="Model" onClose={() => setSheet(null)}>
-          {chat.models.map((m) => (
+          {chat.models.filter((m) => m.engine === "api").map((m) => (
             <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={m.displayName} onPress={() => { chat.chooseModel(m.id); setSheet(null); }} style={{ padding: space.m, minHeight: 44 }}>
               <Text style={{ ...type.body, color: m.id === chat.modelId ? colors.accent : colors.text }}>{m.displayName}</Text>
             </Pressable>

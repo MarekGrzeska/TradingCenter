@@ -9,6 +9,7 @@ import { agentActivity, type AgentActivityStore } from "./agentActivity";
 import {
   agentApi,
   type AgentApi,
+  type AgentEngine,
   type AgentMessage,
   type AgentModel,
   type AgentSession,
@@ -141,6 +142,11 @@ export interface AgentChatState {
   chartNotice: string | null;
 }
 
+/** Which agent the conversation is held with: the model of the API in the picker, or Claude Code on the server. */
+export function engineOf(state: Pick<AgentChatState, "models" | "selectedModelId">): AgentEngine {
+  return state.models.find((model) => model.id === state.selectedModelId)?.engine ?? "api";
+}
+
 export interface AgentChatStore {
   subscribe(listener: () => void): () => void;
   getSnapshot(): AgentChatState;
@@ -170,6 +176,10 @@ export interface AgentChatStore {
   /** Picks the model for the active conversation, or for the one `send` will create if
    *  none is open yet. */
   setModel(modelId: string): void;
+  /** Switches the conversation between a model of the API and Claude Code on the server. Back to the API it is the
+   *  model picked before the switch, or the catalogue's first. Reads the catalogue again: whether Claude Code is
+   *  connected is the one fact in it that changes. */
+  setEngine(engine: AgentEngine): void;
   /** Blank input is ignored rather than rejected — an accidental Enter is not an error
    *  worth a message about. */
   send(text: string): void;
@@ -278,6 +288,8 @@ export function createAgentChatStore(
   // Not "has the panel been opened before" — that was the old gate, and a load which failed under it never
   // got a second chance. These say only "a request is already out".
   let modelsInFlight = false;
+  // The model of the API a switch to Claude Code left behind, so the switch back returns to it.
+  let lastApiModelId: string | null = null;
   let sessionsInFlight = false;
   let chartSyncInFlight = false;
   // Which conversation's transcript is actually on screen. `transcriptStatus` cannot say: it starts
@@ -315,10 +327,10 @@ export function createAgentChatStore(
     return state.turn?.status === "waiting" || state.turn?.status === "streaming";
   }
 
-  async function loadModels(): Promise<void> {
+  async function loadModels(quiet = false): Promise<void> {
     if (modelsInFlight) return;
     modelsInFlight = true;
-    commit({ ...state, modelsStatus: "loading" });
+    if (!quiet) commit({ ...state, modelsStatus: "loading" });
     try {
       const models = await api.listModels(new AbortController().signal);
       commit({
@@ -330,7 +342,8 @@ export function createAgentChatStore(
         selectedModelId: state.selectedModelId ?? models[0]?.id ?? null,
       });
     } catch {
-      commit({ ...state, modelsStatus: "unreachable" });
+      // A refresh that failed leaves the catalogue already on screen; only a first read can say it is unreachable.
+      if (!quiet) commit({ ...state, modelsStatus: "unreachable" });
     } finally {
       modelsInFlight = false;
     }
@@ -611,6 +624,18 @@ export function createAgentChatStore(
     })();
   }
 
+  function setEngine(engine: AgentEngine): void {
+    const current = state.models.find((model) => model.id === state.selectedModelId);
+    if (current?.engine === "api") lastApiModelId = current.id;
+    const target =
+      engine === "claude_code"
+        ? state.models.find((model) => model.engine === "claude_code")
+        : (state.models.find((model) => model.id === lastApiModelId) ??
+          state.models.find((model) => model.engine === "api"));
+    void loadModels(true);
+    if (target !== undefined) setModel(target.id);
+  }
+
   function setModel(modelId: string): void {
     if (modelId === state.selectedModelId) return;
     const previous = state.selectedModelId;
@@ -763,6 +788,7 @@ export function createAgentChatStore(
     },
     openSession,
     newSession,
+    setEngine,
     renameSession,
     deleteSession,
     setModel,

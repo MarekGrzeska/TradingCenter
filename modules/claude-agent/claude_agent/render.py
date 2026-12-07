@@ -1,6 +1,7 @@
 """What the session reads, rendered from the image on every start (`claude-agent-access`): the permission settings, with
 the account-writing tools allowed only when `AGENT_ACCOUNT_WRITES=on` — the live account's only when
-`AGENT_LIVE_ACCOUNT_WRITES=on`, a switch of its own — and the MCP servers with their token helper.
+`AGENT_LIVE_ACCOUNT_WRITES=on`, a switch of its own — and the MCP servers with their token helper, the chat channel
+among them.
 
     python -m claude_agent.render settings <image settings.json> <out>
     python -m claude_agent.render mcp <out>
@@ -50,6 +51,11 @@ SURFACES = (
 
 HELPER = "/opt/agent/venv/bin/python /opt/agent/bin/mcp_token.py"
 
+# The channel that brings what the operator writes to Claude Code in the terminal or the iPhone app (`agent-claude-code`):
+# a server of the image, started by the session, reaching the workbench through the edge with the same helper.
+CHAT_CHANNEL = "tc-chat"
+CHAT_CHANNEL_SCRIPT = "/opt/agent/channel/server.mjs"
+
 
 def account_writes_on(env: Mapping[str, str]) -> bool:
     """Only the exact word: a typo or an empty value must leave the account closed, never open it."""
@@ -69,7 +75,7 @@ def settings(image: dict[str, Any], *, writes: bool, live_writes: bool = False) 
     for switched_on, rules in ((writes, ACCOUNT_WRITES), (live_writes, LIVE_ACCOUNT_WRITES)):
         (allow if switched_on else deny).extend(rules)
     permissions["allow"], permissions["deny"] = allow, deny
-    rendered["enabledMcpjsonServers"] = [name for name, _, _ in SURFACES]
+    rendered["enabledMcpjsonServers"] = [*(name for name, _, _ in SURFACES), CHAT_CHANNEL]
     return rendered
 
 
@@ -77,16 +83,24 @@ def mcp_servers(env: Mapping[str, str]) -> dict[str, Any]:
     host, tenant, client = env["API_HOST"], env["ENTRA_TENANT_ID"], env["AGENT_ENTRA_CLIENT_ID"]
     cache = Path(env.get("CLAUDE_CONFIG_DIR", "/home/agent/.claude")) / "tc-token-cache.bin"
     helper = f"{HELPER} headers --tenant {tenant} --client-id {client} --cache {cache}"
-    return {
-        "mcpServers": {
-            name: {
-                "type": "http",
-                "url": f"https://{host}{path}",
-                "headersHelper": f"{helper} --api {api}",
-            }
-            for name, path, api in SURFACES
+    servers: dict[str, Any] = {
+        name: {
+            "type": "http",
+            "url": f"https://{host}{path}",
+            "headersHelper": f"{helper} --api {api}",
         }
+        for name, path, api in SURFACES
     }
+    servers[CHAT_CHANNEL] = {
+        "type": "stdio",
+        "command": "node",
+        "args": [CHAT_CHANNEL_SCRIPT],
+        "env": {
+            "TC_CHAT_RELAY_URL": f"https://{host}/claude-code/mcp",
+            "TC_CHAT_HEADERS_COMMAND": f"{helper} --api workbench",
+        },
+    }
+    return {"mcpServers": servers}
 
 
 def main(argv: list[str]) -> int:

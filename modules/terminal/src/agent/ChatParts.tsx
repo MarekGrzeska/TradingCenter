@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import type { AgentToolCall } from "./agentApi";
-import type { AgentChatState, ChatMessage } from "./agentChatStore";
+import type { AgentEngine, AgentToolCall } from "./agentApi";
+import { engineOf, type AgentChatState, type ChatMessage } from "./agentChatStore";
 import { MessageBody } from "./MessageBody";
 import { ToolCallEntry } from "./ToolCallEntry";
 import { canRecord, MAX_RECORDING_SECONDS, startRecording, type Recording } from "./voiceRecorder";
@@ -45,12 +45,60 @@ export function ModelPicker({
         className="flex-1 rounded border border-border bg-sunken px-1.5 py-1 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-50"
       >
         {state.modelsStatus === "loading" && <option value="">Loading models…</option>}
-        {state.models.map((model) => (
+        {/* Claude Code is not a model to pick here: it is the other mode, switched by `EngineSwitch`. */}
+        {state.models.filter((model) => model.engine === "api").map((model) => (
           <option key={model.id} value={model.id}>
             {model.displayName} — ${model.inputRatePer1M} in / ${model.outputRatePer1M} out per 1M
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+/**
+ * The two modes side by side, above the box they apply to. Shown only when the catalogue offers Claude Code; in its
+ * mode the picker gives way to whether the agent on the server is there to answer.
+ */
+export function EngineSwitch({
+  state,
+  onChange,
+  disabled = false,
+}: {
+  state: AgentChatState;
+  onChange: (engine: AgentEngine) => void;
+  disabled?: boolean;
+}) {
+  const claudeCode = state.models.find((model) => model.engine === "claude_code");
+  if (claudeCode === undefined) return null;
+  const engine = engineOf(state);
+  const option = (value: AgentEngine, label: string) => (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={engine === value}
+      disabled={disabled}
+      onClick={() => engine !== value && onChange(value)}
+      className={`flex-1 cursor-pointer rounded px-2 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        engine === value ? "bg-primary-strong text-ink-inverse" : "text-ink-secondary hover:bg-primary-soft"
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="mt-2 flex flex-col gap-1">
+      <div role="radiogroup" aria-label="Agent" className="flex gap-1 rounded border border-border bg-sunken p-0.5">
+        {option("api", "API")}
+        {option("claude_code", "Claude Code")}
+      </div>
+      {engine === "claude_code" && (
+        <p role="status" className={`text-[11px] ${claudeCode.available ? "text-ink-muted" : "text-critical"}`}>
+          {claudeCode.available
+            ? "Claude Code on the server · connected · one session, shared with Telegram"
+            : "Claude Code on the server is not connected — its session or channel is down"}
+        </p>
+      )}
     </div>
   );
 }
