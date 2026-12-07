@@ -173,6 +173,14 @@ def test_the_model_learns_the_formula_language_only_where_the_formula_tool_is_of
     assert "formuły cenowe są niedostępne" in without and "abs(close - ema(12))" not in without
 
 
+def test_a_draft_is_told_it_has_no_drawing_ids_wherever_drawings_are_offered() -> None:
+    """`agent-chart-drawings`: a rule over a drawing is the conversation's, which reads the drawings."""
+    with_drawings = drafts.system_prompt(known(), [tool(), tool("drawing_distance")], RECIPIENTS, TRACKED)
+
+    assert "use drawing_distance only when the CURRENT RULE already reads it" in with_drawings
+    assert "drawing_distance" not in drafts.system_prompt(known(), [tool()], RECIPIENTS, TRACKED)
+
+
 @pytest.mark.db
 class TestTheRoute:
     async def test_a_sentence_returns_a_draft_stores_nothing_and_counts_its_tokens(self, api, drafter, db) -> None:

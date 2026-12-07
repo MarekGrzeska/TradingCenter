@@ -3,6 +3,7 @@ import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { RuleRefused, type AlertsApi, type Catalog, type Defect, type Rule, type FilterOp, type CatalogEventType } from "./alertsApi";
 import {
+  AGENT_TOOLS,
   COMPARISON_LABEL,
   FORMULA_TOOL,
   OP_LABEL,
@@ -166,7 +167,7 @@ export function RuleDialog({
               <select
                 className={INPUT}
                 value={form.tool}
-                disabled={form.tool === FORMULA_TOOL}
+                disabled={AGENT_TOOLS.includes(form.tool)}
                 onChange={(e) => {
                   const next = catalog.tools.find((one) => one.name === e.target.value);
                   change({ tool: e.target.value, args: {}, fieldPath: next?.numberFields[0] ?? "" });

@@ -66,7 +66,9 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         """Saves a new notification rule, switched on at once, and pushes the operator a note that you did. Only when the
         operator asked for an alert; tell them what was saved. A price against an indicator is a value rule over
         `formula_value` (e.g. arguments {symbol, resolution, formula: "abs(close - ema(12))"}, field_path "value",
-        comparison "lte", threshold "20"). Refused with every defect and its field when the rule could not work."""
+        comparison "lte", threshold "20"). A price against a drawing on the chart is a value rule over `drawing_distance`
+        ({symbol, drawing_id} from list_chart_drawings; field_path abs_distance, distance, above or inside). Refused with
+        every defect and its field when the rule could not work."""
         try:
             done = await writing.create(ctx._state, rule, by="agent")  # pyright: ignore[reportPrivateUsage]
         except writing.Refused as err:

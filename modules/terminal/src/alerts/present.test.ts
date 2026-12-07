@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog, Rule, RuleInput } from "./alertsApi";
 import {
+  DRAWING_TOOL,
   FORMULA_TOOL,
   argumentFields,
   attributeKind,
@@ -332,5 +333,35 @@ describe("a rule the agent wrote, and a price against an indicator", () => {
     expect(blank.tool).toBe("get_last_price");
     expect(offeredTools(withFormula, blank).map((one) => one.name)).toEqual(["get_last_price"]);
     expect(offeredTools(withFormula, formFrom(formula, withFormula)).map((one) => one.name)).toContain(FORMULA_TOOL);
+  });
+});
+
+describe("a price against a drawing on the chart", () => {
+  const drawing = rule({
+    source: {
+      kind: "condition",
+      toolName: DRAWING_TOOL,
+      arguments: { symbol: "US100", drawing_id: 12 },
+      fieldPath: "abs_distance",
+      comparison: "lte",
+      threshold: "20",
+      pollIntervalSeconds: 60,
+    },
+  });
+  const withDrawings: Catalog = {
+    ...CATALOG,
+    tools: [
+      { name: DRAWING_TOOL, description: "A drawing.", source: "chart", arguments: { properties: {} }, numberFields: ["abs_distance"] },
+      ...CATALOG.tools,
+    ],
+  };
+
+  it("says the instrument, the drawing and what is measured", () => {
+    expect(describeSource(drawing.source)).toBe("US100 · rysunek 12 · abs_distance ≤ 20 · co 60 s");
+  });
+
+  it("offers a drawing only to the rule that already reads one", () => {
+    expect(offeredTools(withDrawings, blankForm(withDrawings)).map((one) => one.name)).toEqual(["get_last_price"]);
+    expect(offeredTools(withDrawings, formFrom(drawing, withDrawings)).map((one) => one.name)).toContain(DRAWING_TOOL);
   });
 });

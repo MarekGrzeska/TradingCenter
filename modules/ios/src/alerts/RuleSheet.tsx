@@ -27,6 +27,7 @@ import {
   formFrom,
   formProblem,
   inputFrom,
+  isAgentTool,
   lastValueOf,
   OP_LABEL,
   offeredTools,
@@ -217,8 +218,8 @@ export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose
       {form.kind === "condition" ? (
         <>
           <Labelled label="Narzędzie" defects={at("source.tool_name")} hint={tool?.description.split("\n")[0] ?? null}>
-            {formula ? (
-              <Text style={{ ...type.body, color: colors.text }}>{FORMULA_TOOL}</Text>
+            {isAgentTool(form.tool) ? (
+              <Text style={{ ...type.body, color: colors.text }}>{form.tool}</Text>
             ) : (
               <Chips options={tools.map((one) => ({ value: one.name, label: one.name }))} value={form.tool} onChange={(name) => change({ tool: name, args: {}, fieldPath: catalog.tools.find((one) => one.name === name)?.number_fields[0] ?? "" })} />
             )}

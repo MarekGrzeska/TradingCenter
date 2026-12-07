@@ -118,6 +118,13 @@ NO_FORMULAS = f"""PRICE AGAINST AN INDICATOR is not available in this process ({
 price against an indicator, a distance from an average or two averages crossing gets kind "none" with the problem \
 "formuły cenowe są niedostępne: pakiet strategii nie jest uruchomiony"."""
 
+DRAWING_TOOL = "drawing_distance"
+
+# A draft has no list of the chart's drawings, so an id it wrote would be a guess the trial read then refuses.
+DRAWING_INSTRUCTIONS = f"""PRICE AGAINST A DRAWING ({DRAWING_TOOL}) needs the id of an object drawn on the chart, which you do not \
+have: use {DRAWING_TOOL} only when the CURRENT RULE already reads it, keeping its arguments. A new rule about a level, a zone or \
+a trend line on the chart gets kind "none" with the problem "regułę na rysunku zakłada agent w rozmowie, który zna rysunki"."""
+
 CHANGE_INSTRUCTIONS = """The sentence is not a new rule: it is a change to the CURRENT RULE below. Return that rule in full, with exactly what the sentence changes and nothing else — the same tool, arguments, event type, filter, recipient, template, cool-down and mode unless the sentence says otherwise. `understood` says in one Polish sentence what was changed. A change the lists cannot support goes in `problems`, with the field left as it was."""
 
 
@@ -150,10 +157,12 @@ def system_prompt(
     ]
     changing = [CHANGE_INSTRUCTIONS, "CURRENT RULE:\n" + current.model_dump_json()] if current else []
     formulas = FORMULA_INSTRUCTIONS if any(tool.name == FORMULA_TOOL for tool in tools) else NO_FORMULAS
+    drawings = [DRAWING_INSTRUCTIONS] if any(tool.name == DRAWING_TOOL for tool in tools) else []
     return "\n\n".join(
         [
             INSTRUCTIONS,
             formulas,
+            *drawings,
             *changing,
             f"Minimum poll_interval_seconds: {known.min_interval_seconds}",
             "TOOLS (condition rules):\n" + json.dumps(offered, ensure_ascii=False),

@@ -25,6 +25,11 @@ wartości bezwzględnej, z zamknięcia ostatniej świecy i pod ścieżką, któr
 - Szkic ze zdania zna `formula_value`, więc „daj znać, gdy US100 na H1 zbliży się na 20 pkt do EMA 12” daje regułę
   z formułą.
 - Terminal i iPhone pokazują w regule formułę i jej bieżącą wartość, ale nie dostają edytora formuły.
+- Reguła może też obserwować cenę względem rysunku na wykresie: poziomu, strefy albo linii trendu. Pakiet `agent`,
+  właściciel rysunków, publikuje katalogowi alertów narzędzie tylko do odczytu `drawing_distance(symbol, drawing_id)`.
+  Narzędzie zwraca odległość ceny bieżącej od rysunku w punktach i procentach oraz to, czy cena jest nad rysunkiem, pod
+  nim albo w strefie. Przebicie poziomu to przejście `above` z 0 na 1. Takie reguły zakłada agent, który czyta rysunki,
+  a terminal i telefon pokazują instrument, numer rysunku i ostatnią wartość.
 
 ## Capabilities
 
@@ -38,6 +43,8 @@ wartości bezwzględnej, z zamknięcia ostatniej świecy i pod ścieżką, któr
 - `strategies-tools`: nowe narzędzie `formula_value`; jedyne narzędzie strategii w katalogu alertów.
 - `strategies-language`: wartość na żywo widzi świecę w budowie, backtest i sygnał nadal nie.
 - `market-data-indicators`: obliczenie na żądanie obejmuje świecę w budowie.
+- `agent-chart-drawings`: rysunek daje regule alertu odległość ceny (`drawing_distance`).
+- `terminal-alerts`, `ios-alerts`: znaczek „od agenta”, formuła, reguła na rysunku i ostatnia wartość.
 - `terminal-alerts`: znaczek pochodzenia, formuła i bieżąca wartość w regule.
 - `ios-alerts`: to samo na telefonie. Ta zdolność powstaje w nieodarchiwizowanej zmianie `ios-alert-rules`; tu są
   wyłącznie wymagania ADDED, więc kolejność archiwizacji obu zmian jest dowolna.

@@ -21,6 +21,7 @@ from agent.tools import (
     ListChartDrawingsTool,
     ToolOutcome,
 )
+from agent.tools import drawing_distance as measuring
 
 from . import tool_surface
 from .config import Settings
@@ -72,6 +73,26 @@ def build_chart_server(pool: asyncpg.Pool, archive: Any) -> FastMCP:
             tool.parameters = schemas[tool.name]
 
     return build_server("chart-tools", INSTRUCTIONS, register)
+
+
+ALERT_INSTRUCTIONS = "How far an instrument's price is from an object drawn on its chart, for a notification rule."
+
+
+def build_alert_server(pool: asyncpg.Pool, archive: Any) -> FastMCP:
+    """`drawing_distance` alone, for the alerts' catalogue: a rule's own source, not a tool of the conversation or of
+    Claude Code. A refusal is a `ToolError`, so the rule is refused when saved; a silent archive is an answer with no
+    numbers, which a rule's look records as unavailable."""
+    reading = measuring.DrawingDistance(pool, archive)
+
+    def register(mcp: FastMCP) -> None:
+        @mcp.tool(name=measuring.NAME, description=measuring.DESCRIPTION, annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True))
+        async def drawing_distance(symbol: str, drawing_id: int) -> measuring.DrawingDistanceOut:
+            try:
+                return await reading.read(symbol, drawing_id)
+            except measuring.DrawingRefused as err:
+                raise ToolError(str(err)) from None
+
+    return build_server("chart-alerts", ALERT_INSTRUCTIONS, register)
 
 
 def _answer(outcome: ToolOutcome) -> str:

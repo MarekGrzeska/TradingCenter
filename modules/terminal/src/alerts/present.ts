@@ -67,6 +67,10 @@ export function opsFor(kind: AttributeKind | null): FilterOp[] {
 
 /** The strategies package's live formula: written by the agent, shown verbatim, never typed in the form. */
 export const FORMULA_TOOL = "formula_value";
+/** The agent package's distance from a drawing: its id comes from the chart's drawings, which the agent reads. */
+export const DRAWING_TOOL = "drawing_distance";
+/** Tools a rule is given by the agent and never chosen for a new one here. */
+export const AGENT_TOOLS: readonly string[] = [FORMULA_TOOL, DRAWING_TOOL];
 
 export const COMPARISON_SIGN: Record<Comparison, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤", eq: "=" };
 
@@ -82,15 +86,20 @@ export function formulaOf(source: Source): Formula | null {
   return { symbol: String(given.symbol ?? ""), resolution: String(given.resolution ?? ""), text: String(given.formula ?? "") };
 }
 
-/** The tools a form may choose: the formula only for the rule that already has one, since its text is not typed here. */
+/** The tools a form may choose: the agent's only for the rule that already has one — a formula's text and a drawing's
+ *  id are not typed here. */
 export function offeredTools(catalog: Catalog, form: RuleForm): CatalogTool[] {
-  return catalog.tools.filter((one) => one.name !== FORMULA_TOOL || form.tool === FORMULA_TOOL);
+  return catalog.tools.filter((one) => !AGENT_TOOLS.includes(one.name) || form.tool === one.name);
 }
 
 export function describeSource(source: Source): string {
   const formula = formulaOf(source);
   if (formula && source.kind === "condition") {
     return `${formula.symbol} · ${formula.resolution} · ${formula.text} ${COMPARISON_SIGN[source.comparison]} ${source.threshold} · co ${source.pollIntervalSeconds} s`;
+  }
+  if (source.kind === "condition" && source.toolName === DRAWING_TOOL) {
+    const { symbol, drawing_id: drawing } = source.arguments;
+    return `${String(symbol)} · rysunek ${String(drawing)} · ${source.fieldPath} ${COMPARISON_SIGN[source.comparison]} ${source.threshold} · co ${source.pollIntervalSeconds} s`;
   }
   if (source.kind === "condition") {
     const given = Object.entries(source.arguments)
@@ -250,7 +259,7 @@ function firstRecipient(catalog: Catalog): { destination: string; bot: string } 
 }
 
 export function blankForm(catalog: Catalog): RuleForm {
-  const tool = catalog.tools.find((one) => one.name !== FORMULA_TOOL);
+  const tool = catalog.tools.find((one) => !AGENT_TOOLS.includes(one.name));
   return {
     name: "",
     kind: tool !== undefined || catalog.eventTypes.length === 0 ? "condition" : "event",

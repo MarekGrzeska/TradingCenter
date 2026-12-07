@@ -46,6 +46,15 @@
 - [x] 6.2 Link `tradingcenter://alerts/rules/{id}` otwiera arkusz reguły
 - [x] 6.3 Testy Jest dla obu
 
+## 8. Reguły względem rysunków
+
+- [x] 8.1 `agent`: odczyt rysunku po identyfikatorze bez blokady; czysta funkcja miary (poziom, strefa, linia trendu przedłużona poza punkty) z testami jednostkowymi
+- [x] 8.2 `agent`: narzędzie `drawing_distance(symbol, drawing_id)` z ceną z `get_last_price`; odmowy: brak rysunku, inny instrument, brak ceny
+- [x] 8.3 `workbench/chart_tools.py`: `build_alert_server` z samym `drawing_distance` (tylko do odczytu, schemat wyjścia z liczbami); `AlertTools` składane w `lifespan` z pulą rozmowy; test katalogu alertów
+- [x] 8.4 Alerty: opis `create_alert_rule` i `INSTRUCTIONS` z przykładem rysunku; prompt szkicu: `drawing_distance` tylko przy zmianie reguły, która je czyta
+- [x] 8.5 Terminal i iPhone: opis reguły rysunku (instrument, rysunek N, pole, porównanie, próg); nowa reguła nie dostaje `drawing_distance`; testy
+- [x] 8.6 `db-cost-check` dla odczytu rysunku po kluczu; `review.md` uzupełniony
+
 ## 7. Zamknięcie
 
 - [ ] 7.1 Lokalnie z dev stackiem: agent zakłada regułę „US100 H1 w 20 pkt od EMA 12”, przychodzi push, terminal pokazuje znaczek i wartość

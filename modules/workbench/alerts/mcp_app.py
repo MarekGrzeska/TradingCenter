@@ -34,7 +34,8 @@ __all__ = [
 INSTRUCTIONS = (
     "The notification rules — what is watched, who is told, and what became of each time a rule went off — and the tools "
     "that write them. Write a rule only when the operator asked for it, and say what you saved: every write pushes the "
-    "operator a note. A price against an indicator is a value rule over formula_value. When the operator asks why an alert "
+    "operator a note. A price against an indicator is a value rule over formula_value; a price against a level, zone or trend "
+    "line drawn on the chart is one over drawing_distance, with the id list_chart_drawings gives. When the operator asks why an alert "
     "did not come, call alert_fires for that rule: a rule that is quiet because nothing happened and one that is quiet "
     "because the tool it reads was down, or because it was inside its cool-down, look the same until the history is read."
 )

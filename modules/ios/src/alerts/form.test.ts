@@ -5,6 +5,7 @@ import {
   blankForm,
   channelsOf,
   describeSource,
+  DRAWING_TOOL,
   FORMULA_TOOL,
   formFrom,
   formProblem,
@@ -112,5 +113,23 @@ describe("a rule the agent wrote, and a price against an indicator", () => {
     expect(blankForm(withFormula).tool).toBe("get_last_price");
     expect(offeredTools(withFormula, { tool: "" }).map((one) => one.name)).toEqual(["get_last_price"]);
     expect(offeredTools(withFormula, { tool: FORMULA_TOOL }).map((one) => one.name)).toContain(FORMULA_TOOL);
+  });
+});
+
+describe("a price against a drawing on the chart", () => {
+  const source = { kind: "condition" as const, tool_name: DRAWING_TOOL, arguments: { symbol: "US100", drawing_id: 12 }, field_path: "abs_distance", comparison: "lte" as const, threshold: "20", poll_interval_seconds: 60 };
+  const withDrawings: Catalog = {
+    ...CATALOG,
+    tools: [{ name: DRAWING_TOOL, description: "A drawing.", source: "chart", arguments: {}, number_fields: ["abs_distance"] }, ...CATALOG.tools],
+  };
+
+  it("says the instrument, the drawing and what is measured", () => {
+    expect(describeSource(source)).toBe("US100 · rysunek 12 · abs_distance ≤ 20");
+  });
+
+  it("never offers a drawing to a new rule", () => {
+    expect(blankForm(withDrawings).tool).toBe("get_last_price");
+    expect(offeredTools(withDrawings, { tool: DRAWING_TOOL }).map((one) => one.name)).toContain(DRAWING_TOOL);
+    expect(offeredTools(withDrawings, { tool: "" }).map((one) => one.name)).not.toContain(DRAWING_TOOL);
   });
 });

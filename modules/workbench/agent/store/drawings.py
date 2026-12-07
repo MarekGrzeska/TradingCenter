@@ -56,6 +56,12 @@ _SELECT_DRAWING = f"""
        FOR UPDATE
 """
 
+_READ_DRAWING = f"""
+    SELECT {_SELECT_DRAWING_COLUMNS}
+      FROM chart_drawings
+     WHERE id = $1
+"""
+
 _DELETE_DRAWINGS = """
     DELETE FROM chart_drawings
      WHERE symbol = $1 AND id = ANY($2::bigint[])
@@ -169,6 +175,12 @@ async def remove_drawings(conn: Conn, *, symbol: str, ids: Sequence[int]) -> lis
     as not removed, the same as one that never existed."""
     rows = await conn.fetch(_DELETE_DRAWINGS, symbol, list(ids))
     return [row["id"] for row in rows]
+
+
+async def get_drawing(conn: Conn, *, drawing_id: int) -> ChartDrawing | None:
+    """One drawing, read without holding it: an alert rule measuring the price against it every few seconds."""
+    row = await conn.fetchrow(_READ_DRAWING, drawing_id)
+    return None if row is None else _drawing_from_row(row)
 
 
 async def lock_drawing(conn: Conn, *, drawing_id: int) -> ChartDrawing | None:

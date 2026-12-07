@@ -76,10 +76,15 @@ export const watchableTools = (catalog: Catalog): Tool[] => catalog.tools.filter
 
 /** The strategies package's live formula: written by the agent, shown verbatim, never typed on the phone. */
 export const FORMULA_TOOL = "formula_value";
+/** The agent package's distance from a drawing: the id comes from the chart's drawings, which the agent reads. */
+export const DRAWING_TOOL = "drawing_distance";
+const AGENT_TOOLS: readonly string[] = [FORMULA_TOOL, DRAWING_TOOL];
 
-/** The tools a sheet may choose: the formula only for the rule that already has one. */
+/** The tools a sheet may choose: the agent's only for the rule that already has one. */
 export const offeredTools = (catalog: Catalog, form: Pick<RuleForm, "tool">): Tool[] =>
-  watchableTools(catalog).filter((tool) => tool.name !== FORMULA_TOOL || form.tool === FORMULA_TOOL);
+  watchableTools(catalog).filter((tool) => !AGENT_TOOLS.includes(tool.name) || form.tool === tool.name);
+
+export const isAgentTool = (name: string): boolean => AGENT_TOOLS.includes(name);
 
 export interface Formula {
   symbol: string;
@@ -364,6 +369,10 @@ export function describeSource(source: Rule["source"]): string {
   const formula = formulaOf(source);
   if (formula !== null && source.kind === "condition") {
     return `${formula.symbol} · ${formula.resolution} · ${formula.text} ${COMPARISON_SIGN[source.comparison]} ${source.threshold}`;
+  }
+  if (source.kind === "condition" && source.tool_name === DRAWING_TOOL) {
+    const given = source.arguments ?? {};
+    return `${String(given.symbol)} · rysunek ${String(given.drawing_id)} · ${source.field_path} ${COMPARISON_SIGN[source.comparison]} ${source.threshold}`;
   }
   if (source.kind === "condition") {
     const given = Object.values(source.arguments ?? {}).map(String).join(" ");

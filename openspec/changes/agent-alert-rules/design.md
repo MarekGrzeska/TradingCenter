@@ -12,7 +12,8 @@ nigdy wykonywany) i czyta archiwum przez REST w procesie (`strategies/archive.py
 
 **Goals:**
 - Jedna ścieżka zapisu reguły dla REST i narzędzi, różniąca się wyłącznie autorem.
-- Alerty cenowe względem wskaźników bez nowego rodzaju źródła w pakiecie alertów.
+- Alerty cenowe względem wskaźników oraz rysunków (poziomów, stref, linii trendu) bez nowego rodzaju źródła w pakiecie
+  alertów.
 
 **Non-Goals:**
 - Zapis reguł przez zespoły i reguła oczekująca na zatwierdzenie. Operator wybrał zapis od razu, tylko dla rozmowy
@@ -68,6 +69,26 @@ Wynik trafia do odpowiedzi narzędzia. Link: `tradingcenter://alerts/rules/{id}`
 
 **D7. Ostatnia wartość idzie w tym samym `UPDATE`, który spojrzenie już wykonuje** (`last_value`, `last_value_at`,
 migracja `0007` razem z `updated_by`). Spojrzenie bez liczby zostawia obie kolumny. Koszt C0, bez nowego zapytania.
+
+**D8. Reguła względem rysunku czyta `drawing_distance(symbol, drawing_id)` z pakietu `agent`, który rysunki posiada.**
+Pakiet alertów nie zna rysunków i nie może importować `agent` (test warstw), więc tak jak przy `formula_value` dostaje
+kolejne narzędzie tylko do odczytu w katalogu `AlertTools`. Narzędzie czyta rysunek z bazy rozmowy jednym zapytaniem
+po kluczu głównym, a cenę bieżącą bierze z `get_last_price` archiwum (świeca w budowie z huba, w pamięci). Liczby
+(`distance`, `abs_distance`, `distance_pct`, `above`, `below`, `inside`) wystarczają do każdego porównania, a przebicie
+to przejście `above` z 0 na 1, które zegar już wykrywa. `symbol` w argumentach sprawdza, że identyfikator należy do
+instrumentu, z tego samego powodu, dla którego usunięcie reguły wymaga nazwy. Serwer FastMCP składa assembly
+(`workbench/chart_tools.py`), bo pula bazy rozmowy istnieje dopiero w `lifespan`. `AlertTools` powstaje więc w tym
+samym `async with`, przed pakietem alertów.
+- Rozważone: rysunek jako funkcja języka formuł (`level(12)`). Pakiet strategii musiałby czytać bazę rozmowy, czyli
+  łamać granicę, którą test warstw trzyma. Odrzucone.
+- Rozważone: odległość w ATR od rysunku. Nie teraz, bo to osobna liczba z archiwum wskaźników. Formuła wyraża ATR, ale
+  rysunku nie zna. Zapisane jako późniejsze rozszerzenie.
+- Szkic ze zdania nie zna identyfikatorów rysunków, więc reguły na rysunkach zakłada agent rozmowy, który ma
+  `list_chart_drawings`. Prompt szkicu mówi, żeby `drawing_distance` używać tylko przy zmianie reguły, która je już
+  czyta.
+- Wycena (`db-cost-check`, 7.12.2026): na jedno spojrzenie przypada jeden odczyt `chart_drawings` po kluczu głównym
+  (`Index Scan using chart_drawings_pkey`, 4–6 stron, poniżej 1 ms) i `get_last_price` (świeca z huba w pamięci oraz
+  odczyt małej tabeli śledzonych par). Klasa C1, niezależna od liczby rysunków, więc zostaje bez osobnego minimum.
 
 ## Risks / Trade-offs
 

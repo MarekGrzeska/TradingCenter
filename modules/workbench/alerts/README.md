@@ -37,6 +37,11 @@ market does not, and the answer says why there is no value (`checked_on_save`). 
 `abs(close - ema(12))` lte 20 is "within 20 points of EMA 12", `close - ema(12)` gt 0 "crosses above", `(close - ema(20)) /
 atr(14)` gte 1.5 "1.5 ATR above". Without the strategies package there is no such rule, and a draft says so.
 
+**A price against a drawing** (a level, a zone, a trend line on the chart) is a value rule over `drawing_distance`, which
+the assembly builds over the conversation's drawings (`workbench/chart_tools.py`): `{symbol, drawing_id}`, read at
+`abs_distance`, `distance`, `distance_pct`, `above`, `below` or `inside` — `above` gt 0 fires when the price crosses the
+drawing upwards. The conversation writes these rules, since it reads the drawings; a draft has no ids and says so.
+
 **Who wrote it.** Every write goes through `writing.py`, from a REST route as `operator` and from a tool as `agent`; a rule
 carries `created_by` and `updated_by`, and the screens badge an agent's. Every write an agent makes pushes the operator a
 note (`notice.py`: no fire, no ceiling, no retry; its outcome is in the tool's answer). A value rule keeps the last number
