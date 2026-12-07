@@ -27,6 +27,8 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     ["expo-local-authentication", { faceIDPermission: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live." }],
+    // A voice message to the agent is turned into text by the workbench and deleted from the phone.
+    ["expo-audio", { microphonePermission: "TradingCenter nagrywa głosówkę do agenta, przepisuje ją na tekst i kasuje nagranie." }],
     // A free Apple account cannot sign the Push Notifications capability: `IOS_PUSH=off` builds without it, and `extra.push` keeps the app from asking.
     ...(process.env.IOS_PUSH === "off" ? [] : ["expo-notifications"]),
   ],

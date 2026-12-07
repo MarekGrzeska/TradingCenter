@@ -66,6 +66,8 @@ class Settings(BaseSettings):
 
     models: list[ModelCatalogueEntry] = Field(default_factory=list)
     default_model_id: str
+    # Speech to text for voice messages, on the key above: AgenticEnglish's model, with its `languages` parameter.
+    transcribe_model: str = "gpt-transcribe"
 
     # `sim` answers from the scenario file instead of OpenAI (`agent-simulated-model`): the end-to-end stack's model,
     # refused wherever DATABASE_USER is set. The key above stays required either way.
@@ -97,7 +99,7 @@ class Settings(BaseSettings):
     def private_host_names(self) -> frozenset[str]:
         return frozenset(h.strip().lower() for h in self.private_hosts.split(",") if h.strip())
 
-    @field_validator("database_url", "openai_api_key")
+    @field_validator("database_url", "openai_api_key", "transcribe_model")
     @classmethod
     def _not_blank(cls, value: str, info: ValidationInfo) -> str:
         if not value.strip():

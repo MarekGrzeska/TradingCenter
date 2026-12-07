@@ -37,3 +37,34 @@ jest.mock("expo-router", () => ({
   Redirect: () => null,
   useRouter: () => ({ navigate: (globalThis as { navigate?: unknown }).navigate ?? (() => undefined) }),
 }));
+
+// The microphone: a recorder that records nothing and leaves one file, and permission a test can refuse
+// (`globalThis.micGranted = false`). Deleted files are listed in `globalThis.deletedFiles`.
+jest.mock("expo-audio", () => {
+  const recorder = { uri: "file:///cache/voice.m4a", stop: async () => undefined, prepareToRecordAsync: async () => undefined, record: () => undefined, getStatus: () => ({ durationMillis: 0 }) };
+  const granted = () => ({ granted: (globalThis as { micGranted?: boolean }).micGranted !== false });
+  return {
+    AudioQuality: { MIN: 0, LOW: 32, MEDIUM: 64, HIGH: 96, MAX: 127 },
+    IOSOutputFormat: { MPEG4AAC: "aac " },
+    useAudioRecorder: () => recorder,
+    useAudioRecorderState: () => ({ isRecording: false, durationMillis: 0, canRecord: true }),
+    getRecordingPermissionsAsync: async () => granted(),
+    requestRecordingPermissionsAsync: async () => granted(),
+    setAudioModeAsync: async () => undefined,
+  };
+});
+jest.mock("expo-file-system", () => ({
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    get exists() {
+      return true;
+    }
+    delete() {
+      const g = globalThis as { deletedFiles?: string[] };
+      g.deletedFiles = [...(g.deletedFiles ?? []), this.uri];
+    }
+  },
+}));

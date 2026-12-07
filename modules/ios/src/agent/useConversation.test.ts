@@ -18,6 +18,7 @@ function fakeApi(over: Partial<AgentApi> & { turn?: AgentStreamEvent[]; transcri
         for (const event of over.turn ?? []) yield event;
       })(),
     stop: async () => undefined,
+    transcribe: async () => "",
     ...over,
   };
 }

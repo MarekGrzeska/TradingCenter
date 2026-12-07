@@ -55,6 +55,8 @@ dependencies = [
     # indicator kernel's only dependency (`market_data/indicators/kernel.py`, deliberately nothing else), and the
     # candle-age gauge's exporter — a no-op without APPLICATIONINSIGHTS_CONNECTION_STRING.
     "websockets>=13",
+    # FastAPI's form parsing, for the one upload this process takes: a voice message on its way to text.
+    "python-multipart>=0.0.18",
     "numpy>=2.0",
     "azure-monitor-opentelemetry>=1.6",
     # The door to Telegram's one, since it joined this process: MTProto, for the optional half only. Creating a bot

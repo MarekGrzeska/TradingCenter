@@ -2,6 +2,7 @@
 // arrives. A refusal (402 the cost limit, 409, 422) reaches the screen with the module's own words.
 import type { Http } from "../api/http.ts";
 import type { components } from "../data/contract.agent.generated.ts";
+import { CONTENT_TYPE } from "./voice.ts";
 import { readAgentStream, type AgentStreamEvent } from "./stream.ts";
 import { mapToolCall, type AgentToolCall } from "./toolCall.ts";
 
@@ -56,6 +57,8 @@ export interface AgentApi {
   sendMessage(sessionId: number, content: string, signal: AbortSignal): Promise<AsyncGenerator<AgentStreamEvent>>;
   /** Ends the running turn; what was said stays, marked stopped. */
   stop(sessionId: number, signal: AbortSignal): Promise<void>;
+  /** What a voice message said; the workbench keeps nothing of the recording. */
+  transcribe(uri: string, signal: AbortSignal): Promise<string>;
 }
 
 export function createAgentApi(http: Http): AgentApi {
@@ -82,6 +85,12 @@ export function createAgentApi(http: Http): AgentApi {
     },
     async stop(sessionId, signal) {
       await http.raw(`/sessions/${sessionId}/stop`, { method: "POST", signal });
+    },
+    async transcribe(uri, signal) {
+      const form = new FormData();
+      // React Native's FormData takes a file by its address; the cast is for the DOM's type, which knows only Blobs.
+      form.append("file", { uri, name: "voice.m4a", type: CONTENT_TYPE } as unknown as Blob);
+      return (await http.json<Wire["TranscriptionOut"]>("/transcriptions", { method: "POST", body: form, signal })).text;
     },
   };
 }

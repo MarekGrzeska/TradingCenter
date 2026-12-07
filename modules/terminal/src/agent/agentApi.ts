@@ -8,6 +8,7 @@ import { MarketDataError } from "../data/types";
 import { readAgentStream, type AgentStreamEvent } from "./stream";
 import { strategyInViewToWire, type AgentStrategyInView } from "./strategyInView";
 import { mapToolCall, type AgentToolCall, type RawToolCall } from "./toolCall";
+import { fileNameFor } from "./voiceRecorder";
 
 export type { AgentToolCall, ToolOutcome } from "./toolCall";
 
@@ -206,9 +207,12 @@ export interface AgentApi {
   /** Rejects with a `"refused"` `MarketDataError` on a blank variant — the module's own
    *  422, not a check this file makes first. */
   updatePrompt(withTools: string, withoutTools: string, signal: AbortSignal): Promise<AgentPrompt>;
+  /** What a voice message said. The recording is not kept anywhere; the text is sent like a typed one. */
+  transcribe(audio: Blob, signal: AbortSignal): Promise<string>;
 }
 
 type RawModel = Wire["ModelOut"];
+type RawTranscription = Wire["TranscriptionOut"];
 type RawSession = Wire["SessionOut"];
 // `stopped` and `tool_calls` are required on the wire and still read with a fallback below: a terminal
 // deployed ahead of the module reads a transcript without them, and the panel must open rather than throw.
@@ -399,7 +403,8 @@ function mapPrompt(raw: RawPrompt): AgentPrompt {
 
 // 422: a model id the catalogue does not know, or a patch with none at all — the module understood the
 // request and declined it, the same as a resolution the archive will not take.
-const mapStatus = statusMapper({ 404: "not-found", 422: "refused" });
+// 413 and 503 come from the transcription route: a recording past its ceiling, and OpenAI not answering it.
+const mapStatus = statusMapper({ 404: "not-found", 413: "refused", 422: "refused", 503: "upstream" });
 
 export function createAgentApi(httpBase: string, identity: Identity = noIdentity): AgentApi {
   const http = jsonClient("agent", mapStatus, identity);
@@ -543,6 +548,13 @@ export function createAgentApi(httpBase: string, identity: Identity = noIdentity
         signal,
       });
       return mapPrompt(raw);
+    },
+
+    async transcribe(audio, signal) {
+      const form = new FormData();
+      form.append("file", audio, fileNameFor(audio));
+      const raw = await http.json<RawTranscription>(`${httpBase}/transcriptions`, { method: "POST", body: form, signal });
+      return raw.text;
     },
   };
 }
