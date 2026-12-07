@@ -2,7 +2,7 @@
 // arrives. A refusal (402 the cost limit, 409, 422) reaches the screen with the module's own words.
 import type { Http } from "../api/http.ts";
 import type { components } from "../data/contract.agent.generated.ts";
-import { CONTENT_TYPE } from "./voice.ts";
+import { recordingPart } from "./voice.ts";
 import { readAgentStream, type AgentStreamEvent } from "./stream.ts";
 import { mapToolCall, type AgentToolCall } from "./toolCall.ts";
 
@@ -103,8 +103,8 @@ export function createAgentApi(http: Http): AgentApi {
     },
     async transcribe(uri, signal) {
       const form = new FormData();
-      // React Native's FormData takes a file by its address; the cast is for the DOM's type, which knows only Blobs.
-      form.append("file", { uri, name: "voice.m4a", type: CONTENT_TYPE } as unknown as Blob);
+      // The cast is for the DOM's type, which knows only Blobs; `expo/fetch` reads the part's `bytes()`.
+      form.append("file", recordingPart(uri) as unknown as Blob);
       return (await http.json<Wire["TranscriptionOut"]>("/transcriptions", { method: "POST", body: form, signal })).text;
     },
   };
