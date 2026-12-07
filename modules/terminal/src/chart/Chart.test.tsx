@@ -431,7 +431,7 @@ describe("Chart — older history (terminal-chart spec)", () => {
     await act(async () => {
       stub.latest().pan({ from: -5, to: 30 });
     });
-    expect(indicators.computeCalls.map((c) => [c.from, c.to])).toEqual([[100, 220]]);
+    expect(indicators.computeCalls.map((c) => [c.from, c.to])).toEqual([[100, 520]]);
     // Two candles do not fill the margin, so the pager asks again — and nothing is read in between.
     await act(async () => {
       source.releaseHistory(olderPage(2));
@@ -1129,7 +1129,8 @@ describe("Chart — indicators (terminal-chart spec, market-data-indicators)", (
       symbol: "US100",
       resolution: "MINUTE_5",
       from: 100,
-      to: 200,
+      // One period past the last candle drawn: the archive reads `[from, to)`.
+      to: 500,
       specs: [expect.objectContaining({ id: "ema", params: { period: 20 }, color: null })],
     });
 
@@ -1138,6 +1139,30 @@ describe("Chart — indicators (terminal-chart spec, market-data-indicators)", (
       { time: 100, value: 10 },
       { time: 200, value: 20 },
     ]);
+  });
+
+  it("carries an average onto the forming candle without asking the archive per tick", async () => {
+    const indicators = emaSource([100, 200], [10, 20]);
+    indicators.computeQueue.push(indicators.computeQueue[0]);
+    renderChart(source, {
+      indicatorSource: indicators,
+      initialIndicatorSelections: [{ key: "ema", id: "ema", params: { period: 20 }, color: null }],
+    });
+    await act(async () => {
+      source.snapshot([bar(100, 1), bar(200, 2)]);
+    });
+    await waitFor(() => expect(lineSeries()).toHaveLength(1));
+
+    await act(async () => {
+      source.emit({ kind: "bar", bar: bar(300, 41, true) });
+    });
+    await act(async () => {
+      source.emit({ kind: "bar", bar: bar(300, 62, true) });
+    });
+
+    // alpha = 2 / 21: 20 + (62 − 20) · 2/21 = 24.
+    await waitFor(() => expect(lineSeries()[0].data().at(-1)).toEqual({ time: 300, value: 24 }));
+    expect(indicators.computeCalls).toHaveLength(2);
   });
 
   it("restores a saved selection on mount, computes it without a click, and notifies every later change", async () => {

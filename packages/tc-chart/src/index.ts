@@ -9,3 +9,4 @@ export * from "./RayPrimitive";
 export * from "./TrendlinePrimitive";
 export * from "./ZonePrimitive";
 export * from "./TimeProfilePrimitive";
+export * from "./liveTail";
