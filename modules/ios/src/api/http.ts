@@ -4,10 +4,17 @@
 import { SignInRequired } from "../auth/session.ts";
 import type { Audience } from "../config.ts";
 
+/** One thing a refusal says is wrong, and the field it is wrong in (a dotted path into what was sent). */
+export interface FieldDefect {
+  field: string;
+  message: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly defects: FieldDefect[] = [],
   ) {
     super(message);
   }
@@ -28,19 +35,22 @@ export interface HttpOptions {
   fetcher?: typeof fetch;
 }
 
-/** The detail the back end gave, when it gave one in either of its shapes. */
-async function detailOf(response: Response): Promise<string> {
+/** The detail the back end gave, when it gave one in either of its shapes, and the fields a refusal named. */
+async function refusalOf(response: Response): Promise<{ message: string; defects: FieldDefect[] }> {
+  const fallback = `${response.status} ${response.statusText}`.trim();
   try {
     const body = (await response.json()) as { detail?: unknown };
     const detail = body.detail;
-    if (typeof detail === "string") return detail;
+    if (typeof detail === "string") return { message: detail, defects: [] };
     if (detail !== null && typeof detail === "object" && "detail" in detail && typeof (detail as { detail: unknown }).detail === "string") {
-      return (detail as { detail: string }).detail;
+      const problem = detail as { detail: string; defects?: unknown };
+      const defects = Array.isArray(problem.defects) ? problem.defects.filter((d): d is FieldDefect => typeof d?.field === "string" && typeof d?.message === "string") : [];
+      return { message: problem.detail, defects };
     }
   } catch {
     // Not JSON: the status line says enough.
   }
-  return `${response.status} ${response.statusText}`.trim();
+  return { message: fallback, defects: [] };
 }
 
 export function createHttp(options: HttpOptions): Http {
@@ -64,7 +74,10 @@ export function createHttp(options: HttpOptions): Http {
     if (response.status === 401) response = await attempt(true);
     if (response.status === 401) throw new SignInRequired();
     if (response.status === 403) options.onForbidden?.();
-    if (!response.ok) throw new ApiError(response.status, await detailOf(response));
+    if (!response.ok) {
+      const refusal = await refusalOf(response);
+      throw new ApiError(response.status, refusal.message, refusal.defects);
+    }
     return response;
   };
 

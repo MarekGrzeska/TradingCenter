@@ -1,9 +1,27 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { CATALOG } from "../../test/alerts.ts";
 import { fakeHttp, renderScreen } from "../../test/render.tsx";
+import { ApiError } from "../api/http.ts";
 import { sparkline, isToday } from "./format.ts";
 import { SignalsScreen } from "./SignalsScreen.tsx";
 
-const rule = (over = {}) => ({ id: 1, name: "US100 pod 21000", enabled: true, disabled_reason: null, last_fired_at: null, ...over });
+const rule = (over = {}) => ({
+  id: 1,
+  name: "US100 pod 21000",
+  enabled: true,
+  disabled_reason: null,
+  last_fired_at: null,
+  defects: [],
+  destination: null,
+  bot: null,
+  push_enabled: true,
+  source: { kind: "condition", tool_name: "get_last_price", arguments: { symbol: "US100" }, field_path: "close", comparison: "lt", threshold: "21000", poll_interval_seconds: 60 },
+  template: "",
+  cooldown_seconds: 900,
+  mode: "repeat",
+  max_per_hour: null,
+  ...over,
+});
 const fire = (at: string, text: string) => ({ at, text, state: "delivered", reason: null, push_state: "delivered", push_reason: null });
 
 describe("SignalsScreen — alerts", () => {
@@ -67,5 +85,58 @@ describe("signals helpers", () => {
     expect(isToday("2026-12-03T09:00:00", new Date("2026-12-04T09:00:00"))).toBe(false);
     expect(sparkline([[1, 100], [2, null], [3, 200]], 10)).toEqual([0, 1]);
     expect(sparkline([], 10)).toEqual([]);
+  });
+});
+
+describe("SignalsScreen — writing a rule on the phone", () => {
+  const listed = { "/alerts/rules": [], "/alerts/catalog": CATALOG };
+
+  it("writes a new push-only rule through the contract", async () => {
+    let sent: unknown;
+    const http = fakeHttp({ ...listed, "POST /alerts/rules": (init?: { body?: unknown }) => ((sent = init?.body), rule({ id: 9 })) });
+    await renderScreen(<SignalsScreen />, { workbench: http });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Nowa reguła" }));
+    await fireEvent.changeText(await screen.findByLabelText("Nazwa reguły"), "US100 pod 20000");
+    await fireEvent.press(screen.getByRole("button", { name: "US100" }));
+    await fireEvent.press(screen.getByRole("button", { name: "poniżej" }));
+    await fireEvent.changeText(screen.getByLabelText("Próg"), "20000");
+    await fireEvent.press(screen.getByRole("button", { name: "Zapisz" }));
+
+    expect(await screen.findByText("Reguła „US100 pod 20000” zapisana.")).toBeTruthy();
+    expect(sent).toMatchObject({ name: "US100 pod 20000", destination: null, push_enabled: true, source: { tool_name: "get_last_price", arguments: { symbol: "US100" }, comparison: "lt", threshold: "20000" } });
+  });
+
+  it("keeps the sheet open with the package's reason beside its field when the rule is refused", async () => {
+    const refusal = new ApiError(422, "the rule cannot work as written", [{ field: "source.poll_interval_seconds", message: "a rule may look no more often than every 30 s; got 5" }]);
+    const http = fakeHttp({ ...listed, "POST /alerts/rules": refusal });
+    await renderScreen(<SignalsScreen />, { workbench: http });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Nowa reguła" }));
+    await fireEvent.changeText(await screen.findByLabelText("Nazwa reguły"), "za często");
+    await fireEvent.changeText(screen.getByLabelText("Próg"), "1");
+    await fireEvent.changeText(screen.getByLabelText("Interwał w sekundach"), "5");
+    await fireEvent.press(screen.getByRole("button", { name: "Zapisz" }));
+
+    expect(await screen.findByText("a rule may look no more often than every 30 s; got 5")).toBeTruthy();
+    expect(screen.getByLabelText("Nazwa reguły").props.value).toBe("za często");
+  });
+
+  it("removes a rule only after it is confirmed", async () => {
+    const http = fakeHttp({
+      "/alerts/rules": [rule()],
+      "/alerts/rules/1/history": { checks: [], fires: [] },
+      "/alerts/catalog": CATALOG,
+      "DELETE /alerts/rules/1": () => undefined,
+    });
+    await renderScreen(<SignalsScreen />, { workbench: http });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "US100 pod 21000" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Usuń regułę" }));
+    expect(http.calls.some((c) => c.method === "DELETE")).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Usuń na pewno" }));
+
+    expect(await screen.findByText("Reguła „US100 pod 21000” usunięta.")).toBeTruthy();
+    expect(http.calls.some((c) => c.method === "DELETE" && c.path === "/alerts/rules/1")).toBe(true);
   });
 });

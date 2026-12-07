@@ -11,10 +11,10 @@ from .contract import Defect
 Reach = Mapping[str, tuple[str, ...]]
 
 
-def defect_of(destination: str, bot: str | None, reach: Reach | None) -> Defect | None:
+def defect_of(destination: str | None, bot: str | None, reach: Reach | None) -> Defect | None:
     """What is wrong with where a rule would tell, or `None`. A rule with no bot means the recipient's only bot, so it is
-    wrong the moment the recipient has several — never guessed between."""
-    if reach is None:
+    wrong the moment the recipient has several — never guessed between. No recipient is a push-only rule: nothing to check."""
+    if reach is None or destination is None:
         return None
     bots = reach.get(destination)
     if bots is None:

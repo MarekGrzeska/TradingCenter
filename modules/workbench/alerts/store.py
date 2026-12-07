@@ -383,7 +383,7 @@ async def claim_deliveries(conn: Conn, *, now: datetime, limit: int, lease_secon
                        next_attempt_at = $1::timestamptz + make_interval(secs => $3)
                   FROM due
                  WHERE f.id = due.id
-             RETURNING f.id, f.rule_id, f.text, f.created_at, f.attempts, f.parts_sent, f.push_state, f.event_id
+             RETURNING f.id, f.rule_id, f.text, f.created_at, f.attempts, f.parts_sent, f.push_state, f.push_reason, f.event_id
             )
             SELECT leased.*, r.name AS rule_name, r.destination, r.bot, r.mode, r.enabled, r.max_per_hour,
                    r.push_enabled, r.arguments AS rule_arguments, e.attributes AS event_attributes
@@ -568,7 +568,7 @@ async def standing(conn: Conn) -> asyncpg.Record:
 
 
 async def destinations_in_use(conn: Conn) -> set[str]:
-    return {row["destination"] for row in await conn.fetch("SELECT DISTINCT destination FROM rules")}
+    return {row["destination"] for row in await conn.fetch("SELECT DISTINCT destination FROM rules WHERE destination IS NOT NULL")}
 
 
 async def rule_targets(conn: Conn) -> list[asyncpg.Record]:

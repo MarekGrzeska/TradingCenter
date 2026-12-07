@@ -22,8 +22,9 @@ class RuleOut(BaseModel):
     name: str
     kind: Literal["condition", "event"]
     watches: str = Field(description="the rule in one line: what it looks at and when it goes off")
-    destination: str
+    destination: str | None = Field(description="the Telegram recipient; null for a rule that tells through push alone")
     bot: str | None = Field(default=None, description="the bot the message goes through; null is the recipient's only bot")
+    push: bool = Field(description="whether the rule also tells the operator's iPhone")
     message_template: str = Field(
         description="the message as the rule is set to send it now, with {slots} — an event rule's default {text} is the ready "
         "message the announcing part wrote, so what the operator reads is that text, not this template"
@@ -96,6 +97,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                     watches=describe(row),
                     destination=row["destination"],
                     bot=row["bot"],
+                    push=row["push_enabled"],
                     message_template=row["template"],
                     uses_default_message=row["template"] == (CONDITION_DEFAULT if row["kind"] == "condition" else EVENT_DEFAULT),
                     cooldown_seconds=row["cooldown_seconds"],

@@ -312,7 +312,9 @@ export function RuleDialog({
         <Field
           label="Kogo powiadomić"
           hint={
-            catalog.recipients.length === 0
+            form.destination === "" && form.pushEnabled
+              ? pushHint(catalog)
+              : catalog.recipients.length === 0
               ? "Najpierw dodaj odbiorcę w zakładce Telegram."
               : !catalog.gateway
                 ? "Ten proces nie ma bramy Telegrama — reguła odpali, ale nic nie dotrze."
@@ -325,7 +327,7 @@ export function RuleDialog({
             value={form.destination}
             onChange={(e) => change({ destination: e.target.value, bot: botsOf(e.target.value, catalog)[0]?.name ?? "" })}
           >
-            <option value="">— wybierz —</option>
+            <option value="">{form.pushEnabled ? "— tylko push na iPhone —" : "— wybierz —"}</option>
             {recipientNames(catalog).map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -558,4 +560,11 @@ export function DeleteRuleDialog({
       </p>
     </ConfirmDialog>
   );
+}
+
+/** What a push-only rule will do, said before it is saved: a push without keys or without a phone tells nobody. */
+function pushHint(catalog: Catalog): string {
+  if (!catalog.pushing) return "Tylko push — ale serwer nie ma kluczy APNs, więc nic nie dotrze.";
+  if (catalog.devices === 0) return "Tylko push — ale żaden iPhone nie jest zarejestrowany.";
+  return `Tylko push na iPhone (urządzeń: ${catalog.devices}), bez Telegrama.`;
 }

@@ -19,6 +19,6 @@ router = APIRouter(tags=["drafts"])
 )
 async def draft(request: Request, body: DraftIn) -> DraftOut:
     try:
-        return await proposing.propose(request.app.state, body.sentence, body.rule_id)
+        return await proposing.propose(request.app.state, body.sentence, body.rule_id, push_enabled=body.push_enabled)
     except proposing.Refused as err:
         raise deps.refusal(err.code, err.detail) from err

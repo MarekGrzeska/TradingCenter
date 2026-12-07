@@ -9,7 +9,7 @@ from .. import known
 from ..catalog import json_type, number_fields, usable
 from ..contract import CatalogOut, DestinationOut, EventTypeOut, Problem, ToolOut
 from ..gateway import GatewayUnreachable
-from ..store import json_of, list_event_types, seen_values
+from ..store import active_devices, json_of, list_event_types, seen_values
 from . import deps
 
 router = APIRouter(tags=["catalogue"])
@@ -26,6 +26,7 @@ async def catalog(request: Request) -> CatalogOut:
     async with deps.connection(state.pool) as conn:
         types = await list_event_types(conn)
         seen = {row["name"]: await _seen(conn, row["name"], json_of(row["schema"])) for row in types}
+        devices = len(await active_devices(conn))
     return CatalogOut(
         tools=[
             ToolOut(
@@ -56,6 +57,8 @@ async def catalog(request: Request) -> CatalogOut:
         gateway=recipients is not None,
         min_interval_seconds=state.settings.min_interval_seconds,
         drafting=state.drafter is not None,
+        pushing=state.pusher is not None,
+        devices=devices,
         symbols=await known.symbols(state),
     )
 

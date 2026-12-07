@@ -23,7 +23,7 @@ class Refused(Exception):
         self.detail = detail
 
 
-async def propose(state, sentence: str, rule_id: int | None = None) -> DraftOut:
+async def propose(state, sentence: str, rule_id: int | None = None, *, push_enabled: bool = False) -> DraftOut:
     if state.drafter is None:
         raise Refused(
             501, "drafting rules from a sentence is not set up: ALERTS_OPENAI_API_KEY is not set. Rules can still be written in the form."
@@ -66,6 +66,8 @@ async def propose(state, sentence: str, rule_id: int | None = None) -> DraftOut:
             conn, model=answer.model, input_tokens=answer.input_tokens, output_tokens=answer.output_tokens, now=now
         )
     try:
-        return drafts.convert(answer, recipients=recipients, known=everything, symbols=symbols, current=current)
+        return drafts.convert(
+            answer, recipients=recipients, known=everything, symbols=symbols, current=current, push_enabled=push_enabled
+        )
     except drafts.Unusable as err:
         raise Refused(502, str(err)) from err

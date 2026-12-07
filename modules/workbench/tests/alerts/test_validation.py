@@ -112,3 +112,17 @@ def test_a_recipient_with_no_bot_yet_is_refused_at_the_recipient() -> None:
 
 def test_a_rule_written_without_a_bot_still_works_for_a_recipient_with_one() -> None:
     assert fields_of(rule(), destinations={"phone": ("postsbot",)}) == set()
+
+
+@pytest.mark.parametrize(
+    ("overrides", "refused"),
+    [
+        ({"destination": None, "push_enabled": True}, set()),
+        ({"destination": "phone", "push_enabled": True}, set()),
+        ({"destination": None, "push_enabled": False}, {"destination"}),
+        ({"destination": "  ", "push_enabled": False}, {"destination"}),
+        ({"destination": None, "push_enabled": True, "bot": "bot"}, {"bot"}),
+    ],
+)
+def test_a_rule_tells_through_telegram_push_or_both_and_never_through_nothing(overrides, refused) -> None:
+    assert fields_of(rule(**overrides)) == refused

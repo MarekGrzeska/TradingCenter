@@ -20,8 +20,8 @@ RECIPIENTS = [Recipient("phone", (Binding("bot", True),))]
 TRACKED = ["EURUSD", "XAUUSD"]
 
 
-def draft_of(answer: Answer, *, recipients=RECIPIENTS, symbols=TRACKED):
-    return drafts.convert(answer, recipients=recipients, known=known(), symbols=symbols)
+def draft_of(answer: Answer, *, recipients=RECIPIENTS, symbols=TRACKED, push_enabled=False):
+    return drafts.convert(answer, recipients=recipients, known=known(), symbols=symbols, push_enabled=push_enabled)
 
 
 def fields(draft) -> set[str]:
@@ -53,8 +53,16 @@ def test_a_sentence_that_names_nobody_gets_the_only_recipient_who_receives_and_s
 def test_with_several_recipients_and_none_named_the_field_is_left_empty_and_called_out() -> None:
     draft = draft_of(said(destination=None), recipients=[*RECIPIENTS, Recipient("tablet", (Binding("bot", True),))])
 
-    assert "destination" in fields(draft)
-    assert draft.rule is not None and draft.rule.destination == ""
+    assert [defect.field for defect in draft.defects] == ["destination"]
+    assert draft.rule is not None and draft.rule.destination is None
+
+
+def test_with_push_on_a_sentence_that_names_nobody_is_a_push_only_rule_not_a_defect() -> None:
+    several = [*RECIPIENTS, Recipient("tablet", (Binding("bot", True),))]
+    draft = draft_of(said(destination=None), recipients=several, push_enabled=True)
+
+    assert draft.defects == []
+    assert draft.rule is not None and (draft.rule.destination, draft.rule.push_enabled) == (None, True)
 
 
 def test_a_draft_is_held_to_the_same_refusals_as_a_typed_rule() -> None:

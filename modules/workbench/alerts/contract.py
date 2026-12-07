@@ -113,7 +113,8 @@ class RuleIn(BaseModel):
 
     name: str = Field(min_length=1, max_length=80)
     source: Source
-    destination: str = Field(min_length=1)
+    # The Telegram recipient, or `None` for a rule that tells through push alone. A rule with neither is refused.
+    destination: str | None = None
     # The @name of the bot to tell through. Empty means the recipient's only bot, which is what every rule written before
     # a recipient could have several means.
     bot: str | None = None
@@ -131,7 +132,7 @@ class RuleIn(BaseModel):
         cleaned = (value or "").strip().lstrip("@")
         return cleaned or None
 
-    @field_validator("name", "destination")
+    @field_validator("name")
     @classmethod
     def _stripped(cls, value: str) -> str:
         stripped = value.strip()
@@ -139,11 +140,18 @@ class RuleIn(BaseModel):
             raise ValueError("must not be blank")
         return stripped
 
+    @field_validator("destination")
+    @classmethod
+    def _blank_is_none(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
 
 class DraftIn(BaseModel):
     sentence: str = Field(min_length=3, max_length=1000)
     # With a rule's id the sentence is a change to that rule, and the draft is the rule as it would then stand.
     rule_id: int | None = None
+    # The form's push switch. On, a sentence that names no recipient is a push-only rule rather than a rule telling nobody.
+    push_enabled: bool = False
 
 
 class DraftOut(BaseModel):
@@ -164,7 +172,7 @@ class RuleOut(BaseModel):
     id: int
     name: str
     source: Source
-    destination: str
+    destination: str | None
     bot: str | None
     push_enabled: bool
     template: str
@@ -318,3 +326,7 @@ class CatalogOut(BaseModel):
     symbols: list[str]
     # `False` without ALERTS_OPENAI_API_KEY: the sentence box says why it is switched off.
     drafting: bool
+    # `False` without all four ALERTS_APNS_* settings: a rule may ask for push, and nothing reaches a phone.
+    pushing: bool
+    # The phones registered and not switched off — where a push goes. Zero is a push-only rule that tells nobody.
+    devices: int
