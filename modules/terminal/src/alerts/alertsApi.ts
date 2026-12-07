@@ -48,7 +48,8 @@ export type Source = ConditionSource | EventSource;
 export interface RuleInput {
   name: string;
   source: Source;
-  destination: string;
+  /** The Telegram recipient; `null` for a rule that tells through push alone. */
+  destination: string | null;
   /** The @name of the bot to tell through; `null` means the recipient's only bot. */
   bot: string | null;
   /** Also tell the phone (APNs), independent of Telegram. */
@@ -127,6 +128,10 @@ export interface Catalog {
   symbols: string[];
   /** `false` without the package's own model key. */
   drafting: boolean;
+  /** `false` without the APNs settings: a push-only rule tells nobody. */
+  pushing: boolean;
+  /** The phones a push goes to. */
+  devices: number;
 }
 
 export interface PackageState {
@@ -233,7 +238,7 @@ function inputFromTheWire(raw: Schemas["RuleIn"]): RuleInput {
   return {
     name: raw.name,
     source: mapSource(raw.source),
-    destination: raw.destination,
+    destination: raw.destination ?? null,
     bot: raw.bot ?? null,
     pushEnabled: raw.push_enabled ?? false,
     template: raw.template,
@@ -358,6 +363,8 @@ export function createAlertsApi(httpBase: string, identity: Identity = noIdentit
         minIntervalSeconds: raw.min_interval_seconds,
         symbols: raw.symbols,
         drafting: raw.drafting,
+        pushing: raw.pushing,
+        devices: raw.devices,
       };
     },
 
@@ -399,7 +406,8 @@ export function createAlertsApi(httpBase: string, identity: Identity = noIdentit
     },
 
     async draft(sentence, signal, ruleId) {
-      const body: Schemas["DraftIn"] = ruleId === undefined ? { sentence } : { sentence, rule_id: ruleId };
+      // The terminal's form opens after the draft; a change keeps the rule's own push, which the package reads itself.
+      const body: Schemas["DraftIn"] = { sentence, push_enabled: false, ...(ruleId === undefined ? {} : { rule_id: ruleId }) };
       const raw = await http.json<Schemas["DraftOut"]>(`${httpBase}/drafts`, { signal, method: "POST", body });
       return {
         understood: raw.understood,

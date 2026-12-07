@@ -144,10 +144,17 @@ def system_prompt(
 
 
 def convert(
-    answer: Answer, *, recipients: list[Recipient], known: Known, symbols: list[str], current: RuleIn | None = None
+    answer: Answer,
+    *,
+    recipients: list[Recipient],
+    known: Known,
+    symbols: list[str],
+    current: RuleIn | None = None,
+    push_enabled: bool = False,
 ) -> DraftOut:
     """The model's answer as a draft: a rule when it can be one, and every reason it cannot be right as it stands. For a
-    change, what the model is not asked for (bot, hourly ceiling, switch) is the current rule's."""
+    change, what the model is not asked for (bot, hourly ceiling, switch) is the current rule's. `push_enabled` is the
+    form's switch — the channel is the screen's choice, never the model's."""
     try:
         said = json.loads(answer.payload)
     except (TypeError, ValueError) as err:
@@ -163,10 +170,11 @@ def convert(
             defects.append(Defect(field="sentence", message="the sentence could not be made into a rule from what exists"))
         return DraftOut(understood=understood, rule=None, defects=defects, notes=notes)
 
+    push = push_enabled or (current is not None and current.push_enabled)
     destination = said.get("destination")
     if not destination and current is not None:
         destination = current.destination
-    if not destination:
+    if not destination and not push:
         ready = [one for one in recipients if one.receives]
         if len(ready) == 1:
             destination = ready[0].name
@@ -179,7 +187,8 @@ def convert(
         rule = RuleIn(
             name=(said.get("name") or understood or "Nowa reguła")[:80],
             source=source,
-            destination=destination or "?",
+            destination=destination or None,
+            push_enabled=push,
             template=said.get("template") or "",
             cooldown_seconds=said.get("cooldown_seconds"),
             mode=said.get("mode") or "repeat",
@@ -193,15 +202,14 @@ def convert(
             update={
                 "bot": current.bot if rule.destination == current.destination else None,
                 "max_per_hour": current.max_per_hour,
-                "push_enabled": current.push_enabled,
                 "enabled": current.enabled,
             }
         )
-    if destination is None:
-        # No recipient to check, and the one reason for it is already above; the form is given an empty field, not a placeholder.
-        known = Known(known.tools, known.event_types, None, known.min_interval_seconds)
-        rule = rule.model_copy(update={"destination": ""})
-    defects += validate(rule, known)
+    found = validate(rule, known)
+    if any(defect.field == "destination" for defect in defects):
+        # The sentence's own reason for the missing recipient is already above, in its words.
+        found = [defect for defect in found if defect.field != "destination"]
+    defects += found
     defects += _instrument_defects(rule, symbols)
     return DraftOut(understood=understood, rule=rule, defects=_unique(defects), notes=notes)
 

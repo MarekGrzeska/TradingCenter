@@ -223,9 +223,9 @@ export function formFrom(input: RuleInput, catalog: Catalog): RuleForm {
   const blank = blankForm(catalog);
   const common = {
     name: input.name,
-    destination: input.destination,
+    destination: input.destination ?? "",
     // A rule written before a recipient could have several bots has none: the form shows the one it means.
-    bot: input.bot ?? (botsOf(input.destination, catalog).length === 1 ? botsOf(input.destination, catalog)[0].name : ""),
+    bot: input.bot ?? (botsOf(input.destination ?? "", catalog).length === 1 ? botsOf(input.destination ?? "", catalog)[0].name : ""),
     pushEnabled: input.pushEnabled,
     template: input.template,
     cooldown: input.cooldownSeconds === null ? "" : String(input.cooldownSeconds),
@@ -298,8 +298,8 @@ function valueOf(term: TermForm, type: CatalogEventType | undefined): FilterTerm
 export function inputFrom(form: RuleForm, catalog: Catalog): RuleInput {
   const common = {
     name: form.name.trim(),
-    destination: form.destination,
-    bot: form.bot === "" ? null : form.bot,
+    destination: form.destination === "" ? null : form.destination,
+    bot: form.bot === "" || form.destination === "" ? null : form.bot,
     pushEnabled: form.pushEnabled,
     template: form.template,
     cooldownSeconds: numberOrNull(form.cooldown),
@@ -342,7 +342,7 @@ export function inputFrom(form: RuleForm, catalog: Catalog): RuleInput {
 /** Whether the form has what a rule cannot be made without. The back end says the rest, with the field. */
 export function formProblem(form: RuleForm, catalog: Catalog): string | null {
   if (form.name.trim() === "") return "Nazwij regułę.";
-  if (form.destination === "") return "Wybierz, kogo powiadomić.";
+  if (form.destination === "" && !form.pushEnabled) return "Wybierz, kogo powiadomić, albo włącz push na iPhone.";
   if (form.bot === "" && botsOf(form.destination, catalog).length > 1) return "Wybierz bota, którym ma przyjść alert.";
   if (form.kind === "condition" && form.tool === "") return "Wybierz, co sprawdzać.";
   if (form.kind === "condition" && form.threshold.trim() === "") return "Podaj próg.";

@@ -57,6 +57,8 @@ const CATALOG: Catalog = {
   minIntervalSeconds: 30,
   symbols: ["EURUSD", "XAUUSD"],
   drafting: true,
+  pushing: true,
+  devices: 1,
 };
 
 const PRICE: RuleInput = {
@@ -202,6 +204,13 @@ describe("the form and the rule it builds", () => {
     expect(formProblem({ ...blank, name: "x", destination: "" }, CATALOG)).toMatch(/kogo/);
     expect(formProblem({ ...blank, name: "x", threshold: "" }, CATALOG)).toMatch(/próg/);
     expect(formProblem({ ...blank, name: "x", threshold: "1" }, CATALOG)).toBeNull();
+  });
+
+  it("lets a rule go without a recipient when it tells through push, and sends no recipient and no bot then", () => {
+    const pushOnly = { ...blankForm(CATALOG), name: "x", threshold: "1", destination: "", pushEnabled: true };
+
+    expect(formProblem(pushOnly, CATALOG)).toBeNull();
+    expect(inputFrom(pushOnly, CATALOG)).toMatchObject({ destination: null, bot: null, pushEnabled: true });
   });
 });
 

@@ -208,3 +208,12 @@ async def test_a_rule_that_became_ambiguous_is_listed_as_defective(api, door, db
     (listed,) = (await api.get("/rules")).json()
 
     assert [d["field"] for d in listed["defects"]] == ["bot"]
+
+
+async def test_a_push_only_rule_is_written_and_listed_and_the_catalogue_says_where_a_push_would_go(api) -> None:
+    created = await api.post("/rules", json=body(rule(condition(), destination=None, push_enabled=True)))
+    offered = (await api.get("/catalog")).json()
+
+    assert created.status_code == 201
+    assert (created.json()["destination"], created.json()["push_enabled"]) == (None, True)
+    assert (offered["pushing"], offered["devices"]) == (False, 0)

@@ -1,10 +1,11 @@
 # ios
 
 The iPhone app: **Rynek** (live candles, indicators, the agent's drawings), **Konto** (demo and live account, read-only
-beside two Face-ID-guarded writes), **Agent** (the conversation), **Sygnały** (alerts, strategies, teams) and **Archiwa**
+beside two Face-ID-guarded writes), **Agent** (the conversation), **Sygnały** (alerts — written, changed and removed here too, push or Telegram or both — strategies, teams) and **Archiwa**
 (Polymarket, news, social). A consumer like `modules/terminal` and `modules/pocket`: it publishes nothing and reads the
 workbench and the gateways through their published contracts, with its own Entra registration `app-tradingcenter-ios`.
-Specified by `openspec/changes/ios-app` (`ios-app`, `ios-identity`, `ios-chart`, `ios-accounts`, `alerts-push`).
+Specified by `openspec/changes/ios-app` (`ios-app`, `ios-identity`, `ios-chart`, `ios-accounts`, `alerts-push`) and
+`openspec/changes/ios-alert-rules` (`ios-alerts`).
 
 Expo SDK 58 / React Native 0.88, `expo-router`, a development build (not Expo Go), the same stack as AgenticEnglish's
 `apps/mobile`. **The phone never places an order.**

@@ -28,6 +28,8 @@ describe("http", () => {
   it("reads the detail of a refusal in both shapes the back ends use", async () => {
     await expect(client([reply(422, { detail: "nope" })]).http.json("/x")).rejects.toMatchObject({ status: 422, message: "nope" });
     await expect(client([reply(404, { detail: { detail: "no rule 3", defects: [] } })]).http.json("/x")).rejects.toMatchObject({ message: "no rule 3" });
+    const defects = [{ field: "source.poll_interval_seconds", message: "too often" }];
+    await expect(client([reply(422, { detail: { detail: "the rule cannot work", defects } })]).http.json("/x")).rejects.toMatchObject({ defects });
   });
 
   it("tells the caller on 403", async () => {

@@ -49,6 +49,7 @@ def validate(rule: RuleIn, known: Known) -> list[Defect]:
     else:
         defects += _event(source, known)
 
+    defects += channel_defects(rule)
     reaching = reach.defect_of(rule.destination, rule.bot, known.destinations)
     if reaching is not None:
         defects.append(reaching)
@@ -57,6 +58,15 @@ def validate(rule: RuleIn, known: Known) -> list[Defect]:
     for slot in template.unknown_slots(effective_template(rule), allowed):
         defects.append(Defect(field="template", message=f"{{{slot}}} is not something this rule can fill in; it can fill {', '.join(sorted(allowed))}"))
     return defects
+
+
+def channel_defects(rule: RuleIn) -> list[Defect]:
+    """A rule with no way to tell anyone is always quiet, and looks exactly like a rule whose level was not reached."""
+    if rule.destination is None and not rule.push_enabled:
+        return [Defect(field="destination", message="the rule tells nobody: choose a Telegram recipient, switch push on, or both")]
+    if rule.destination is None and rule.bot is not None:
+        return [Defect(field="bot", message=f"@{rule.bot} is a Telegram bot, and this rule has no Telegram recipient")]
+    return []
 
 
 def effective_template(rule: RuleIn) -> str:

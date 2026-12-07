@@ -1,10 +1,12 @@
-// Sygnały: today's alerts and the rules behind them, the strategies' reports (read only — the phone starts no backtest), and
+// Sygnały: today's alerts and the rules behind them (written, changed and removed here too: spec ios-alerts), the strategies' reports (read only — the phone starts no backtest), and
 // the teams' runs with a manual start. Everything here is for an admin; a viewer never reaches this tab.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Switch, Text, View } from "react-native";
 import { useApp } from "../app-context.tsx";
 import type { Http } from "../api/http.ts";
+import { RuleSheet } from "../alerts/RuleSheet.tsx";
+import { channelsOf, describeSource, type Catalog } from "../alerts/form.ts";
 import { Row, Reading, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
 import { Button, Page } from "../components/ui.tsx";
 import type { components as Alerts } from "../data/contract.alerts.generated.ts";
@@ -37,6 +39,10 @@ function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
       return found.flatMap(({ rule, history }) => history.fires.map((fire) => ({ rule, fire })));
     },
   });
+  // `undefined`: no sheet; `null`: a new rule.
+  const [editing, setEditing] = useState<Rule | null | undefined>(undefined);
+  const [notice, setNotice] = useState<string | null>(null);
+  const catalog = useRead<Catalog>(http, editing === undefined ? null : "/alerts/catalog");
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) => http.json<Rule>(`/alerts/rules/${id}`, { method: "PATCH", body: { enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["read", http.base, "/alerts/rules"] }),
@@ -55,10 +61,34 @@ function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
             <Row key={`${rule.id}-${fire.at}`} title={fire.text} meta={`${clock(fire.at)} · ${rule.name}${fire.push_state === null ? "" : ` · push: ${fire.push_state}`}`} tone={FIRE_TONE[fire.state]} />
           ))}
           <SectionTitle>Reguły</SectionTitle>
+          <Button label="Nowa reguła" onPress={() => { setNotice(null); setEditing(null); }} />
+          {notice === null ? null : <Text style={{ ...type.small, color: colors.up }}>{notice}</Text>}
           {toggle.isError ? <Text accessibilityRole="alert" style={{ color: colors.down }}>{writeErrorText(toggle.error)}</Text> : null}
           {list.map((rule) => (
-            <Row key={rule.id} title={rule.name} meta={rule.enabled ? (rule.last_fired_at === null ? "nie odpaliła" : `ostatnio ${dayAndClock(rule.last_fired_at)}`) : (rule.disabled_reason ?? "wyłączona")} right={<Switch accessibilityLabel={`Reguła ${rule.name}`} value={rule.enabled} onValueChange={(enabled) => toggle.mutate({ id: rule.id, enabled })} />} />
+            <Row
+              key={rule.id}
+              title={rule.name}
+              tone={rule.defects.length > 0 ? colors.down : undefined}
+              meta={`${describeSource(rule.source)} · ${channelsOf(rule)} · ${rule.defects[0]?.message ?? (rule.enabled ? (rule.last_fired_at === null ? "nie odpaliła" : `ostatnio ${dayAndClock(rule.last_fired_at)}`) : (rule.disabled_reason ?? "wyłączona"))}`}
+              onPress={() => { setNotice(null); setEditing(rule); }}
+              right={<Switch accessibilityLabel={`Reguła ${rule.name}`} value={rule.enabled} onValueChange={(enabled) => toggle.mutate({ id: rule.id, enabled })} />}
+            />
           ))}
+          {editing === undefined ? null : catalog.data === undefined ? (
+            catalog.isError ? <Text accessibilityRole="alert" style={{ color: colors.down }}>{`Katalog alertów nie dał się odczytać: ${writeErrorText(catalog.error)}`}</Text> : <Text style={{ ...type.small, color: colors.muted }}>Czytam katalog…</Text>
+          ) : (
+            <RuleSheet
+              http={http}
+              catalog={catalog.data}
+              rule={editing}
+              onClose={() => setEditing(undefined)}
+              onDone={(said) => {
+                setEditing(undefined);
+                setNotice(said);
+                void client.invalidateQueries({ queryKey: ["read", http.base, "/alerts/rules"] });
+              }}
+            />
+          )}
         </>
       )}
     </Reading>

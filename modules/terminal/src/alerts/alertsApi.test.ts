@@ -195,7 +195,7 @@ describe("drafts", () => {
 
     await createAlertsApi(BASE).draft("podnieś próg", signal(), 4);
 
-    expect(sent).toEqual({ sentence: "podnieś próg", rule_id: 4 });
+    expect(sent).toEqual({ sentence: "podnieś próg", push_enabled: false, rule_id: 4 });
   });
 
   it("reads a sentence that made no rule as a draft with none", async () => {
@@ -232,6 +232,8 @@ describe("the catalogue", () => {
           min_interval_seconds: 30,
           symbols: ["EURUSD"],
           drafting: false,
+          pushing: false,
+          devices: 0,
         }),
       ),
     );

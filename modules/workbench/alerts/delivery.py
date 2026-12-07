@@ -8,6 +8,7 @@ side of a choice the other side of which is a lost alert."""
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import asyncpg
@@ -26,6 +27,17 @@ LEASE_SECONDS = 60
 FIRST_RETRY_SECONDS = 30
 LONGEST_RETRY_SECONDS = 900
 NO_DOOR = "there is no door to Telegram in this process"
+SETTLED_PUSH = ("delivered", "failed", "undeliverable")
+
+
+@dataclass(frozen=True)
+class PushOutcome:
+    """What became of a fire's push: `wait` is why it must be asked again (Apple asked to wait), otherwise `state` is final —
+    or `None` for a rule without push."""
+
+    wait: str | None = None
+    state: str | None = None
+    reason: str | None = None
 
 
 class Deliverer:
@@ -61,10 +73,15 @@ class Deliverer:
         if not row["enabled"]:
             await self._give_up(row, "abandoned", "the rule was switched off before this was sent")
             return
+        telegram = row["destination"] is not None
         # The throttle sits before the push as well as the message: one ceiling per rule, whichever way it tells.
-        if self._gateway is not None and row["parts_sent"] == 0 and await self._throttled(row, now):
+        if (self._gateway is not None or not telegram) and row["parts_sent"] == 0 and await self._throttled(row, now):
             return
-        push_wait = await self._push(row, now)
+        pushed = await self._push(row, now)
+        push_wait = pushed.wait
+        if not telegram:
+            await self._settle_by_push(row, now, pushed)
+            return
         if self._gateway is None:
             if push_wait:
                 await self._retry(row, now, push_wait)
@@ -95,31 +112,57 @@ class Deliverer:
                 await store.settle_fire(conn, row["id"], state="refused", reason=sent.reason)
                 await store.reopen_once_rule(conn, row["rule_id"])
 
+    async def _settle_by_push(self, row: asyncpg.Record, now: datetime, pushed: PushOutcome) -> None:
+        """A rule with no Telegram recipient: the fire is what became of its push."""
+        if pushed.wait is not None:
+            await self._retry(row, now, pushed.wait)
+            return
+        async with self._pool.acquire() as conn, conn.transaction():
+            if pushed.state == "delivered":
+                await store.settle_fire(conn, row["id"], state="delivered", now=now)
+                if row["mode"] == "once":
+                    await store.finish_once_rule(conn, row["rule_id"], "fired")
+            else:
+                await store.settle_fire(conn, row["id"], state="undeliverable", reason=f"push: {pushed.reason or pushed.state}")
+                await store.reopen_once_rule(conn, row["rule_id"])
+
     async def _retry(self, row: asyncpg.Record, now: datetime, reason: str) -> None:
         wait = min(FIRST_RETRY_SECONDS * 2 ** (row["attempts"] - 1), LONGEST_RETRY_SECONDS)
         async with self._pool.acquire() as conn:
             await store.retry_fire(conn, row["id"], at=now + timedelta(seconds=wait), reason=reason)
 
-    async def _push(self, row: asyncpg.Record, now: datetime) -> str | None:
-        """Tells every active device, once. Returns why the fire must be tried again — Apple asked to wait — or nothing when
-        the push is settled, delivered or not. A device Apple calls dead is switched off, and no device is no failure."""
-        if not row["push_enabled"] or row["push_state"] in ("delivered", "failed", "undeliverable"):
-            return None
+    async def _push(self, row: asyncpg.Record, now: datetime) -> PushOutcome:
+        """Tells every active device, once. A device Apple calls dead is switched off, and no device is no failure."""
+        if not row["push_enabled"]:
+            return PushOutcome()
+        if row["push_state"] in SETTLED_PUSH:
+            return PushOutcome(state=row["push_state"], reason=row["push_reason"])
         if self._pusher is None:
-            await self._settle_push(row, "undeliverable", NOT_CONFIGURED)
-            return None
+            return await self._settle_push(row, "undeliverable", NOT_CONFIGURED)
+        instrument, interval = _subject(row)
+        link = link_of(instrument=instrument, interval=interval, fire_id=row["id"])
+        landed, wait, last = await self._to_devices(title=row["rule_name"], body=body_of(row["text"]), link=link)
+        if landed is None:
+            return await self._settle_push(row, "undeliverable", "no device is registered")
+        if wait is not None and landed == 0:
+            async with self._pool.acquire() as conn:
+                await store.settle_push(conn, row["id"], state="pending", reason=wait)
+            return PushOutcome(wait=wait)
+        if landed:
+            return await self._settle_push(row, "delivered", None)
+        return await self._settle_push(row, "failed", last or "every device was refused")
+
+    async def _to_devices(self, *, title: str, body: str, link: str) -> tuple[int | None, str | None, str | None]:
+        """How many devices took it (`None`: there was none to ask), why Apple asked to wait, and the last refusal."""
+        assert self._pusher is not None
         async with self._pool.acquire() as conn:
             devices = await store.active_devices(conn)
         if not devices:
-            await self._settle_push(row, "undeliverable", "no device is registered")
-            return None
-        instrument, interval = _subject(row)
-        link = link_of(instrument=instrument, interval=interval, fire_id=row["id"])
-        body = body_of(row["text"])
+            return None, None, None
         landed, wait, last = 0, None, None
         for device in devices:
             pushed = await self._pusher.send(
-                device_token=device["token"], environment=device["environment"], title=row["rule_name"], body=body, link=link
+                device_token=device["token"], environment=device["environment"], title=title, body=body, link=link
             )
             if pushed.ok:
                 landed += 1
@@ -130,19 +173,12 @@ class Deliverer:
                 wait = pushed.reason or "APNs asked to wait"
             else:
                 last = pushed.reason
-        if wait is not None and landed == 0:
-            async with self._pool.acquire() as conn:
-                await store.settle_push(conn, row["id"], state="pending", reason=wait)
-            return wait
-        if landed:
-            await self._settle_push(row, "delivered", None)
-        else:
-            await self._settle_push(row, "failed", last or "every device was refused")
-        return None
+        return landed, wait, last
 
-    async def _settle_push(self, row: asyncpg.Record, state: str, reason: str | None) -> None:
+    async def _settle_push(self, row: asyncpg.Record, state: str, reason: str | None) -> PushOutcome:
         async with self._pool.acquire() as conn:
             await store.settle_push(conn, row["id"], state=state, reason=reason)
+        return PushOutcome(state=state, reason=reason)
 
     async def _give_up(self, row: asyncpg.Record, state: str, reason: str) -> None:
         if row["push_enabled"] and row["push_state"] in (None, "pending"):
@@ -164,7 +200,8 @@ class Deliverer:
         async with self._pool.acquire() as conn, conn.transaction():
             await store.settle_fire(conn, row["id"], state="throttled", reason=f"the rule has already told {cap} times in the last hour")
             skipped = await store.throttled_since(conn, row["rule_id"], hour_ago)
-        if self._gateway is None:
+        by_push = row["destination"] is None
+        if (self._pusher if by_push else self._gateway) is None:
             return True
         async with self._pool.acquire() as conn:
             mine = await store.claim_throttle_notice(conn, row["rule_id"], now=now, since=hour_ago)
@@ -173,7 +210,14 @@ class Deliverer:
                 f"Reguła „{row['rule_name']}” jest zdławiona: wysłała już {cap} wiadomości w ciągu godziny, "
                 f"więc kolejne odpalenia są pomijane (do tej pory: {skipped}). Nic z tego nie zostanie wysłane później."
             )
-            if not (await self._gateway.send(row["destination"], row["bot"], notice)).ok:
+            if by_push:
+                link = link_of(instrument=None, interval=None, fire_id=row["id"])
+                landed, _, _ = await self._to_devices(title=row["rule_name"], body=body_of(notice), link=link)
+                told = bool(landed)
+            else:
+                assert self._gateway is not None
+                told = (await self._gateway.send(row["destination"], row["bot"], notice)).ok
+            if not told:
                 async with self._pool.acquire() as conn:
                     await store.release_throttle_notice(conn, row["rule_id"])
         return True

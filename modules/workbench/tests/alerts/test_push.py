@@ -7,6 +7,7 @@ import base64
 import json
 from datetime import UTC, datetime, timedelta
 
+import asyncpg
 import httpx
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
@@ -240,3 +241,65 @@ async def test_a_token_that_is_not_hex_is_refused(api) -> None:
     refused = await api.post("/devices", json={"token": "not-a-token" * 4, "environment": "sandbox", "app_version": "1"})
 
     assert refused.status_code == 422
+
+
+async def push_only_fire(pool, *, at: datetime = T0, **overrides) -> tuple[int, int]:
+    async with pool.acquire() as conn:
+        row = await store.insert_rule(
+            conn,
+            rule(condition(), destination=None, cooldown_seconds=0, push_enabled=True, **overrides),
+            created_by="operator",
+            now=at,
+        )
+        fire = await store.record_fire(conn, row["id"], edge_at=at, text="US100 below 20000", value=1.1, now=at)
+    assert fire is not None
+    return row["id"], fire
+
+
+@pytest.mark.db
+async def test_a_push_only_rule_is_delivered_by_the_push_alone_and_a_one_time_one_switches_off(pool, settings, door, db) -> None:
+    await register(pool)
+    rule_id, fire = await push_only_fire(pool, mode="once")
+    pusher = FakePusher()
+
+    await Deliverer(pool, settings, door, pusher).run(T0)  # type: ignore[arg-type]
+
+    assert await push_of(db, fire) == ("delivered", None, "delivered")
+    assert door.sent == []
+    assert await db.fetchval("SELECT enabled FROM rules WHERE id = $1", rule_id) is False
+
+
+@pytest.mark.db
+async def test_a_push_only_rule_without_apns_is_undeliverable_for_the_push_reason_even_without_a_door(pool, settings, db) -> None:
+    await register(pool)
+    _, fire = await push_only_fire(pool)
+
+    await Deliverer(pool, settings, None, None).run(T0)
+
+    row = await db.fetchrow("SELECT state, reason FROM fires WHERE id = $1", fire)
+    assert (row["state"], row["reason"]) == ("undeliverable", "push: brak APNs")
+
+
+@pytest.mark.db
+async def test_a_push_only_rule_is_held_to_its_cap_and_the_notice_goes_by_push(pool, settings, door, db) -> None:
+    await register(pool)
+    rule_id, _ = await push_only_fire(pool, max_per_hour=2)
+    async with pool.acquire() as conn:
+        for minute in range(1, 4):
+            at = T0 + timedelta(seconds=minute)
+            await store.record_fire(conn, rule_id, edge_at=at, text=f"again {minute}", value=1.1, now=at)
+    pusher = FakePusher()
+
+    await Deliverer(pool, settings, door, pusher).run(T0 + timedelta(minutes=1))  # type: ignore[arg-type]
+
+    states = [row["state"] for row in await db.fetch("SELECT state FROM fires WHERE rule_id = $1 ORDER BY id", rule_id)]
+    assert states.count("delivered") == 2 and states.count("throttled") == 2
+    assert len([sent for sent in pusher.sent if "zdławiona" in sent["body"]]) == 1
+    assert door.sent == []
+
+
+@pytest.mark.db
+async def test_the_database_refuses_a_rule_that_tells_nobody(pool) -> None:
+    async with pool.acquire() as conn:
+        with pytest.raises(asyncpg.CheckViolationError):
+            await store.insert_rule(conn, rule(condition(), destination=None), created_by="operator", now=T0)

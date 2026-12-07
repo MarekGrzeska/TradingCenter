@@ -1,7 +1,7 @@
 # alerts
 
-Who is told what, and when. The rules the operator sets in the terminal's **Alerts** tab, the clock that looks at them,
-and the delivery through the door to Telegram. A package of the workbench, served under **`/alerts`** — **mounted only when
+Who is told what, and when. The rules the operator sets in the terminal's **Alerts** tab or on the iPhone, the clock that
+looks at them, and the delivery through the door to Telegram and straight to Apple's push service. A package of the workbench, served under **`/alerts`** — **mounted only when
 `ALERTS_DATABASE_URL` is set**; absent, the process runs without it and the archives collect and read as before and tell
 nobody. Its own database `alerts`, its own migration chain (`alembic-alerts.ini`, lock key 8120), two read-only tools at
 `/mcp`. Specified by `openspec/changes/alerts-package` (and, once archived, the `alerts-*` specs).
@@ -14,7 +14,8 @@ uv run pytest tests/alerts                            # anything needing a datab
 
 ## A rule
 
-`source` + `destination` (+ `bot`) + `template` + a rhythm. The `bot` is the @name to tell through; empty means the recipient's only bot, and a recipient with several bots makes a rule that did not choose one a defect, never a guess. The source is one of two kinds, and they are not two flavours of one thing:
+`source` + channels + `template` + a rhythm. The channels are a Telegram `destination` (+ `bot`), `push_enabled`, or both;
+a rule with neither is refused, by the form and by the database (`rules_tell_somebody`). The `bot` is the @name to tell through; empty means the recipient's only bot, and a recipient with several bots makes a rule that did not choose one a defect, never a guess. The source is one of two kinds, and they are not two flavours of one thing:
 
 - **a value** — a read-only tool of this process (`get_last_price`, an indicator, a prediction market's price) is asked
   again and again, and the rule goes off on the step from *no* to *yes*, not on every look that finds yes. The first look
@@ -40,7 +41,9 @@ delivered, and takes its "already told" back if the message never arrives. A mes
 that arrived (`parts_sent`), so a retry sends only the rest, and it is delivered after the last.
 
 **Push** is a second way to tell, per rule (`push_enabled`), independent of Telegram: the fire records `push_state` beside
-its own `state`, and one failing never holds the other. Phones are registered at `POST /devices` (a token again is the same
+its own `state`, and one failing never holds the other. A rule with no `destination` tells through push alone: its `state`
+follows the push (delivered, or undeliverable with `push: <reason>`), the door to Telegram is never asked, the hourly cap
+still holds and the one throttle notice goes as a push. Phones are registered at `POST /devices` (a token again is the same
 device, refreshed) and switched off at `DELETE /devices/{id}` or when Apple calls the token dead. The sender speaks HTTP/2 to
 APNs itself, signed with the `.p8` key (`ALERTS_APNS_KEY`, `_KEY_ID`, `_TEAM_ID`, `_TOPIC`, all four or none — the key on
 one line, newlines as `\n`). Without them the package runs as before and a fire that asked for push says "brak APNs".
@@ -50,7 +53,7 @@ The message is the rule's name, the text cut to 150 characters and a `tradingcen
 
 | | |
 |---|---|
-| the terminal (`ALERTS_REST_CALLER_APPLICATION_IDS`) | `GET /catalog` (everything a rule can be made of), `GET/POST /rules`, `PUT/PATCH/DELETE /rules/{id}`, `GET /rules/{id}/history`, `POST /drafts`, `GET /state` |
+| the terminal and the iPhone app (`ALERTS_REST_CALLER_APPLICATION_IDS`) | `GET /catalog` (everything a rule can be made of), `GET/POST /rules`, `PUT/PATCH/DELETE /rules/{id}`, `GET /rules/{id}/history`, `POST /drafts`, `GET /state` |
 | the packages of this process, as this process | `PUT /event-types/{name}` and `POST /events`. **Only these two refuse the operator's application** — an event accepted from the internet is a message on the phone written by a stranger |
 | the conversation and the teams, as functions | `alert_rules` and `alert_fires` (read-only) and `propose_alert_change` (what a described change would make of a rule; costs tokens, so not read-only) — no tool makes, changes or removes a rule |
 
@@ -62,7 +65,8 @@ occurrence published twice (`type` + `source_key`) is one event and one alert.
 `POST /drafts {sentence}` shows a model what exists (read-only tools with their numeric fields, event types, recipients, the
 pairs the archive follows) and asks for one structured answer. The answer goes through the same validation as a saved
 rule and comes back as a **proposal** — a rule to fill the form with, and every reason it is wrong; nothing is stored but
-the tokens, which have a daily ceiling. It has its own key (`ALERTS_OPENAI_API_KEY`); without one everything else works.
+the tokens, which have a daily ceiling. It has its own key (`ALERTS_OPENAI_API_KEY`); without one everything else works. `push_enabled` is the form's switch: on,
+a sentence that names no recipient is a push-only rule — the channel is the screen's choice, never the model's.
 With `rule_id` the sentence is a change to that rule: the model also sees it, and the proposal is the whole rule as it
 would then stand (bot, hourly ceiling and switch carried over); the operator still saves it with `PUT`.
 
@@ -78,5 +82,5 @@ client over the door to Telegram; it imports neither, which is what `tests/test_
 
 It does not decide whether a price is *right*, and it does not look at a value faster than `MIN_INTERVAL_SECONDS`: a rule
 sees the price at each look, so a spike that returns between two looks is not caught (`get_last_price` carries no high/low
-of a forming period, on purpose). It does not tell anyone through anything but the door to Telegram, and a rule cannot run a
-team — both are the next change this package is the right place for.
+of a forming period, on purpose). It tells through the door to Telegram and APNs only, and a rule cannot run a team — the next change this package is the
+right place for.

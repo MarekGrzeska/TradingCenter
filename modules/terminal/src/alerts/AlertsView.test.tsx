@@ -34,6 +34,8 @@ const CATALOG: Catalog = {
   minIntervalSeconds: 30,
   symbols: ["EURUSD", "XAUUSD"],
   drafting: true,
+  pushing: true,
+  devices: 1,
 };
 
 function state(overrides: Partial<PackageState> = {}): PackageState {

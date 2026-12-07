@@ -52,6 +52,8 @@ const NO_CATALOG: Catalog = {
   minIntervalSeconds: 30,
   symbols: [],
   drafting: false,
+  pushing: false,
+  devices: 0,
 };
 
 interface StateRead {
@@ -273,8 +275,9 @@ export function AlertsView({ api }: { api?: AlertsApi } = {}) {
               </div>
               <p className="text-xs text-ink-secondary">{describeSource(rule.source)}</p>
               <p className="text-xs text-ink-faint">
-                → {rule.destination}
+                → {rule.destination ?? "tylko push"}
                 {rule.bot && ` przez @${rule.bot}`}
+                {rule.destination !== null && rule.pushEnabled && " + push"}
                 {rule.lastFiredAt && ` · ostatnio odpaliła ${rule.lastFiredAt.toLocaleString("pl-PL")}`}
               </p>
               {rule.defects.map((one) => (

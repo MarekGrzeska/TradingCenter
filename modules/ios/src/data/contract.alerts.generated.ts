@@ -273,6 +273,8 @@ export interface components {
         CatalogOut: {
             /** Destinations */
             destinations: components["schemas"]["DestinationOut"][];
+            /** Devices */
+            devices: number;
             /** Drafting */
             drafting: boolean;
             /** Event Types */
@@ -281,6 +283,8 @@ export interface components {
             gateway: boolean;
             /** Min Interval Seconds */
             min_interval_seconds: number;
+            /** Pushing */
+            pushing: boolean;
             /** Symbols */
             symbols: string[];
             /** Tools */
@@ -398,6 +402,11 @@ export interface components {
         };
         /** DraftIn */
         DraftIn: {
+            /**
+             * Push Enabled
+             * @default false
+             */
+            push_enabled: boolean;
             /** Rule Id */
             rule_id?: number | null;
             /** Sentence */
@@ -565,7 +574,7 @@ export interface components {
             /** Cooldown Seconds */
             cooldown_seconds?: number | null;
             /** Destination */
-            destination: string;
+            destination?: string | null;
             /**
              * Enabled
              * @default true
@@ -610,7 +619,7 @@ export interface components {
             /** Defects */
             defects: components["schemas"]["Defect"][];
             /** Destination */
-            destination: string;
+            destination: string | null;
             /** Disabled Reason */
             disabled_reason: string | null;
             /** Enabled */
