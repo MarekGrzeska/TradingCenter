@@ -18,6 +18,14 @@ export const RECORDING_OPTIONS: RecordingOptions = {
   web: {},
 };
 
+/**
+ * The recording as one part of the upload. The app fetches through `expo/fetch`, which reads a part's bytes itself and
+ * refuses React Native's `{ uri, name, type }` ("Unsupported FormDataPart implementation"); name and type ride beside.
+ */
+export function recordingPart(uri: string, read: (at: string) => Promise<Uint8Array> = (at) => new File(at).bytes()) {
+  return { name: "voice.m4a", type: CONTENT_TYPE, bytes: () => read(uri) };
+}
+
 export function deleteRecording(uri: string): void {
   try {
     const file = new File(uri);
