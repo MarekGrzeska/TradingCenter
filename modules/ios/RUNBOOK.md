@@ -26,7 +26,7 @@ Every upload needs a higher `IOS_BUILD_NUMBER` than the one before. `APP_BUILT_A
 
 ```
 IOS_BUILD_NUMBER=2 APPLE_TEAM_ID=… pnpm island:build
-npx expo prebuild --platform ios --clean
+IOS_APS_ENVIRONMENT=production npx expo prebuild --platform ios --clean
 # Xcode: Product → Archive → Distribute App → App Store Connect, or `eas build --platform ios --local`
 ```
 

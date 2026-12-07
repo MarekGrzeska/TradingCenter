@@ -2,6 +2,10 @@
 // environment at build time (RUNBOOK.md); nothing secret belongs here, the app ships to the phone as it is.
 import type { ExpoConfig } from "expo/config";
 
+// The token APNs hands out follows the signature, not the JS build: a Release installed from Xcode is signed for development
+// and gets a sandbox token, so only a store/TestFlight build sets IOS_APS_ENVIRONMENT=production.
+const apsEnvironment = process.env.IOS_APS_ENVIRONMENT === "production" ? "production" : "development";
+
 const config: ExpoConfig = {
   name: "TradingCenter",
   slug: "tradingcenter",
@@ -30,7 +34,7 @@ const config: ExpoConfig = {
     // A voice message to the agent is turned into text by the workbench and deleted from the phone.
     ["expo-audio", { microphonePermission: "TradingCenter nagrywa głosówkę do agenta, przepisuje ją na tekst i kasuje nagranie." }],
     // A free Apple account cannot sign the Push Notifications capability: `IOS_PUSH=off` builds without it, and `extra.push` keeps the app from asking.
-    ...(process.env.IOS_PUSH === "off" ? [] : ["expo-notifications"]),
+    ...(process.env.IOS_PUSH === "off" ? [] : [["expo-notifications", { mode: apsEnvironment }] as [string, unknown]]),
   ],
   experiments: { typedRoutes: true },
   extra: {
@@ -42,6 +46,7 @@ const config: ExpoConfig = {
     gatewayUrl: process.env.EXPO_PUBLIC_GATEWAY_URL,
     liveGatewayUrl: process.env.EXPO_PUBLIC_LIVE_GATEWAY_URL,
     push: process.env.IOS_PUSH === "off" ? "off" : "on",
+    apns: apsEnvironment === "production" ? "production" : "sandbox",
   },
 };
 
