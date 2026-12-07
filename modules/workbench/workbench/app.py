@@ -42,6 +42,7 @@ import teams.surface
 import telegram_gateway.app
 import youtube_data.app
 from agent import store as agent_store
+from agent.claude_code import Relay as ClaudeCodeRelay
 from agent.models_catalogue import ModelCatalogue as AgentCatalogue
 from agent.provider import OpenAIProvider as AgentProvider
 from agent.runtime import MIGRATION_LOCK_KEY as AGENT_LOCK_KEY
@@ -58,7 +59,7 @@ from teams.runtime import MIGRATIONS as TEAMS_MIGRATIONS
 from teams.scheduler import Clock
 from teams.tools import ToolServerRegistry as TeamsToolServerRegistry
 
-from . import chart_tools, model_successors
+from . import chart_tools, claude_code_tools, model_successors
 from .alert_tools import AlertTools
 from .assembly import mount_package
 from .config import Settings, alerts_enabled, strategies_enabled, youtube_enabled
@@ -154,6 +155,7 @@ async def lifespan(app: FastAPI):
             *([] if strategies_tools is None else [strategies_tools]),
         ],
     )
+    claude_code_relay = ClaudeCodeRelay()
 
     async with (
         make_pool(
@@ -224,6 +226,7 @@ async def lifespan(app: FastAPI):
         ),
         team_tools_serving(team_tools_app, team_tools, settings),
         chart_tools.serving(chart_tools_app, conversation_pool, market_tools, settings),
+        claude_code_tools.serving(claude_code_app, conversation_pool, claude_code_relay, settings),
     ):
         # Every package is serving: what the alerts' clock reads can answer now.
         if alerts_app is not None and alerts_settings is not None:
@@ -319,6 +322,7 @@ async def lifespan(app: FastAPI):
                 catalogue=agent_catalogue,
                 provider=conversation_provider,
                 tool_server=conversation_tools,
+                relay=claude_code_relay,
             )
             app.state.teams = teams.surface.State(
                 settings=teams_settings,
@@ -477,6 +481,10 @@ mount_package(app, "/team-tools", team_tools_app)
 # The conversation's drawings, for the same client and behind a record of their own: the root's routes never answer it.
 chart_tools_app = chart_tools.create_surface()
 mount_package(app, "/chart-tools", chart_tools_app)
+# Claude Code on the server, waiting for what the operator writes in the conversation's Claude Code mode: the tool callers'
+# record (the agent's application is on it), never the root's REST.
+claude_code_app = claude_code_tools.create_surface()
+mount_package(app, "/claude-code", claude_code_app)
 
 # After every mount, so the prefixes it lets through to each package's own record are all of them.
 app.add_middleware(

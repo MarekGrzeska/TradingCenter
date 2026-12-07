@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
+from .claude_code import CLAUDE_CODE_DISPLAY_NAME, CLAUDE_CODE_MODEL_ID
 from .models import (
     ChartCommand,
     ChartDrawing,
@@ -47,6 +48,12 @@ class ModelOut(BaseModel):
     # not numbers: a rate round-trips exactly as text, and the terminal reads these to render, never to compute.
     input_rate_per_1m: str
     output_rate_per_1m: str
+    # Who answers: a model of the API this process calls and pays for, or Claude Code on the server, reached through
+    # its channel on the operator's subscription (`agent-claude-code`).
+    engine: Literal["api", "claude_code"] = "api"
+    # Whether it can answer right now. Always true for a model of the API; for Claude Code, whether its channel asked
+    # for messages lately.
+    available: bool = True
 
     @classmethod
     def from_entry(cls, entry: ModelCatalogueEntry) -> ModelOut:
@@ -56,6 +63,18 @@ class ModelOut(BaseModel):
             cost_rank=entry.cost_rank,
             input_rate_per_1m=str(entry.input_rate_per_1m),
             output_rate_per_1m=str(entry.output_rate_per_1m),
+        )
+
+    @classmethod
+    def claude_code(cls, *, cost_rank: int, available: bool) -> ModelOut:
+        return cls(
+            id=CLAUDE_CODE_MODEL_ID,
+            display_name=CLAUDE_CODE_DISPLAY_NAME,
+            cost_rank=cost_rank,
+            input_rate_per_1m="0",
+            output_rate_per_1m="0",
+            engine="claude_code",
+            available=available,
         )
 
 

@@ -2,7 +2,7 @@
 // turn the phone loses — background, dropped connection, the operator leaving it — keeps running on the workbench.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import type { AgentApi, AgentMessage, AgentModel, AgentSession } from "./api.ts";
+import type { AgentApi, AgentEngine, AgentMessage, AgentModel, AgentSession } from "./api.ts";
 import type { AgentToolCall } from "./toolCall.ts";
 
 /** The reply as it is arriving. It is not an `AgentMessage`: it has no id and is not in the transcript yet. */
@@ -29,6 +29,10 @@ export interface Conversation {
   /** Reads the list of conversations again. */
   refresh(): void;
   chooseModel(modelId: string): void;
+  /** Which agent the conversation is held with, read off the model it is on. */
+  engine: AgentEngine;
+  /** Switches between the API and Claude Code on the server; back to the API it is the model picked before the switch. */
+  chooseEngine(engine: AgentEngine): void;
   dismissError(): void;
 }
 
@@ -239,6 +243,24 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
     [api],
   );
 
+  const lastApiModel = useRef<string | null>(null);
+  const engine: AgentEngine = models.find((m) => m.id === modelId)?.engine ?? "api";
+
+  const chooseEngine = useCallback(
+    (next: AgentEngine) => {
+      const current = models.find((m) => m.id === modelId);
+      if (current?.engine === "api") lastApiModel.current = current.id;
+      const target =
+        next === "claude_code"
+          ? models.find((m) => m.engine === "claude_code")
+          : (models.find((m) => m.id === lastApiModel.current) ?? models.find((m) => m.engine === "api"));
+      if (target !== undefined && target.id !== modelId) chooseModel(target.id);
+      // Whether Claude Code is connected is the one fact in the catalogue that changes.
+      void api.listModels(new AbortController().signal).then(setModels, () => undefined);
+    },
+    [api, models, modelId, chooseModel],
+  );
+
   useEffect(() => {
     return () => {
       turn.current?.abort();
@@ -246,5 +268,5 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
     };
   }, []);
 
-  return { messages, streaming, catchingUp, models, modelId, sessions, sessionId, loading, error, send, stop, open, startNew, refresh, chooseModel, dismissError: () => setError(null) };
+  return { messages, streaming, catchingUp, models, modelId, sessions, sessionId, loading, error, send, stop, open, startNew, refresh, chooseModel, engine, chooseEngine, dismissError: () => setError(null) };
 }

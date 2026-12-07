@@ -18,10 +18,10 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _start(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
+def _start(tmp_path: Path, tmux: str = "exit 1", **env: str) -> subprocess.CompletedProcess[str]:
     stubs = tmp_path / "stubs"
     stubs.mkdir(exist_ok=True)
-    for name, body in {"tmux": "exit 1", "supercronic": "sleep 60"}.items():
+    for name, body in {"tmux": tmux, "supercronic": "sleep 60"}.items():
         (stubs / name).write_text(f"#!/bin/sh\n{body}\n")
         (stubs / name).chmod(0o755)
     inherited = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
@@ -78,3 +78,14 @@ def test_what_the_agent_wrote_for_the_operator_lives_a_week(tmp_path: Path) -> N
     _start(tmp_path)
     assert not (out / "old.html").exists()
     assert (out / "new.html").exists()
+
+
+def test_the_session_starts_with_the_chat_channel_of_the_terminal(tmp_path: Path) -> None:
+    # claude-agent-runtime, "Wiadomość z terminala": the channel is loaded, and the start goes on to the session.
+    calls = tmp_path / "tmux.log"
+    _start(tmp_path, tmux=f'echo "$*" >> {calls}; [ "$1" = new-session ] && exit 1; exit 1')
+
+    started = next(line for line in calls.read_text().splitlines() if line.startswith("new-session"))
+    assert "--dangerously-load-development-channels server:tc-chat" in started
+    work = tmp_path / "work"
+    assert "tc-chat" in (work / ".mcp.json").read_text()

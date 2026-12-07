@@ -9,12 +9,13 @@ import {
 
 import {
   agentChatStore,
+  engineOf,
   maxPanelWidth,
   MIN_PANEL_WIDTH,
   type AgentChatState,
   type AgentChatStore,
 } from "./agentChatStore";
-import { Composer, ModelPicker, Transcript } from "./ChatParts";
+import { Composer, EngineSwitch, ModelPicker, Transcript } from "./ChatParts";
 import { Button } from "../ui/Button";
 
 /**
@@ -144,7 +145,14 @@ export function AgentChat({ store = agentChatStore }: { store?: AgentChatStore }
             onStop={() => store.stop()}
             disabled={turnInFlight}
           >
-            <ModelPicker state={state} onChange={(modelId) => store.setModel(modelId)} />
+            <EngineSwitch
+              state={state}
+              onChange={(engine) => store.setEngine(engine)}
+              disabled={turnInFlight}
+            />
+            {engineOf(state) === "api" && (
+              <ModelPicker state={state} onChange={(modelId) => store.setModel(modelId)} />
+            )}
           </Composer>
         </>
       )}

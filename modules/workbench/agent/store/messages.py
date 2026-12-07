@@ -22,8 +22,8 @@ _SELECT_MESSAGES = """
 
 _INSERT_MESSAGE = """
     INSERT INTO messages (session_id, role, content, model_id, prompt_version, incomplete,
-                          stopped)
-    VALUES ($1, $2, $3, $4, $5, $6, $7)
+                          stopped, relay)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     RETURNING id, session_id, role, content, model_id, prompt_version, incomplete, stopped,
               created_at
 """
@@ -44,10 +44,11 @@ async def get_messages(conn: Conn, *, session_id: int) -> list[Message]:
 
 
 async def append_operator_message(
-    conn: Conn, *, session_id: int, content: str
+    conn: Conn, *, session_id: int, content: str, relay: str | None = None
 ) -> Message:
     """Written before the model is ever called, so what the operator typed survives a failed call. The
-    title is set here if this is the first exchange, in the same transaction as the message."""
+    title is set here if this is the first exchange, in the same transaction as the message. `relay="pending"`
+    queues it for Claude Code on the server instead (`store/relay.py`)."""
     async with conn.transaction():
         row = await fetch_one(
             conn,
@@ -59,6 +60,7 @@ async def append_operator_message(
             None,
             False,
             False,
+            relay,
         )
         await conn.execute(_TOUCH_SESSION, session_id, derive_title(content))
     return _message_from_row(row)
@@ -87,6 +89,7 @@ async def append_agent_message(
             prompt_version,
             incomplete,
             stopped,
+            None,
         )
         await conn.execute("UPDATE sessions SET last_active_at = now() WHERE id = $1", session_id)
     return _message_from_row(row)

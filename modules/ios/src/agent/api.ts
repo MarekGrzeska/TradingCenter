@@ -10,10 +10,16 @@ export type { AgentToolCall } from "./toolCall.ts";
 
 type Wire = components["schemas"];
 
+/** Who answers: a model of the API the workbench pays for, or Claude Code on the server, on the subscription. */
+export type AgentEngine = "api" | "claude_code";
+
 export interface AgentModel {
   id: string;
   displayName: string;
   costRank: number;
+  engine: AgentEngine;
+  /** For Claude Code, whether its channel on the server asked for messages lately; always true for the API. */
+  available: boolean;
 }
 
 export interface AgentSession {
@@ -33,6 +39,15 @@ export interface AgentMessage {
   createdAt: Date;
   toolCalls: AgentToolCall[];
 }
+
+// Read with a fallback: an app installed ahead of the workbench sees a catalogue without either field.
+export const mapModel = (raw: Wire["ModelOut"]): AgentModel => ({
+  id: raw.id,
+  displayName: raw.display_name,
+  costRank: raw.cost_rank,
+  engine: raw.engine === "claude_code" ? "claude_code" : "api",
+  available: raw.available ?? true,
+});
 
 export const mapSession = (raw: Wire["SessionOut"]): AgentSession => ({ id: raw.id, title: raw.title, currentModelId: raw.current_model_id, lastActiveAt: new Date(raw.last_active_at) });
 
@@ -61,7 +76,7 @@ export interface AgentApi {
 export function createAgentApi(http: Http): AgentApi {
   return {
     async listModels(signal) {
-      return (await http.json<Wire["ModelOut"][]>("/models", { signal })).map((m) => ({ id: m.id, displayName: m.display_name, costRank: m.cost_rank }));
+      return (await http.json<Wire["ModelOut"][]>("/models", { signal })).map(mapModel);
     },
     async listSessions(signal) {
       return (await http.json<Wire["SessionOut"][]>("/sessions", { signal })).map(mapSession);

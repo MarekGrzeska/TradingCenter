@@ -1,7 +1,8 @@
 # claude-agent
 
 The operator's Claude Code session on the server (`openspec/changes/archive/2026-11-09-operator-agent-on-telegram`): one session in tmux,
-reached from a phone through a private Telegram bot and from the Claude app through Remote Control, acting on the
+reached from a phone through a private Telegram bot, from the terminal's and the iPhone app's agent chat in its Claude Code mode
+(`openspec/changes/chat-claude-code-engine`) and from the Claude app through Remote Control, acting on the
 system **only** through the nine production tool surfaces — the same ones the operator's Claude Code reaches at the desk
 (`scripts/claude-mcp.sh`). After AgenticEnglish's `agent/` and `infra/runtime/`, which ran this shape first.
 
@@ -26,11 +27,17 @@ The entrypoint tests need bash, `jq` and coreutils' `timeout`, and skip without 
   desk; the session writes only `/home/agent/work/out/` (an article as HTML, sent with the Telegram reply's `files`),
   never what it reads itself (`.claude/`, `CLAUDE.md`, `.mcp.json`). The entrypoint deletes files there older than a week.
 
+- **The terminal's chat reaches it from the outside in.** `channel/` is a Claude Code channel of its own (`tc-chat`, Node,
+  loaded with `--dangerously-load-development-channels server:tc-chat`): it waits on the workbench's `/claude-code/mcp`
+  through Caddy with the agent's token, pushes each message into the session tagged with its conversation, and carries the
+  `reply` tool back. The container still opens no port; the workbench never calls in.
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `agent/` | `CLAUDE.md`, the skills (`przeglad-rana`, `podsumowanie-dnia`, `pozycje`, `artykul` with its HTML template after `docs/style-template.html`) and the permission settings |
+| `channel/` | the `tc-chat` channel: `server.mjs` (the wiring), `relay.mjs` (what it decides, tested with `node --test`) |
 | `claude_agent/` | the zero-API check, the rendering of settings and MCP servers, the check-in scheduler |
 | `runtime/` | `entrypoint.sh` (the session loop), `channel-watchdog.sh`, `restart.sh` (04:00), `healthcheck.sh` |
 | `Dockerfile` | Claude Code and bun pinned; the build context is the repository root, for `scripts/mcp_token.py` |
@@ -54,5 +61,12 @@ nothing is rolled back while they are pending. Detailed in `deploy/README.md`.
 
 - Claude Code connects MCP servers once, at session start, and never retries: the entrypoint waits for
   `https://API_HOST/health` first. A server shown as failed afterwards is `/mcp` → reconnect, or a restart.
-- The channel plugin is often marked failed at start (2.1.304): `channel-watchdog.sh` reconnects it within a minute.
+- The channel plugin is often marked failed at start (2.1.304): `channel-watchdog.sh` reconnects it within a minute —
+  the Telegram plugin and `tc-chat` both.
+- A development channel asks for confirmation in a dialog at every start; `entrypoint.sh` confirms it from the pane. If a
+  new Claude Code words that dialog differently, `tc-chat` does not load and the terminal shows Claude Code as not
+  connected: attach and confirm, then fix the match.
+- Locally, the operator's own Claude Code can stand in for the server: `TC_CHAT_RELAY_URL=http://127.0.0.1:8030/claude-code/mcp
+  TC_CHAT_HEADERS_COMMAND="echo {}"` in a `.mcp.json` entry running `node channel/server.mjs` (after `npm ci` there), and
+  `claude --dangerously-load-development-channels server:tc-chat`.
 - A dialog in the pane (an upsell, a "what's new") blocks the session; attach and dismiss it.

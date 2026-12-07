@@ -19,9 +19,19 @@ import { toastStore } from "../ui/toastStore";
 import { MarketDataError } from "../data/types";
 
 const MODELS: AgentModel[] = [
-  { id: "luna", displayName: "Luna", costRank: 1, inputRatePer1M: "0.2", outputRatePer1M: "1.2" },
-  { id: "sol", displayName: "Sol", costRank: 3, inputRatePer1M: "5", outputRatePer1M: "30" },
+  { id: "luna", displayName: "Luna", costRank: 1, inputRatePer1M: "0.2", outputRatePer1M: "1.2", engine: "api", available: true },
+  { id: "sol", displayName: "Sol", costRank: 3, inputRatePer1M: "5", outputRatePer1M: "30", engine: "api", available: true },
 ];
+
+const CLAUDE_CODE: AgentModel = {
+  id: "claude-code",
+  displayName: "Claude Code · serwer",
+  costRank: 4,
+  inputRatePer1M: "0",
+  outputRatePer1M: "0",
+  engine: "claude_code",
+  available: true,
+};
 
 async function* fromArray(events: AgentStreamEvent[]): AsyncGenerator<AgentStreamEvent> {
   yield* events;
@@ -510,6 +520,24 @@ describe("createAgentChatStore", () => {
     await waitFor(() => expect(failing.getSnapshot().selectedModelId).toBe("sol"));
     failing.setModel("made-up");
     await waitFor(() => expect(failing.getSnapshot().selectedModelId).toBe("sol"));
+  });
+
+  it("switches the conversation to Claude Code and back to the model of the API picked before", async () => {
+    const api = createFakeApi();
+    api.listModels = async () => [...MODELS, CLAUDE_CODE];
+    const older = api.seed("older chat", "sol");
+    const store = createAgentChatStore(null, api);
+    store.setExpanded(true);
+    await waitFor(() => expect(store.getSnapshot().sessionsStatus).toBe("ready"));
+    store.openSession(older.id);
+    await waitFor(() => expect(store.getSnapshot().selectedModelId).toBe("sol"));
+
+    store.setEngine("claude_code");
+    await waitFor(() => expect(api.sessions[0].currentModelId).toBe("claude-code"));
+    store.setEngine("api");
+
+    await waitFor(() => expect(api.sessions[0].currentModelId).toBe("sol"));
+    expect(store.getSnapshot().selectedModelId).toBe("sol");
   });
 
   it("ignores a blank send rather than posting an empty turn", async () => {

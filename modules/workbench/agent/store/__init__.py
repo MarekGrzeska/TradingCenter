@@ -19,6 +19,7 @@ from .drawings import (
 )
 from .messages import append_agent_message, append_operator_message, get_messages
 from .prompt import create_prompt_revision, latest_prompt_revision
+from .relay import ContextLine, TakenMessage, context_before, expire_pending, take_pending
 from .sessions import (
     create_session,
     delete_session,
@@ -49,18 +50,22 @@ from .usage import (
 __all__ = [
     "MAX_DRAWINGS_PER_SYMBOL",
     "MAX_DRAWING_ID",
+    "ContextLine",
+    "TakenMessage",
     "add_drawings",
     "append_agent_message",
     "append_operator_message",
     "attach_tool_calls_to_message",
     "begin_tool_call",
     "chart_state_after",
+    "context_before",
     "count_drawings",
     "create_prompt_revision",
     "create_session",
     "delete_drawing",
     "delete_session",
     "derive_title",
+    "expire_pending",
     "get_drawing",
     "get_messages",
     "get_session",
@@ -80,6 +85,7 @@ __all__ = [
     "set_session_model",
     "set_session_title",
     "settle_tool_call",
+    "take_pending",
     "update_drawing",
     "usage_by_day",
     "usage_by_model",

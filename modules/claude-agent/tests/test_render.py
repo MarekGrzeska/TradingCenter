@@ -61,9 +61,13 @@ def test_the_web_is_open_and_files_are_written_only_to_out(writes: bool) -> None
     assert set(WHAT_THE_SESSION_READS) <= set(permissions["deny"])
 
 
+ENV = {"API_HOST": "api.example", "ENTRA_TENANT_ID": "t", "AGENT_ENTRA_CLIENT_ID": "c"}
+
+
 def test_the_servers_are_the_ten_surfaces_with_their_api() -> None:
-    env = {"API_HOST": "api.example", "ENTRA_TENANT_ID": "t", "AGENT_ENTRA_CLIENT_ID": "c"}
-    servers = render.mcp_servers(env)["mcpServers"]
+    servers = render.mcp_servers(ENV)["mcpServers"]
+    assert render.settings(IMAGE, writes=False)["enabledMcpjsonServers"] == list(servers)
+    del servers[render.CHAT_CHANNEL]
     assert len(servers) == 10
     assert servers["tc-trading"]["url"] == "https://api.example/trading/mcp"
     apis = {name: s["headersHelper"].rsplit("--api ", 1)[1] for name, s in servers.items()}
@@ -72,7 +76,15 @@ def test_the_servers_are_the_ten_surfaces_with_their_api() -> None:
     assert servers["tc-trading-live"]["url"] == "https://api.example/trading-live/mcp"
     assert set(apis.values()) == {"workbench"}
     assert all("--client-id c" in s["headersHelper"] for s in servers.values())
-    assert render.settings(IMAGE, writes=False)["enabledMcpjsonServers"] == list(servers)
+
+
+def test_the_chat_channel_reaches_the_workbench_through_the_edge_with_the_helper_alone() -> None:
+    # claude-agent-access, "Konfiguracja kanału"
+    channel = render.mcp_servers(ENV)["mcpServers"]["tc-chat"]
+    assert channel["env"]["TC_CHAT_RELAY_URL"] == "https://api.example/claude-code/mcp"
+    assert channel["env"]["TC_CHAT_HEADERS_COMMAND"].endswith("--client-id c --cache /home/agent/.claude/tc-token-cache.bin --api workbench")
+    assert set(channel["env"]) == {"TC_CHAT_RELAY_URL", "TC_CHAT_HEADERS_COMMAND"}
+    assert "mcp__tc-chat" in render.settings(IMAGE, writes=False)["permissions"]["allow"]
 
 
 def test_the_demo_switch_never_opens_the_live_account() -> None:

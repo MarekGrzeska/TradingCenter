@@ -35,11 +35,15 @@ RUN useradd --create-home --uid 10001 --shell /bin/bash agent \
  && chown -R agent:agent /home/agent
 
 COPY --from=builder /opt/agent /opt/agent
+# The chat channel of the terminal and the iPhone app (`agent-claude-code`), run by the session with the image's Node.
+COPY modules/claude-agent/channel/package.json modules/claude-agent/channel/package-lock.json /opt/agent/channel/
+RUN cd /opt/agent/channel && npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY modules/claude-agent/channel/server.mjs modules/claude-agent/channel/relay.mjs /opt/agent/channel/
 COPY modules/claude-agent/claude_agent /opt/agent/claude_agent
 COPY modules/claude-agent/agent /opt/agent/agent
 COPY modules/claude-agent/runtime/*.sh /opt/agent/bin/
 COPY scripts/mcp_token.py /opt/agent/bin/mcp_token.py
-RUN find /opt/agent/agent /opt/agent/claude_agent -type f -exec chmod 0644 {} + \
+RUN find /opt/agent/agent /opt/agent/claude_agent /opt/agent/channel -type f -exec chmod 0644 {} + \
  && chmod 0755 /opt/agent/bin/*.sh
 
 ENV TZ=Europe/Warsaw \

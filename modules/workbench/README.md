@@ -91,6 +91,16 @@ order's size or counts orders: the account is a demo one, enforced by `trading-m
 the gateway before it opens a port, and that is the guard rather than a number nobody can
 raise.
 
+## Claude Code on the server, as a mode of the conversation
+
+`GET /models` ends with `claude-code` (`engine: "claude_code"`, `available` while its channel asks), and a session on it
+sends nothing to OpenAI (`agent/claude_code.py`, `openspec/changes/chat-claude-code-engine`). The operator's message is
+stored with `relay = 'pending'`; the agent's channel on the server takes it through `/claude-code/mcp` — a tool surface
+behind the tool callers' list, the agent's application on it — and answers with `reply`, which lands in the transcript
+and on the same SSE stream a turn of the API uses. A message nobody took within a minute is `expired` and never delivered;
+each is handed over at most once. The database says what was delivered; the in-process `Relay` only wakes whoever waits,
+which holds because this process runs one worker. Nothing is priced: the subscription has no rate per token.
+
 ## A team's memory
 
 A team keeps notes between runs — `team_memories`, keyed by the **team** rather than by a

@@ -8,7 +8,7 @@ const message = (id: number, role: "operator" | "agent", content: string): Agent
 function fakeApi(over: Partial<AgentApi> & { turn?: AgentStreamEvent[]; transcripts?: AgentMessage[][] }): AgentApi {
   const transcripts = [...(over.transcripts ?? [[]])];
   return {
-    listModels: async () => [{ id: "m", displayName: "Model", costRank: 1 }],
+    listModels: async () => [{ id: "m", displayName: "Model", costRank: 1, engine: "api", available: true }],
     listSessions: async () => [session],
     createSession: async () => session,
     setModel: async () => session,
@@ -63,6 +63,29 @@ describe("useConversation", () => {
 
     await waitFor(() => expect(result.current.error).toMatch(/nie dotarła/), { timeout: 20000 });
   }, 30000);
+
+  it("switches the conversation to Claude Code and back to the model of the API picked before", async () => {
+    const chosen: string[] = [];
+    const api = fakeApi({
+      listModels: async () => [
+        { id: "m", displayName: "Model", costRank: 1, engine: "api", available: true },
+        { id: "sol", displayName: "Sol", costRank: 2, engine: "api", available: true },
+        { id: "claude-code", displayName: "Claude Code · serwer", costRank: 3, engine: "claude_code", available: true },
+      ],
+      setModel: async (_id, modelId) => (chosen.push(modelId), { ...session, currentModelId: modelId }),
+    });
+    const { result } = await renderHook(() => useConversation(api, now));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => result.current.open(1));
+    await act(async () => result.current.chooseModel("sol"));
+
+    await act(async () => result.current.chooseEngine("claude_code"));
+    expect(result.current.engine).toBe("claude_code");
+    await act(async () => result.current.chooseEngine("api"));
+
+    expect(chosen).toEqual(["sol", "claude-code", "sol"]);
+    expect(result.current.engine).toBe("api");
+  });
 
   it("starts a conversation only when the first message is written", async () => {
     const createSession = jest.fn(async () => session);

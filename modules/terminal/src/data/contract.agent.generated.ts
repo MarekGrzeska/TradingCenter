@@ -416,10 +416,21 @@ export interface components {
         };
         /** ModelOut */
         ModelOut: {
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
             /** Cost Rank */
             cost_rank: number;
             /** Display Name */
             display_name: string;
+            /**
+             * Engine
+             * @default api
+             * @enum {string}
+             */
+            engine: "api" | "claude_code";
             /** Id */
             id: string;
             /** Input Rate Per 1M */

@@ -39,8 +39,32 @@ describe("agentApi.listModels", () => {
         costRank: 1,
         inputRatePer1M: "0.2",
         outputRatePer1M: "1.2",
+        // A workbench from before Claude Code said neither: every model it lists is one of the API, answering.
+        engine: "api",
+        available: true,
       },
     ]);
+  });
+
+  it("reads Claude Code on the server as the other engine, with whether it is connected", async () => {
+    server.use(
+      http.get(`${HTTP_BASE}/models`, () =>
+        HttpResponse.json([
+          {
+            id: "claude-code",
+            display_name: "Claude Code · serwer",
+            cost_rank: 2,
+            input_rate_per_1m: "0",
+            output_rate_per_1m: "0",
+            engine: "claude_code",
+            available: false,
+          },
+        ]),
+      ),
+    );
+
+    const [model] = await api().listModels(new AbortController().signal);
+    expect([model.engine, model.available]).toEqual(["claude_code", false]);
   });
 });
 

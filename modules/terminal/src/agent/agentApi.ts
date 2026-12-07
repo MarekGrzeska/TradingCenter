@@ -20,12 +20,18 @@ export type { AgentToolCall, ToolOutcome } from "./toolCall";
 
 type Wire = components["schemas"];
 
+/** Who answers: a model of the API the workbench pays for, or Claude Code on the server, on the subscription. */
+export type AgentEngine = "api" | "claude_code";
+
 export interface AgentModel {
   id: string;
   displayName: string;
   costRank: number;
   inputRatePer1M: string;
   outputRatePer1M: string;
+  engine: AgentEngine;
+  /** Whether it can answer now: for Claude Code, whether its channel on the server asked for messages lately. */
+  available: boolean;
 }
 
 export type ChatRole = "operator" | "agent";
@@ -342,6 +348,9 @@ function mapModel(raw: RawModel): AgentModel {
     costRank: raw.cost_rank,
     inputRatePer1M: raw.input_rate_per_1m,
     outputRatePer1M: raw.output_rate_per_1m,
+    // Read with a fallback: a terminal deployed ahead of the workbench sees a catalogue without either field.
+    engine: raw.engine === "claude_code" ? "claude_code" : "api",
+    available: raw.available ?? true,
   };
 }
 
