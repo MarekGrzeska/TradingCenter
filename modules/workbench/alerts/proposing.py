@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 
-from . import drafts, known, rules, store
+from . import drafts, known, rules, store, writing
 from .contract import DraftOut
 from .gateway import GatewayUnreachable
 from .routers import deps
@@ -66,8 +66,13 @@ async def propose(state, sentence: str, rule_id: int | None = None, *, push_enab
             conn, model=answer.model, input_tokens=answer.input_tokens, output_tokens=answer.output_tokens, now=now
         )
     try:
-        return drafts.convert(
+        draft = drafts.convert(
             answer, recipients=recipients, known=everything, symbols=symbols, current=current, push_enabled=push_enabled
         )
     except drafts.Unusable as err:
         raise Refused(502, str(err)) from err
+    # The look a save would make, so a formula the tool cannot read is a defect of the draft and not of the save after it.
+    if draft.rule is not None and not any(defect.field.startswith("source") for defect in draft.defects):
+        tried, _ = await writing.trial(state.tools, draft.rule)
+        draft = draft.model_copy(update={"defects": [*draft.defects, *tried]})
+    return draft

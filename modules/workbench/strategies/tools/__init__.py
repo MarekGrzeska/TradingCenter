@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
 
-from . import authoring, running, signal
+from . import authoring, formula, running, signal
 from ._shared import ToolContext
 
 
@@ -14,3 +14,4 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
     authoring.register(mcp, ctx)
     running.register(mcp, ctx)
     signal.register(mcp, ctx)
+    formula.register(mcp, ctx)

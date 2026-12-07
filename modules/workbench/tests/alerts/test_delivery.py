@@ -155,7 +155,7 @@ async def test_a_one_time_rule_switched_on_again_may_tell_again(deliverer, pool,
     await deliverer.run(T0)
 
     async with pool.acquire() as conn:
-        await store.set_enabled(conn, rule_id, True, now=T0)
+        await store.set_enabled(conn, rule_id, True, by="operator", now=T0)
 
     row = await db.fetchrow("SELECT enabled, last_fired_at FROM rules WHERE id = $1", rule_id)
     assert (row["enabled"], row["last_fired_at"]) == (True, None)
@@ -174,7 +174,7 @@ async def test_a_one_time_rule_whose_message_never_arrives_may_fire_again(delive
 async def test_a_rule_switched_off_after_it_fired_does_not_send_what_it_had_queued(deliverer, pool, door, db) -> None:
     rule_id, fire = await fire_of(pool)
     async with pool.acquire() as conn:
-        await store.set_enabled(conn, rule_id, False, now=T0)
+        await store.set_enabled(conn, rule_id, False, by="operator", now=T0)
 
     await deliverer.run(T0)
 

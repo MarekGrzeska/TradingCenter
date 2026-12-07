@@ -119,7 +119,7 @@ async def lifespan(app: FastAPI):
         else ConversationLocalTools("alerts", alerts_app.state.mcp_server)
     )
     # Every tool to the conversation; a team gets only the three that read (`team_mcp_server`, below) — a schedule would
-    # run backtests nobody asked for and spend the trial count. Not the alerts' catalogue: a strategy is not a value to watch.
+    # run backtests nobody asked for and spend the trial count. The alerts' catalogue gets only `formula_value`.
     strategies_tools = (
         None
         if strategies_app is None
@@ -132,6 +132,8 @@ async def lifespan(app: FastAPI):
             "polymarket-data": polymarket_app.state.mcp_server,
             "social-data": social_app.state.mcp_server,
             **({} if youtube_app is None else {"youtube-data": youtube_app.state.local_mcp_server}),
+            # Only `formula_value`: a strategy is not a value to watch.
+            **({} if strategies_app is None else {"strategies": strategies_app.state.alert_mcp_server}),
         }
     )
 
@@ -247,7 +249,7 @@ async def lifespan(app: FastAPI):
             )
 
         if alerts_app is not None:
-            teams_tool_servers.local["alerts"] = TeamsLocalTools("alerts", alerts_app.state.mcp_server)
+            teams_tool_servers.local["alerts"] = TeamsLocalTools("alerts", alerts_app.state.team_mcp_server)
         if strategies_app is not None:
             teams_tool_servers.local["strategies"] = TeamsLocalTools(
                 "strategies", strategies_app.state.team_mcp_server

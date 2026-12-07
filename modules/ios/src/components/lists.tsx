@@ -20,15 +20,24 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   );
 }
 
-export function Row({ title, meta, right, onPress, tone }: { title: string; meta?: string; right?: ReactNode; onPress?(): void; tone?: string }) {
+export function Row({ title, meta, right, onPress, tone, badge }: { title: string; meta?: string; right?: ReactNode; onPress?(): void; tone?: string; badge?: string | null }) {
   return (
     <Pressable accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={title} disabled={!onPress} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: space.m, backgroundColor: colors.surface, borderRadius: radius.small, padding: space.m, minHeight: 52 }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...type.body, color: tone ?? colors.text }}>{title}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+          <Text style={{ ...type.body, color: tone ?? colors.text, flexShrink: 1 }}>{title}</Text>
+          {badge ? <Badge label={badge} /> : null}
+        </View>
         {meta === undefined ? null : <Text style={{ ...type.small, color: colors.muted }}>{meta}</Text>}
       </View>
       {right}
     </Pressable>
+  );
+}
+
+export function Badge({ label }: { label: string }) {
+  return (
+    <Text style={{ ...type.small, color: colors.accent, borderWidth: 1, borderColor: colors.accent, borderRadius: radius.chip, paddingHorizontal: space.s, overflow: "hidden" }}>{label}</Text>
   );
 }
 

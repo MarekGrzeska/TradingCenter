@@ -117,6 +117,18 @@ async def test_an_outage_is_one_line_and_never_a_crossing(clock, tools, pool, db
     assert (await db.fetchval("SELECT last_result FROM rules WHERE id = $1", rule_id)) is True
 
 
+async def test_a_look_that_reads_nothing_keeps_the_last_value_and_when_it_was_read(clock, tools, pool, db) -> None:
+    """`alerts-api`, "Reguła na liście niesie autorów i ostatnią odczytaną wartość": the age of the number stays readable."""
+    rule_id = await saved(pool)
+    tools.price = 1.05
+    await at(clock, 0)
+    tools.down = True
+    await at(clock, 60)
+
+    row = await db.fetchrow("SELECT last_value, last_value_at, last_checked_at FROM rules WHERE id = $1", rule_id)
+    assert (row["last_value"], row["last_value_at"], row["last_checked_at"]) == (1.05, T0, T0 + timedelta(seconds=60))
+
+
 async def test_a_closed_market_is_unavailable_and_a_refusal_is_told_apart(clock, tools, pool, db) -> None:
     rule_id = await saved(pool)
     tools.price = None

@@ -852,6 +852,12 @@ export interface components {
              * @description true when computed from a resolution derived from the minute series
              */
             derived: boolean;
+            /**
+             * Forming
+             * @description true when the last entry of `times` is the period still being built: its values will move with every quote until it closes
+             * @default false
+             */
+            forming: boolean;
             /** @description which side of the spread these were computed from; the archive holds bid */
             price_side: components["schemas"]["PriceSide"];
             resolution: components["schemas"]["Resolution"];
@@ -883,6 +889,12 @@ export interface components {
              * @description inclusive, UTC
              */
             from: string;
+            /**
+             * Include Forming
+             * @description also compute over the period still being built, as the last point of `times`, when the archive has one inside the range; `forming` in the answer says whether it did
+             * @default false
+             */
+            include_forming: boolean;
             /**
              * @default MINUTE
              * @example MINUTE

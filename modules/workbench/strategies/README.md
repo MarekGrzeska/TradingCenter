@@ -148,8 +148,12 @@ parameters, costs, range, engine version, seed, and a fingerprint of every serie
 
 ## The conversation's tools
 
-Twelve, in `tools/`, built into a FastMCP server the assembly hands to the conversation as functions — never to the
-alerts' catalogue. The same server is mounted at `/mcp` for the operator's own Claude Code alone
+Thirteen, in `tools/`, built into a FastMCP server the assembly hands to the conversation as functions. The alerts'
+catalogue gets a third server of one, `formula_value` (`mcp_app.ALERT_TOOLS`): one formula of the language computed
+**now** (`live.py`) — the formula checked as the one `let` of a document that trades nothing, so the position and the
+trade history are refused where the language already refuses them; every series read to the current period's end, its
+forming candle from `GET /candles/{symbol}/forming` appended with availability *now*, and each indicator asked with
+`include_forming`. The one place the engine sees a forming candle; a backtest and `strategy_signal` never do. The same server is mounted at `/mcp` for the operator's own Claude Code alone
 (`operator-mcp-access`, reversing design D7, whose one reason was that no such client existed); a run it queues is the
 agent's, under the same one-at-a-time rule and trial count. A team gets a second server of three of them that only read,
 `list_strategies`, `read_strategy` and `strategy_signal` (`mcp_app.TEAM_TOOLS`): nothing that saves, drafts, queues or

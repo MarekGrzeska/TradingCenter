@@ -36,6 +36,8 @@ export function createIndicatorApi(http: Http): IndicatorApi {
         // The archive's `to` is exclusive: one second past the last bar keeps it in.
         to: new Date((to + 1) * 1000).toISOString(),
         specs: selections.map((s) => ({ id: s.id, params: s.params })),
+        // Closed candles only: a value that moves with every quote is for an alert rule, not for a drawn line.
+        include_forming: false,
       };
       return http.json<IndicatorsOut>(`/market/indicators/${encodeURIComponent(symbol)}`, { method: "POST", body, signal });
     },

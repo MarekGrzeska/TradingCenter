@@ -144,7 +144,7 @@ class Clock:
             once=row["mode"] == "once",
         )
         async with self._pool.acquire() as conn, conn.transaction():
-            await store.record_look(conn, row["id"], result=seen.result, now=now)
+            await store.record_look(conn, row["id"], result=seen.result, value=seen.value, now=now)
             if seen.result is None:
                 await self._note_silence(conn, row, seen, now)
             elif verdict.cooled:

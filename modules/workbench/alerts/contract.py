@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 Comparison = Literal["gt", "gte", "lt", "lte", "eq"]
 FilterOp = Literal["eq", "ne", "in", "gt", "gte", "lt", "lte", "contains"]
 Mode = Literal["once", "repeat"]
+Author = Literal["operator", "agent"]
 
 _VALUE_FIELDS = ("tool_name", "arguments", "field_path", "comparison", "threshold", "poll_interval_seconds")
 _EVENT_FIELDS = ("event_type", "filter")
@@ -184,11 +185,17 @@ class RuleOut(BaseModel):
     # What is wrong with the rule now, and was not when it was written: the recipient is gone, or a new schema took the
     # attribute it filters on. Empty is a rule that can work.
     defects: list[Defect]
-    created_by: str
+    created_by: Author = Field(description="who made the rule: the operator on a screen, or an agent through a tool")
+    updated_by: Author = Field(description="who wrote it last — made, changed, switched")
     created_at: datetime
     updated_at: datetime
     # `None` until the first look, and `None` again whenever the value could not be had — a third value, not a `false`.
     last_result: bool | None
+    last_value: float | None = Field(default=None, description="the last number a value rule read; kept through a look that read none")
+    last_value_at: datetime | None = None
+    checked_on_save: str | None = Field(
+        default=None, description="only in the answer to a save: why the value could not be read then — the rule was saved anyway"
+    )
     last_checked_at: datetime | None
     last_fired_at: datetime | None
     next_check_at: datetime | None

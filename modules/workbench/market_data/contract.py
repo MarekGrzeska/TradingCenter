@@ -522,6 +522,11 @@ class IndicatorsRequest(BaseModel):
     from_: datetime = Field(validation_alias="from", serialization_alias="from", description="inclusive, UTC")
     to: datetime = Field(description="exclusive, UTC")
     specs: list[IndicatorSpecIn] = Field(min_length=1)
+    include_forming: bool = Field(
+        default=False,
+        description="also compute over the period still being built, as the last point of `times`, "
+        "when the archive has one inside the range; `forming` in the answer says whether it did",
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -630,6 +635,11 @@ class IndicatorsOut(BaseModel):
         description="stretches of the requested range the archive never verified",
     )
     results: list[IndicatorResultOut]
+    forming: bool = Field(
+        default=False,
+        description="true when the last entry of `times` is the period still being built: its values "
+        "will move with every quote until it closes",
+    )
 
 
 class Problem(BaseModel):

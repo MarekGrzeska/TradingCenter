@@ -1,12 +1,13 @@
 // Sygnały: today's alerts and the rules behind them (written, changed and removed here too: spec ios-alerts), the strategies' reports (read only — the phone starts no backtest), and
 // the teams' runs with a manual start. Everything here is for an admin; a viewer never reaches this tab.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Switch, Text, View } from "react-native";
 import { useApp } from "../app-context.tsx";
 import type { Http } from "../api/http.ts";
 import { RuleSheet } from "../alerts/RuleSheet.tsx";
-import { channelsOf, describeSource, type Catalog } from "../alerts/form.ts";
+import { authorBadge, channelsOf, describeSource, lastValueOf, type Catalog } from "../alerts/form.ts";
+import { useRuleTarget } from "../alerts/ruleTarget.ts";
 import { Row, Reading, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
 import { Button, Page } from "../components/ui.tsx";
 import type { components as Alerts } from "../data/contract.alerts.generated.ts";
@@ -27,7 +28,8 @@ type TeamRun = Teams["schemas"]["RunOut"];
 
 const FIRE_TONE = { delivered: colors.up, pending: colors.warn, refused: colors.down, abandoned: colors.down, throttled: colors.muted, undeliverable: colors.down } as const;
 
-function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
+/** `wanted`: a rule a push asked for, opened once the list holds it. */
+function AlertsPane({ http, now, wanted, onOpened }: { http: Http; now: () => Date; wanted: number | null; onOpened(): void }) {
   const client = useQueryClient();
   const rules = useRead<Rule[]>(http, "/alerts/rules");
   // One read for every rule's history, so today's list appears whole and not rule by rule.
@@ -47,6 +49,14 @@ function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
     mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) => http.json<Rule>(`/alerts/rules/${id}`, { method: "PATCH", body: { enabled } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["read", http.base, "/alerts/rules"] }),
   });
+
+  useEffect(() => {
+    if (wanted === null || rules.data === undefined) return;
+    const found = rules.data.find((one) => one.id === wanted);
+    setNotice(found === undefined ? `Reguły ${wanted} już nie ma.` : null);
+    if (found !== undefined) setEditing(found);
+    onOpened();
+  }, [wanted, rules.data, onOpened]);
 
   const today = (fires.data ?? []).filter(({ fire }) => isToday(fire.at, now()));
   today.sort((a, b) => b.fire.at.localeCompare(a.fire.at));
@@ -68,8 +78,14 @@ function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
             <Row
               key={rule.id}
               title={rule.name}
+              badge={authorBadge(rule, dayAndClock)?.label}
               tone={rule.defects.length > 0 ? colors.down : undefined}
-              meta={`${describeSource(rule.source)} · ${channelsOf(rule)} · ${rule.defects[0]?.message ?? (rule.enabled ? (rule.last_fired_at === null ? "nie odpaliła" : `ostatnio ${dayAndClock(rule.last_fired_at)}`) : (rule.disabled_reason ?? "wyłączona"))}`}
+              meta={[
+                describeSource(rule.source),
+                lastValueOf(rule, now())?.text,
+                channelsOf(rule),
+                rule.defects[0]?.message ?? (rule.enabled ? (rule.last_fired_at === null ? "nie odpaliła" : `ostatnio ${dayAndClock(rule.last_fired_at)}`) : (rule.disabled_reason ?? "wyłączona")),
+              ].filter(Boolean).join(" · ")}
               onPress={() => { setNotice(null); setEditing(rule); }}
               right={<Switch accessibilityLabel={`Reguła ${rule.name}`} value={rule.enabled} onValueChange={(enabled) => toggle.mutate({ id: rule.id, enabled })} />}
             />
@@ -81,6 +97,7 @@ function AlertsPane({ http, now }: { http: Http; now: () => Date }) {
               http={http}
               catalog={catalog.data}
               rule={editing}
+              now={now}
               onClose={() => setEditing(undefined)}
               onDone={(said) => {
                 setEditing(undefined);
@@ -177,11 +194,19 @@ function TeamsPane({ http }: { http: Http }) {
 export function SignalsScreen() {
   const { workbench, now } = useApp();
   const [pane, setPane] = useState<"alerts" | "strategies" | "teams">("alerts");
+  const [wanted, setWanted] = useState<number | null>(null);
+  useRuleTarget(
+    useCallback((ruleId: number | null) => {
+      setPane("alerts");
+      setWanted(ruleId);
+    }, []),
+  );
+  const opened = useCallback(() => setWanted(null), []);
   return (
     <Page style={{ padding: 0, gap: 0 }}>
       <Segmented<"alerts" | "strategies" | "teams"> value={pane} onChange={setPane} options={[{ value: "alerts", label: "Alerty" }, { value: "strategies", label: "Strategie" }, { value: "teams", label: "Zespoły" }]} />
       <View style={{ flex: 1 }}>
-        {pane === "alerts" ? <AlertsPane http={workbench} now={now} /> : pane === "strategies" ? <StrategiesPane http={workbench} /> : <TeamsPane http={workbench} />}
+        {pane === "alerts" ? <AlertsPane http={workbench} now={now} wanted={wanted} onOpened={opened} /> : pane === "strategies" ? <StrategiesPane http={workbench} /> : <TeamsPane http={workbench} />}
       </View>
     </Page>
   );

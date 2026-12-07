@@ -217,3 +217,27 @@ async def test_a_push_only_rule_is_written_and_listed_and_the_catalogue_says_whe
     assert created.status_code == 201
     assert (created.json()["destination"], created.json()["push_enabled"]) == (None, True)
     assert (offered["pushing"], offered["devices"]) == (False, 0)
+
+
+async def test_a_rule_whose_tool_refuses_to_be_read_is_refused_and_one_read_now_carries_its_value(api, tools) -> None:
+    """`alerts-rules`, "Zapis odrzuca regułę, która nie mogłaby zadziałać": one look before saving."""
+    tools.refuses = True
+    refused = await api.post("/rules", json=body(rule()))
+    tools.refuses = False
+    saved = (await api.post("/rules", json=body(rule()))).json()
+
+    assert refused.status_code == 422
+    assert [(d["field"], d["message"]) for d in refused.json()["detail"]["defects"]] == [
+        ("source.arguments", "the tool refused the call: no such pair")
+    ]
+    assert (saved["last_value"], saved["checked_on_save"]) == (1.05, None)
+    assert (saved["created_by"], saved["updated_by"]) == ("operator", "operator")
+
+
+async def test_a_tool_that_is_down_when_the_rule_is_saved_does_not_stop_the_save(api, tools) -> None:
+    tools.down = True
+
+    saved = await api.post("/rules", json=body(rule()))
+
+    assert saved.status_code == 201
+    assert saved.json()["last_value"] is None and "could not be asked" in saved.json()["checked_on_save"]

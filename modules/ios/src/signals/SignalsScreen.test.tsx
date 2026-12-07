@@ -3,6 +3,7 @@ import { CATALOG } from "../../test/alerts.ts";
 import { fakeHttp, renderScreen } from "../../test/render.tsx";
 import { ApiError } from "../api/http.ts";
 import { sparkline, isToday } from "./format.ts";
+import { openRule } from "../alerts/ruleTarget.ts";
 import { SignalsScreen } from "./SignalsScreen.tsx";
 
 const rule = (over = {}) => ({
@@ -120,6 +121,31 @@ describe("SignalsScreen — writing a rule on the phone", () => {
 
     expect(await screen.findByText("a rule may look no more often than every 30 s; got 5")).toBeTruthy();
     expect(screen.getByLabelText("Nazwa reguły").props.value).toBe("za często");
+  });
+
+  it("opens the sheet of the rule a push about the agent's write names, with its badge and its formula read only", async () => {
+    const formula = rule({
+      id: 3,
+      name: "US100 przy EMA 12",
+      source: { kind: "condition", tool_name: "formula_value", arguments: { symbol: "US100", resolution: "HOUR", formula: "abs(close - ema(12))" }, field_path: "value", comparison: "lte", threshold: "20", poll_interval_seconds: 60 },
+      created_by: "agent",
+      created_at: "2026-12-07T10:00:00Z",
+      updated_by: "agent",
+      updated_at: "2026-12-07T10:00:00Z",
+    });
+    const catalog = {
+      ...CATALOG,
+      tools: [...CATALOG.tools, { name: "formula_value", description: "A formula now.", source: "strategies", arguments: { properties: { symbol: { type: "string" }, resolution: { type: "string" }, formula: { type: "string" } } }, number_fields: ["value"] }],
+    };
+    const http = fakeHttp({ "/alerts/rules": [rule(), formula], "/alerts/rules/3/history": { checks: [], fires: [] }, "/alerts/catalog": catalog });
+
+    openRule(3);
+    await renderScreen(<SignalsScreen />, { workbench: http });
+
+    expect((await screen.findByLabelText("Formuła")).props.children).toBe("abs(close - ema(12))");
+    expect(screen.queryByLabelText("formula")).toBeNull();
+    expect(screen.getAllByText("od agenta")).toHaveLength(2);
+    expect(screen.getAllByText(/^Założył agent/)).toHaveLength(1);
   });
 
   it("removes a rule only after it is confirmed", async () => {

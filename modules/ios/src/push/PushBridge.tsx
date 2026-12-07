@@ -3,6 +3,7 @@
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
+import { openRule } from "../alerts/ruleTarget.ts";
 import { useApp } from "../app-context.tsx";
 import { showOnChart } from "../market/chartTarget.ts";
 import { parsePushLink, type PushLink } from "./links.ts";
@@ -34,6 +35,7 @@ export function PushBridge({ environment = __DEV__ ? "sandbox" : "production" }:
         showOnChart({ symbol: link.symbol, resolution: link.resolution });
         router.navigate("/market");
       } else {
+        if (link.kind === "rule") openRule(link.ruleId);
         router.navigate("/signals");
       }
     };

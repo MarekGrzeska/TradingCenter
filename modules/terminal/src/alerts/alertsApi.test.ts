@@ -42,8 +42,12 @@ const RULE_OUT = {
   defects: [{ field: "destination", message: "gone" }],
   created_by: "operator",
   created_at: "2026-10-18T10:00:00Z",
-  updated_at: "2026-10-18T10:00:00Z",
+  updated_by: "agent",
+  updated_at: "2026-10-18T11:00:00Z",
   last_result: null,
+  last_value: 1.0987,
+  last_value_at: "2026-10-18T12:00:00Z",
+  checked_on_save: null,
   last_checked_at: "2026-10-18T12:00:00Z",
   last_fired_at: null,
   next_check_at: null,
@@ -81,6 +85,8 @@ describe("rules", () => {
     expect(rule.lastCheckedAt).toEqual(new Date("2026-10-18T12:00:00Z"));
     expect(rule.lastResult).toBeNull();
     expect(rule.defects).toEqual([{ field: "destination", message: "gone" }]);
+    expect([rule.createdBy, rule.updatedBy, rule.updatedAt]).toEqual(["operator", "agent", new Date("2026-10-18T11:00:00Z")]);
+    expect([rule.lastValue, rule.lastValueAt]).toEqual([1.0987, new Date("2026-10-18T12:00:00Z")]);
   });
 
   it("sends a rule in the contract's shape, with nothing the operator left empty invented", async () => {

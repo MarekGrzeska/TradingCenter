@@ -14,7 +14,7 @@ from alerts import known as known_module
 from alerts.drafts import Answer, Unusable
 from alerts.gateway import Binding, Recipient
 
-from .builders import FILM_SCHEMA, known, rule, said
+from .builders import FILM_SCHEMA, known, rule, said, tool
 
 RECIPIENTS = [Recipient("phone", (Binding("bot", True),))]
 TRACKED = ["EURUSD", "XAUUSD"]
@@ -164,6 +164,15 @@ def test_the_tracked_symbols_are_read_out_of_the_tools_answer_however_it_is_wrap
     assert known_module.symbols_from("nonsense") == []
 
 
+def test_the_model_learns_the_formula_language_only_where_the_formula_tool_is_offered() -> None:
+    """`alerts-drafts`, "Zdanie o cenie względem wskaźnika daje regułę z formułą"."""
+    with_formulas = drafts.system_prompt(known(), [tool(), tool("formula_value")], RECIPIENTS, TRACKED)
+    without = drafts.system_prompt(known(), [tool()], RECIPIENTS, TRACKED)
+
+    assert 'formula "abs(close - ema(12))", comparison lte' in with_formulas
+    assert "formuły cenowe są niedostępne" in without and "abs(close - ema(12))" not in without
+
+
 @pytest.mark.db
 class TestTheRoute:
     async def test_a_sentence_returns_a_draft_stores_nothing_and_counts_its_tokens(self, api, drafter, db) -> None:
@@ -176,6 +185,17 @@ class TestTheRoute:
         assert await db.fetchval("SELECT count(*) FROM rules") == 0
         assert await db.fetchval("SELECT sum(input_tokens + output_tokens) FROM draft_usage") == 1500
         assert "daj znać" in drafter.asked[0][1] and "get_last_price" in drafter.asked[0][0]
+
+    async def test_a_draft_whose_tool_refuses_to_be_read_says_so_as_a_defect(self, api, drafter, tools) -> None:
+        drafter.answers = [said()]
+        tools.refuses = True
+
+        got = (await api.post("/drafts", json={"sentence": "daj znać, gdy EURUSD przebije 1,10 w górę"})).json()
+
+        assert got["rule"] is not None
+        assert [(d["field"], d["message"]) for d in got["defects"]] == [
+            ("source.arguments", "the tool refused the call: no such pair")
+        ]
 
     async def test_without_a_key_it_says_which_setting_and_the_rest_of_the_package_works(self, api, app) -> None:
         app.state.drafter = None
