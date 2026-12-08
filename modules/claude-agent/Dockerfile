@@ -31,7 +31,7 @@ RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "bun@${BUN
  && npm cache clean --force
 
 RUN useradd --create-home --uid 10001 --shell /bin/bash agent \
- && mkdir -p /home/agent/.claude /home/agent/work \
+ && mkdir -p /home/agent/.claude /home/agent/work /home/agent/runs \
  && chown -R agent:agent /home/agent
 
 COPY --from=builder /opt/agent /opt/agent

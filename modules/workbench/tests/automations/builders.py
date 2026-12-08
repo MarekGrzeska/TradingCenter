@@ -9,7 +9,9 @@ from contextlib import asynccontextmanager
 import httpx
 from tc_runtime.caller_access import PRINCIPAL_HEADER
 
+from automations import automations, skills
 from automations.artifacts import ArtifactDraft, ChartDrawings
+from automations.automations import AutomationDraft, InputField, Schedule
 from automations.skills import SkillDraft
 
 
@@ -34,6 +36,36 @@ def artifact(
         chart_drawings=None if drawings is None else ChartDrawings(symbol="US100", ids=list(drawings)),
         run_id=run_id,
     )
+
+
+def automation(
+    name: str = "psv-us100",
+    *,
+    tools: tuple[str, ...] = ("WebFetch", "mcp__tc-market__get_candles", "mcp__tc-chart-tools__draw_on_chart",
+                              "mcp__tc-automations__save_artifact"),
+    schedule: Schedule | None = None,
+    enabled: bool = True,
+    max_delay_minutes: int = 120,
+    timeout_minutes: int = 20,
+) -> AutomationDraft:
+    return AutomationDraft(
+        name=name,
+        skill="psv-us100",
+        description="Analiza PSV z artykułu",
+        inputs=[InputField(name="url", required=True), InputField(name="title", default="Strategia PSV")],
+        tools=list(tools),
+        timeout_minutes=timeout_minutes,
+        max_delay_minutes=max_delay_minutes,
+        schedule=schedule,
+        enabled=enabled,
+    )
+
+
+async def saved_automation(conn, draft: AutomationDraft | None = None) -> automations.Automation:
+    """The skill it names and the automation, both in the store."""
+    await skills.save(conn, skill(), "operator")
+    found, _ = await automations.save(conn, draft or automation())
+    return found
 
 
 def principal(application: str) -> str:

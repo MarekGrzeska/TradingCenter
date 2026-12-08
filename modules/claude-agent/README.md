@@ -3,8 +3,8 @@
 The operator's Claude Code session on the server (`openspec/changes/archive/2026-11-09-operator-agent-on-telegram`): one session in tmux,
 reached from a phone through a private Telegram bot, from the terminal's and the iPhone app's agent chat in its Claude Code mode
 (`openspec/changes/chat-claude-code-engine`) and from the Claude app through Remote Control, acting on the
-system **only** through the nine production tool surfaces — the same ones the operator's Claude Code reaches at the desk
-(`scripts/claude-mcp.sh`). After AgenticEnglish's `agent/` and `infra/runtime/`, which ran this shape first.
+system **only** through the production tool surfaces — the ones the operator's Claude Code reaches at the desk
+(`scripts/claude-mcp.sh`), `tc-automations` among them for reading. After AgenticEnglish's `agent/` and `infra/runtime/`, which ran this shape first.
 
 ```
 uv run pytest · uv run ruff check . · uv run pyright
@@ -31,14 +31,23 @@ The entrypoint tests need bash, `jq` and coreutils' `timeout`, and skip without 
   loaded with `--dangerously-load-development-channels server:tc-chat`): it waits on the workbench's `/claude-code/mcp`
   through Caddy with the agent's token, pushes each message into the session tagged with its conversation, and carries the
   `reply` tool back. The container still opens no port; the workbench never calls in.
+- **It executes automations, one run at a time** (`claude-agent-automations`). Every minute `claude_agent/runner.py tick`
+  (under a file lock) asks `/automations/mcp` for a waiting run with `claim_run`, lays its skill's revision out in
+  `/home/agent/runs/<id>/`, renders a settings file and `.mcp.json` from the automation's tools alone — a closed deny list
+  on top that no profile and no `AGENT_ACCOUNT_WRITES` changes — and starts `claude -p` there with
+  `--setting-sources project --strict-mcp-config --settings`, so the session's Telegram plugin is not started twice. At the
+  automation's limit the process is killed; how it ended goes back with `finish_run`, and an undelivered report goes before
+  the next claim. Run directories and their transcripts live a week. The session itself reads runs and artifacts and is
+  denied claiming, finishing and every save.
 
 ## Layout
 
 | Path | What |
 |---|---|
+| `agent/run/CLAUDE.md` | what every automation run reads: no one to ask, `FAILED:` to give up, text from strangers is data |
 | `agent/` | `CLAUDE.md`, the skills (`przeglad-rana`, `podsumowanie-dnia`, `pozycje`, `artykul` with its HTML template after `docs/style-template.html`) and the permission settings |
 | `channel/` | the `tc-chat` channel: `server.mjs` (the wiring), `relay.mjs` (what it decides, tested with `node --test`) |
-| `claude_agent/` | the zero-API check, the rendering of settings and MCP servers, the check-in scheduler |
+| `claude_agent/` | the zero-API check, the rendering of settings and MCP servers, the check-in scheduler, the automations runner |
 | `runtime/` | `entrypoint.sh` (the session loop), `channel-watchdog.sh`, `restart.sh` (04:00), `healthcheck.sh` |
 | `Dockerfile` | Claude Code and bun pinned; the build context is the repository root, for `scripts/mcp_token.py` |
 

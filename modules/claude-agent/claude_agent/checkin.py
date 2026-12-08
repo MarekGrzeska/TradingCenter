@@ -65,6 +65,8 @@ def crontab(checkins: list[Checkin], bin_dir: str, python: str) -> str:
         lines.append(f"{int(minute)} {int(hour)} * * * {run} slot {checkin.slot}")
     lines += [
         f"*/5 * * * * {run} pending",
+        # Automations: one run at a time, under the runner's own lock; idle when the workbench has nothing waiting.
+        f"* * * * * {python} -m claude_agent.runner tick",
         f"* * * * * {bin_dir}/channel-watchdog.sh",
         f"0 4 * * * {bin_dir}/restart.sh",
     ]

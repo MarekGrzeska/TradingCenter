@@ -45,6 +45,16 @@ class Settings(BaseSettings):
     # The most artifacts one run may write: a skill that loops writes the ceiling, not the disk.
     max_artifacts_per_run: int = 5
 
+    # Runs created in one day (midnight to midnight in Warsaw), whoever asked: the subscription's limits are shared with
+    # the operator's own conversation, and a rule that fires in a loop would otherwise spend them.
+    max_runs_per_day: int = 20
+    # The package's clock: schedules, and the sweep that ends what the runner never will.
+    clock_seconds: float = 60.0
+    # A running run past its automation's limit by this much is lost; the runner kills its own process at the limit.
+    lost_grace_minutes: int = 10
+    # How often the runner asks for work; unseen for three of these, it reads as not connected.
+    runner_period_seconds: float = 60.0
+
     # Three roles, each its own list (`automations-api`). REST is the operator's screens; tools are the operator's MCP
     # clients, at the desk and on the server; writers may change a skill or save an artifact outside a run, and the agent
     # on the server is never one — a skill it changed after reading a stranger's text would change every later run.
@@ -86,7 +96,7 @@ class Settings(BaseSettings):
             return None
         return value.strip()
 
-    @field_validator("database_pool_size", "max_artifacts_per_run")
+    @field_validator("database_pool_size", "max_artifacts_per_run", "max_runs_per_day", "lost_grace_minutes")
     @classmethod
     def _positive(cls, value: int, info: ValidationInfo) -> int:
         if value < 1:

@@ -15,7 +15,8 @@ from automations.config import Settings
 # Emptied between tests so one test's rows are never another's premise. Named in full rather than left to CASCADE, so the
 # statement says what it empties.
 TABLES: tuple[str, ...] = (
-    "artifact_bodies", "artifacts", "runs", "automations", "skill_files", "skill_revisions", "skills",
+    "runner_state", "schedule_slots", "artifact_bodies", "artifacts", "runs", "automations", "skill_files",
+    "skill_revisions", "skills",
 )
 
 

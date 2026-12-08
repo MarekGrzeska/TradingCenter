@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
@@ -20,6 +22,12 @@ REFUSALS: dict[int | str, dict] = {
 
 def pool(request: Request):
     return request.app.state.pool
+
+
+def clock(state) -> datetime:
+    """The time a request or a tool acts at; a test sets `state.now`."""
+    now = getattr(state, "now", None)
+    return now() if now is not None else datetime.now(UTC)
 
 
 def require_writer(request: Request) -> None:

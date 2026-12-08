@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -35,7 +36,7 @@ LIVE_ACCOUNT_WRITES = tuple(
     for tool in ("place_order", "close_position", "amend_stops", "cancel_working_order")
 )
 
-# name, path on the API host, the API its token is for — the same ten as `scripts/claude-mcp.sh`.
+# name, path on the API host, the API its token is for — the same as `scripts/claude-mcp.sh`, but chart tools.
 SURFACES = (
     ("tc-market", "/market/mcp", "workbench"),
     ("tc-polymarket", "/polymarket/mcp", "workbench"),
@@ -45,6 +46,7 @@ SURFACES = (
     ("tc-alerts", "/alerts/mcp", "workbench"),
     ("tc-strategies", "/strategies/mcp", "workbench"),
     ("tc-team-tools", "/team-tools/mcp", "workbench"),
+    ("tc-automations", "/automations/mcp", "workbench"),
     ("tc-trading", "/trading/mcp", "gateway"),
     ("tc-trading-live", "/trading-live/mcp", "gateway"),
 )
@@ -55,6 +57,103 @@ HELPER = "/opt/agent/venv/bin/python /opt/agent/bin/mcp_token.py"
 # a server of the image, started by the session, reaching the workbench through the edge with the same helper.
 CHAT_CHANNEL = "tc-chat"
 CHAT_CHANNEL_SCRIPT = "/opt/agent/channel/server.mjs"
+
+
+# A surface a run may be given beside the session's (`claude-agent-automations`): its drawings.
+RUN_SURFACES = (("tc-chart-tools", "/chart-tools/mcp", "workbench"),)
+
+# Denied to every run whatever its automation names, and whatever AGENT_ACCOUNT_WRITES says: the workbench refuses these
+# tools in a profile already; this holds if it did not. A run has no shell, writes no file and reads none of the
+# container's secrets — the subscription's login, the operator's token, the session's conversations.
+RUN_DENY = (
+    "Bash",
+    "Edit",
+    "Write",
+    "NotebookEdit",
+    *ACCOUNT_WRITES,
+    *LIVE_ACCOUNT_WRITES,
+    "mcp__tc-trading",
+    "mcp__tc-trading-live",
+    "mcp__tc-telegram",
+    "mcp__tc-team-tools",
+    "mcp__tc-chat",
+    "mcp__plugin_telegram_telegram",
+    "mcp__tc-alerts__create_alert_rule",
+    "mcp__tc-alerts__replace_alert_rule",
+    "mcp__tc-alerts__delete_alert_rule",
+    "mcp__tc-alerts__switch_alert_rule",
+    "mcp__tc-automations__save_skill",
+    "mcp__tc-automations__save_automation",
+    "mcp__tc-automations__run_automation",
+    "mcp__tc-automations__claim_run",
+    "mcp__tc-automations__finish_run",
+    "Read(~/.claude/.credentials.json)",
+    "Read(~/.claude/.claude.json)",
+    "Read(~/.claude/*.bin)",
+    "Read(~/.claude/channels/**)",
+    "Read(~/.claude/agent-state/**)",
+    "Read(~/.claude/projects/-home-agent-work/**)",
+    "Read(//home/agent/work/**)",
+    "Read(//opt/**)",
+    "Read(//proc/**)",
+    "Read(//etc/**)",
+)
+
+
+def project_dir_name(directory: str) -> str:
+    """Claude Code keeps a project's transcripts, and what WebFetch downloads, in a directory named after it."""
+    return re.sub(r"[^A-Za-z0-9]", "-", directory)
+
+
+def run_settings(tools: list[str], *, config_dir: str, transcripts: str) -> dict[str, Any]:
+    """A run's settings, from its automation's tools alone. Every run may use its skill and read the run's own directory;
+    `Read` in the profile adds the files its WebFetch saved. Everything not allowed here is refused without asking
+    (`dontAsk`)."""
+    allow: list[str] = ["Skill", "Read(./**)"]
+    for tool in tools:
+        if tool == "Read":
+            allow.append(f"Read(/{config_dir}/projects/{transcripts}/**)")
+        elif tool not in allow:
+            allow.append(tool)
+    return {
+        "model": "opus",
+        "permissions": {
+            "defaultMode": "dontAsk",
+            "disableBypassPermissionsMode": "disable",
+            "allow": allow,
+            "deny": list(RUN_DENY),
+        },
+        "enabledMcpjsonServers": sorted(run_server_names(tools)),
+    }
+
+
+def run_server_names(tools: list[str]) -> set[str]:
+    return {tool.split("__")[1] for tool in tools if tool.startswith("mcp__") and tool.count("__") >= 2}
+
+
+def token_helper(env: Mapping[str, str]) -> str:
+    tenant, client = env["ENTRA_TENANT_ID"], env["AGENT_ENTRA_CLIENT_ID"]
+    cache = Path(env.get("CLAUDE_CONFIG_DIR", "/home/agent/.claude")) / "tc-token-cache.bin"
+    return f"{HELPER} headers --tenant {tenant} --client-id {client} --cache {cache}"
+
+
+def run_servers(tools: list[str], env: Mapping[str, str]) -> dict[str, Any]:
+    """Only the surfaces a run's tools are on, and never one that can write to an account or send a message."""
+    wanted = run_server_names(tools)
+    known = {name: (path, api) for name, path, api in (*SURFACES, *RUN_SURFACES)}
+    closed = {"tc-trading", "tc-trading-live", "tc-telegram", "tc-team-tools"}
+    helper = token_helper(env)
+    return {
+        "mcpServers": {
+            name: {
+                "type": "http",
+                "url": f"https://{env['API_HOST']}{known[name][0]}",
+                "headersHelper": f"{helper} --api {known[name][1]}",
+            }
+            for name in sorted(wanted)
+            if name in known and name not in closed
+        }
+    }
 
 
 def account_writes_on(env: Mapping[str, str]) -> bool:
@@ -80,9 +179,8 @@ def settings(image: dict[str, Any], *, writes: bool, live_writes: bool = False) 
 
 
 def mcp_servers(env: Mapping[str, str]) -> dict[str, Any]:
-    host, tenant, client = env["API_HOST"], env["ENTRA_TENANT_ID"], env["AGENT_ENTRA_CLIENT_ID"]
-    cache = Path(env.get("CLAUDE_CONFIG_DIR", "/home/agent/.claude")) / "tc-token-cache.bin"
-    helper = f"{HELPER} headers --tenant {tenant} --client-id {client} --cache {cache}"
+    host = env["API_HOST"]
+    helper = token_helper(env)
     servers: dict[str, Any] = {
         name: {
             "type": "http",

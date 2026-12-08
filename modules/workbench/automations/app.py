@@ -7,18 +7,22 @@ never run.
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from tc_runtime import migrate, schema_version
 from tc_runtime.db import advisory_lock
 from tc_runtime.db import pool as make_pool
 
-from . import mcp_app
+from . import mcp_app, schedule
 from .caller_access import RECORD, CallerAccess
 from .config import Settings
 from .routers import artifacts, meta, skills
+from .routers import automations as automations_routes
+from .routers import runs as runs_routes
 from .runtime import MIGRATION_LOCK_KEY, MIGRATIONS
 
 log = logging.getLogger(__name__)
@@ -53,9 +57,24 @@ async def serving(app: FastAPI, settings: Settings):
 
         app.state.pool = pool
         # A mounted application's lifespan is never run, so the tool surface's task group is started here.
-        async with mcp_app.tool_surface_session(app):
-            log.info("automations is serving")
-            yield
+        clock = asyncio.create_task(
+            schedule.run_clock(
+                pool,
+                period_seconds=settings.clock_seconds,
+                max_per_day=settings.max_runs_per_day,
+                grace_minutes=settings.lost_grace_minutes,
+                now=lambda: datetime.now(UTC),
+            ),
+            name="automations-clock",
+        )
+        try:
+            async with mcp_app.tool_surface_session(app):
+                log.info("automations is serving")
+                yield
+        finally:
+            clock.cancel()
+            with suppress(asyncio.CancelledError):
+                await clock
 
 
 @asynccontextmanager
@@ -70,12 +89,14 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="automations",
         version="0.1.0",
-        summary="Skills as immutable revisions, and the artifacts the agent's work left behind.",
+        summary="Skills as immutable revisions, automations that run them on the agent, and the artifacts the runs leave.",
         lifespan=lifespan,
     )
     app.include_router(meta.router)
     app.include_router(skills.router)
     app.include_router(artifacts.router)
+    app.include_router(automations_routes.router)
+    app.include_router(runs_routes.router)
     server, tool_app = mcp_app.build_mcp_app(app)
     app.state.mcp_server = server
     app.mount(mcp_app.MOUNT_PATH, tool_app)

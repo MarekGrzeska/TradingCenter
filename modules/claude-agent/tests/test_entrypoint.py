@@ -66,6 +66,7 @@ def test_the_image_puts_back_what_the_session_reads(tmp_path: Path) -> None:
     assert (work / ".mcp.json").exists()
     assert "instructions changed" in result.stdout
     assert "starting session (fresh)" in result.stdout
+    assert "claude_agent.runner tick" in (tmp_path / "config" / "agent-state" / "crontab").read_text()
 
 
 def test_what_the_agent_wrote_for_the_operator_lives_a_week(tmp_path: Path) -> None:

@@ -2,6 +2,7 @@ import { lazy, type ComponentType } from "react";
 import { AccountsView } from "../accounts/AccountsView";
 import { AlertsView } from "../alerts/AlertsView";
 import { ArtifactsView } from "../artifacts/ArtifactsView";
+import { AutomationsView } from "../automations/AutomationsView";
 import { AgentSettingsView } from "../agent/settings/AgentSettingsView";
 import { CollectionHistoryView } from "../history/CollectionHistoryView";
 import { GridView } from "../grid/GridView";
@@ -74,6 +75,13 @@ export const TABS: TabDefinition[] = [
     group: "trading",
     path: "backtests",
     Component: BacktestsView,
+  },
+  {
+    id: "automations",
+    label: "Automations",
+    group: "trading",
+    path: "automations",
+    Component: AutomationsView,
   },
   {
     id: "accounts",
