@@ -132,6 +132,14 @@ export default defineConfig(({ mode }) => {
           configure: quietProxyErrors("workbench", workbench),
         },
 
+        // Skills and artifacts, served by the workbench under /automations when its database is configured.
+        "/automations-api": {
+          target: workbench,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/automations-api/, "/automations"),
+          configure: quietProxyErrors("workbench", workbench),
+        },
+
         // The door to Telegram, served by the workbench under /telegram. Reached with the workbench's token, but only the
         // terminal's and the operator's applications are admitted to it.
         "/telegram-api": {

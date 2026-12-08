@@ -60,6 +60,7 @@ describe("resolveEndpoints", () => {
         VITE_TELEGRAM_HTTP: "/telegram-api",
         VITE_ALERTS_HTTP: "/alerts-api",
         VITE_STRATEGIES_HTTP: "/strategies-api",
+        VITE_AUTOMATIONS_HTTP: "/automations-api",
       },
       devLoc,
     );
@@ -74,6 +75,7 @@ describe("resolveEndpoints", () => {
       telegramHttp: "/telegram-api",
       alertsHttp: "/alerts-api",
       strategiesHttp: "/strategies-api",
+      automationsHttp: "/automations-api",
     });
   });
 
@@ -90,6 +92,7 @@ describe("resolveEndpoints", () => {
         VITE_TELEGRAM_HTTP: "https://telegram.example.com",
         VITE_ALERTS_HTTP: "https://alerts.example.com",
         VITE_STRATEGIES_HTTP: "https://strategies.example.com",
+        VITE_AUTOMATIONS_HTTP: "https://automations.example.com",
       },
       { protocol: "https:", host: "terminal.example.com" },
     );
@@ -104,6 +107,7 @@ describe("resolveEndpoints", () => {
       telegramHttp: "https://telegram.example.com",
       alertsHttp: "https://alerts.example.com",
       strategiesHttp: "https://strategies.example.com",
+      automationsHttp: "https://automations.example.com",
     });
   });
 
@@ -119,6 +123,7 @@ describe("resolveEndpoints", () => {
       telegramHttp: "/telegram-api",
       alertsHttp: "/alerts-api",
       strategiesHttp: "/strategies-api",
+      automationsHttp: "/automations-api",
     });
   });
 
@@ -136,6 +141,7 @@ describe("resolveEndpoints", () => {
       telegramHttp,
       alertsHttp,
       strategiesHttp,
+      automationsHttp,
     } = resolveEndpoints({}, devLoc);
     const routes = new Set(TABS.map((tab) => tab.path));
 
@@ -150,6 +156,7 @@ describe("resolveEndpoints", () => {
       telegramHttp,
       alertsHttp,
       strategiesHttp,
+      automationsHttp,
     ]
       .filter((base) => base.startsWith("/"))
       .map((base) => base.split("/")[1]);

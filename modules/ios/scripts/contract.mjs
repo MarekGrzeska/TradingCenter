@@ -106,6 +106,19 @@ const SOURCES = [
  */
 `,
   },
+  {
+    name: "automations",
+    moduleDir: resolve(app, "..", "workbench"),
+    pythonModule: "automations.openapi",
+    output: join(app, "src", "data", "contract.automations.generated.ts"),
+    banner: `/**
+ * GENERATED — do not edit. Rewrite it with \`pnpm contract:generate\`.
+ *
+ * Printed from the automations package's models by \`python -m automations.openapi\` — skills and artifacts, served
+ * under /automations when its database is configured. The app reads artifacts and writes nothing here.
+ */
+`,
+  },
 ];
 
 function schemaJson(source, envDir) {

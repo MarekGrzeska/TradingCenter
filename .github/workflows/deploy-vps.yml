@@ -171,6 +171,7 @@ jobs:
           VITE_TELEGRAM_HTTP="$API/telegram" \
           VITE_ALERTS_HTTP="$API/alerts" \
           VITE_STRATEGIES_HTTP="$API/strategies" \
+          VITE_AUTOMATIONS_HTTP="$API/automations" \
           pnpm build
 
       - name: Build the pocket

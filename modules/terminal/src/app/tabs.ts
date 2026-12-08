@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from "react";
 import { AccountsView } from "../accounts/AccountsView";
 import { AlertsView } from "../alerts/AlertsView";
+import { ArtifactsView } from "../artifacts/ArtifactsView";
 import { AgentSettingsView } from "../agent/settings/AgentSettingsView";
 import { CollectionHistoryView } from "../history/CollectionHistoryView";
 import { GridView } from "../grid/GridView";
@@ -115,6 +116,13 @@ export const TABS: TabDefinition[] = [
     group: "data",
     path: "youtube",
     Component: YoutubeView,
+  },
+  {
+    id: "artifacts",
+    label: "Artifacts",
+    group: "data",
+    path: "artifacts",
+    Component: ArtifactsView,
   },
   {
     id: "alerts",

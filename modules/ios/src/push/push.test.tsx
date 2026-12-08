@@ -15,10 +15,12 @@ describe("push links", () => {
     expect(parsePushLink("tradingcenter://signals/42")).toEqual({ kind: "signals", fireId: 42 });
     expect(parsePushLink("tradingcenter://alerts/rules/3")).toEqual({ kind: "rule", ruleId: 3 });
     expect(parsePushLink("tradingcenter://alerts")).toEqual({ kind: "rule", ruleId: null });
+    expect(parsePushLink("tradingcenter://artifacts/17")).toEqual({ kind: "artifact", artifactId: 17 });
+    expect(parsePushLink("tradingcenter://artifacts")).toEqual({ kind: "artifact", artifactId: null });
   });
 
   it("takes the app nowhere a push should not be able to", () => {
-    for (const url of ["https://evil.example/chart/US100", "tradingcenter://account/1", "tradingcenter://signals/abc", "tradingcenter://chart/", "tradingcenter://alerts/rules/x", undefined, 5]) {
+    for (const url of ["https://evil.example/chart/US100", "tradingcenter://account/1", "tradingcenter://signals/abc", "tradingcenter://chart/", "tradingcenter://alerts/rules/x", "tradingcenter://artifacts/1/../x", undefined, 5]) {
       expect(parsePushLink(url)).toBeNull();
     }
   });
@@ -77,5 +79,8 @@ describe("PushBridge", () => {
     await act(async () => listener({ notification: { request: { trigger: { payload: { link: "tradingcenter://signals/7" } }, content: { data: {} } } } }));
 
     expect(navigate).toHaveBeenCalledWith("/signals");
+
+    await act(async () => listener({ notification: { request: { trigger: { payload: { link: "tradingcenter://artifacts/5" } }, content: { data: {} } } } }));
+    expect(navigate).toHaveBeenLastCalledWith("/archives");
   });
 });

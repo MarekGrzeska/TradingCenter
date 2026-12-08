@@ -62,6 +62,8 @@ export interface Endpoints {
    *  workbench has the package. Asked with the workbench's scope — it is that process's audience, and no scope of its own
    *  would be anything but the same string under another name. */
   strategiesHttp: string;
+  /** `automations`, for skills and artifacts: the workbench's address plus `/automations`, when the package is there. */
+  automationsHttp: string;
   /** `capital-gateway`, for the account. It used to have no address here at all; what changed is that the
    *  gateway recognises an authenticated browser. In dev this is a prefix the dev server proxies. */
   gatewayHttp: string;
@@ -79,6 +81,7 @@ const DEFAULT_YOUTUBE_HTTP = "/youtube-api";
 const DEFAULT_TELEGRAM_HTTP = "/telegram-api";
 const DEFAULT_ALERTS_HTTP = "/alerts-api";
 const DEFAULT_STRATEGIES_HTTP = "/strategies-api";
+const DEFAULT_AUTOMATIONS_HTTP = "/automations-api";
 
 export interface EnvVars {
   VITE_ARCHIVE_HTTP?: string;
@@ -92,6 +95,7 @@ export interface EnvVars {
   VITE_TELEGRAM_HTTP?: string;
   VITE_ALERTS_HTTP?: string;
   VITE_STRATEGIES_HTTP?: string;
+  VITE_AUTOMATIONS_HTTP?: string;
   VITE_ENTRA_CLIENT_ID?: string;
   VITE_ENTRA_TENANT_ID?: string;
   VITE_ENTRA_SCOPE?: string;
@@ -182,5 +186,6 @@ export function resolveEndpoints(
     telegramHttp: resolveHttpBase(env.VITE_TELEGRAM_HTTP || DEFAULT_TELEGRAM_HTTP),
     alertsHttp: resolveHttpBase(env.VITE_ALERTS_HTTP || DEFAULT_ALERTS_HTTP),
     strategiesHttp: resolveHttpBase(env.VITE_STRATEGIES_HTTP || DEFAULT_STRATEGIES_HTTP),
+    automationsHttp: resolveHttpBase(env.VITE_AUTOMATIONS_HTTP || DEFAULT_AUTOMATIONS_HTTP),
   };
 }
