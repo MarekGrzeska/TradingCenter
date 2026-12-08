@@ -19,7 +19,8 @@ from .reach import Reach
 # Which comparisons an attribute of each type can take. A number is not compared with `contains`, and a list is not
 # compared with `gt` — the form offers only these, and the server refuses the rest.
 OPS_BY_TYPE: dict[str, tuple[str, ...]] = {
-    "string": ("eq", "ne", "in"),
+    # `contains` on text is a part of it, whatever the case: a headline is matched by a phrase, never by all of itself.
+    "string": ("eq", "ne", "in", "contains"),
     "number": ("eq", "ne", "gt", "gte", "lt", "lte", "in"),
     "integer": ("eq", "ne", "gt", "gte", "lt", "lte", "in"),
     "boolean": ("eq", "ne"),
@@ -228,6 +229,8 @@ def _value_problem(term: FilterTerm, kind: str, prop: dict[str, Any], defs: dict
         return None
     if isinstance(value, list):
         return f"{term.op} takes one value, not a list"
+    if term.op == "contains" and kind == "string":
+        return None if isinstance(value, str) else f"{term.attribute!r} is text; it contains text, not {value!r}"
     if term.op == "contains":
         items = prop.get("items") if isinstance(prop.get("items"), dict) else None
         item_kind = json_type(items, defs) if items else "string"

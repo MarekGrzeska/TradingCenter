@@ -30,6 +30,8 @@ def _holds(term: FilterTerm, attributes: dict[str, Any]) -> bool:
             case "in":
                 return isinstance(want, list) and any(_same(have, one) for one in want)
             case "contains":
+                if isinstance(have, str):
+                    return isinstance(want, str) and want.casefold() in have.casefold()
                 return isinstance(have, list) and any(_same(one, want) for one in have)
             case "gt":
                 return _number(have) > _number(want)
