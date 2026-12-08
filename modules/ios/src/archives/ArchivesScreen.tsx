@@ -1,10 +1,11 @@
-// Archiwa: what the four archives hold, for reading — Polymarket's tracked events and their prices, the news headlines, the
-// posts of the accounts followed, and the artifacts runs saved. A viewer may read all three; only an admin is offered writes: managing the Polymarket observations (as the pocket does) and keeping a headline.
+// Archiwa: what the archives hold, for reading. A viewer may read them all; only an admin is offered the writes, and the
+// delete of an artifact only after Face ID.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Linking, Text } from "react-native";
 import { useApp } from "../app-context.tsx";
 import type { Http } from "../api/http.ts";
+import type { Authenticate } from "../access/guard.ts";
 import { canWrite } from "../access/roles.ts";
 import { useArtifactTarget } from "../artifacts/artifactTarget.ts";
 import { ArtifactsPane } from "../artifacts/ArtifactsPane.tsx";
@@ -66,7 +67,7 @@ function SocialPane({ http }: { http: Http }) {
 
 type Pane = "polymarket" | "news" | "social" | "artifacts";
 
-export function ArchivesScreen() {
+export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate } = {}) {
   const { workbench, me } = useApp();
   const [pane, setPane] = useState<Pane>("polymarket");
   const [wanted, setWanted] = useState<number | null>(null);
@@ -77,10 +78,28 @@ export function ArchivesScreen() {
     }, []),
   );
   const opened = useCallback(() => setWanted(null), []);
+  const writable = canWrite(me.roles);
   return (
     <Page style={{ padding: 0, gap: 0 }}>
-      <Segmented<Pane> value={pane} onChange={setPane} options={[{ value: "polymarket", label: "Polymarket" }, { value: "news", label: "News" }, { value: "social", label: "Social" }, { value: "artifacts", label: "Artefakty" }]} />
-      {pane === "polymarket" ? <PolymarketPane http={workbench} writable={canWrite(me.roles)} /> : pane === "news" ? <NewsPane http={workbench} writable={canWrite(me.roles)} /> : pane === "social" ? <SocialPane http={workbench} /> : <ArtifactsPane http={workbench} wanted={wanted} onOpened={opened} />}
+      <Segmented<Pane>
+        value={pane}
+        onChange={setPane}
+        options={[
+          { value: "polymarket", label: "Polymarket" },
+          { value: "news", label: "News" },
+          { value: "social", label: "Social" },
+          { value: "artifacts", label: "Artefakty" },
+        ]}
+      />
+      {pane === "polymarket" ? (
+        <PolymarketPane http={workbench} writable={writable} />
+      ) : pane === "news" ? (
+        <NewsPane http={workbench} writable={writable} />
+      ) : pane === "social" ? (
+        <SocialPane http={workbench} />
+      ) : (
+        <ArtifactsPane http={workbench} wanted={wanted} onOpened={opened} writable={writable} authenticate={authenticate} />
+      )}
     </Page>
   );
 }

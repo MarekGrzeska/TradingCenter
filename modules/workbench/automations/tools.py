@@ -1,10 +1,9 @@
-"""The tool surface under `/mcp`, for the operator's MCP clients — at the desk and on the server — and the runner.
-Reading is anybody's; saving a skill, an automation or an artifact outside a run, and running an automation, is a
-writer's; claiming and finishing a run and saving a run's artifact is the runner's (`roles.py`). Nothing here deletes:
-the next save is the next revision, the automation replaced whole, or the next artifact."""
+"""The package's tools and its two servers: `/mcp` for the operator's MCP clients and the runner, each write checked by role
+(`roles.py`), and the conversation's, mounted nowhere, whose writes are its list (`agent-automations-tools`)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -13,14 +12,16 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from . import artifacts, automations, compose, runs, skills
+from . import artifacts, automations, catalogue, compose, runs, skills, text
 from .contract import (
     ArtifactBodyOut,
+    ArtifactOut,
     ArtifactSavedOut,
     ArtifactsOut,
     AutomationIn,
     AutomationSavedOut,
     AutomationsOut,
+    CatalogToolOut,
     ClaimOut,
     InputValue,
     RunOut,
@@ -66,6 +67,16 @@ SAVE_AUTOMATION = (
     "Creates or replaces an automation whole, by name: the skill it runs, its input fields, the tools a run is given "
     "(only names from the terminal's catalogue — no account writes, no Telegram, no teams, no rule or skill writes), the "
     "time limit, how long a run may wait for the runner, and an optional schedule of HH:MM times in Europe/Warsaw."
+)
+LIST_ARTIFACTS = (
+    "Artifacts without bodies, newest first unless order=oldest. q is words, each found in the title or the summary "
+    "whatever its case — never in the body; collection narrows to one (a skill's name, usually), automation to the artifacts its runs "
+    "saved. limit=1 gives the newest, with the chart drawings its run left. Page on with before=next_before, or "
+    "after=next_after when oldest first."
+)
+LIST_RUN_TOOLS = (
+    "The closed set of tools an automation's run may be given — the only names save_automation accepts in `tools`. "
+    "Nothing that writes to an account, sends a message, touches a team or writes a rule, skill or automation is here."
 )
 CLAIM_RUN = (
     "The runner's: the oldest waiting run, marked running by this call, with everything needed to execute it — input, "
@@ -156,15 +167,66 @@ def _refusal(detail: str, reasons: list[str]) -> ToolError:
     return ToolError(detail + ":\n- " + "\n- ".join(reasons))
 
 
-def register(mcp: FastMCP, ctx: ToolContext) -> None:
-    @mcp.tool(name="list_skills", description="Every skill with its newest revision, author and size.",
-              annotations=READ_ONLY)
+Definitions = dict[str, tuple[Callable[..., Any], str, ToolAnnotations]]
+
+
+class AutomationWrittenOut(BaseModel):
+    name: str
+    created: bool
+    updated_at: AwareDatetime = Field(description="the version now stored: pass it to the next update or delete")
+
+
+class ArtifactTextOut(BaseModel):
+    artifact: ArtifactOut
+    text: str = Field(description="the words of the document, without markup, styles or figures")
+    offset: int
+    next_offset: int | None = Field(description="pass as `offset` to read on; null at the end")
+    total_chars: int
+
+
+TEXT_PAGE = 12_000
+
+READ_ARTIFACT_TEXT = (
+    f"One artifact: its description and the words of its body — no markup, styles or figures — {TEXT_PAGE} characters "
+    "at a time from `offset`. Read on with next_offset only when what you need is further in."
+)
+CREATE_AUTOMATION = (
+    SAVE_AUTOMATION.replace("Creates or replaces an automation whole, by name", "Creates a new automation")
+    + " Refused when the name exists: read it with list_automations and update it instead."
+)
+UPDATE_AUTOMATION = (
+    "Replaces an existing automation whole — every field, so send the ones you keep too. `updated_at` is the version "
+    "you read (list_automations, or the last create or update); refused when it changed since, so you never overwrite "
+    "what you have not seen. The same rules as create_automation."
+)
+DELETE_AUTOMATION = (
+    "Deletes an automation; its runs and their artifacts stay, and runs still waiting are cancelled. `updated_at` is the "
+    "version you read; refused when it changed since. Only when the operator asks for it."
+)
+
+
+class RunToolsOut(BaseModel):
+    tools: list[CatalogToolOut]
+
+
+def _define(ctx: ToolContext, check: Callable[[Role], None]) -> Definitions:
+    """Every tool once, by name: its body, its description, its annotations. `check` is the one thing the two servers
+    do differently: the caller's role under `/mcp`, nothing for the conversation."""
+    defined: Definitions = {}
+
+    def tool(name: str, description: str, annotations: ToolAnnotations):
+        def keep(fn: Callable[..., Any]) -> Callable[..., Any]:
+            defined[name] = (fn, description, annotations)
+            return fn
+
+        return keep
+
+    @tool("list_skills", "Every skill with its newest revision, author and size.", READ_ONLY)
     async def list_skills() -> SkillsOut:
         async with ctx.state.pool.acquire() as conn:
             return SkillsOut(skills=[skill_item(row) for row in await skills.listing(conn)])
 
-    @mcp.tool(name="read_skill", description="One revision of a skill, whole — the newest unless `revision` is given.",
-              annotations=READ_ONLY)
+    @tool("read_skill", "One revision of a skill, whole — the newest unless `revision` is given.", READ_ONLY)
     async def read_skill(name: str, revision: int | None = None) -> SkillRevisionOut:
         async with ctx.state.pool.acquire() as conn:
             try:
@@ -172,11 +234,11 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
             except skills.SkillNotFound as err:
                 raise ToolError(f"no such skill: {err}") from None
 
-    @mcp.tool(name="save_skill", description=SAVE_SKILL, annotations=WRITES)
+    @tool("save_skill", SAVE_SKILL, WRITES)
     async def save_skill(
         name: str, description: str, skill_md: str, files: dict[str, str] | None = None
     ) -> SkillSavedOut:
-        require_in_tool(ctx.state.settings, Role.WRITER)
+        check(Role.WRITER)
         draft = skills.SkillDraft(name=name, description=description, skill_md=skill_md, files=files or {})
         async with ctx.state.pool.acquire() as conn:
             try:
@@ -185,21 +247,33 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 raise _refusal(f"the skill {name} was not saved", err.reasons) from None
         return SkillSavedOut(name=name, revision=saved.revision, created=saved.created)
 
-    @mcp.tool(
-        name="list_artifacts",
-        description=(
-            "Artifacts, newest first, without bodies. collection narrows to one (a skill's name, usually); limit=1 gives "
-            "the newest of it, with the chart drawings its run left."
-        ),
-        annotations=READ_ONLY,
-    )
-    async def list_artifacts(collection: str | None = None, limit: int = 20, before: int | None = None) -> ArtifactsOut:
+    @tool("list_artifacts", LIST_ARTIFACTS, READ_ONLY)
+    async def list_artifacts(
+        q: str | None = None,
+        collection: str | None = None,
+        automation: str | None = None,
+        order: Literal["newest", "oldest"] = "newest",
+        limit: int = 20,
+        before: int | None = None,
+        after: int | None = None,
+    ) -> ArtifactsOut:
+        if (order == "newest" and after is not None) or (order == "oldest" and before is not None):
+            raise ToolError("`before` pages newest first and `after` oldest first")
+        if q is not None and len(q) > artifacts.MAX_QUERY:
+            raise ToolError(f"q may be at most {artifacts.MAX_QUERY} characters")
         async with ctx.state.pool.acquire() as conn:
-            found = await artifacts.listing(conn, collection=collection, before=before, limit=limit)
-        return artifact_page(found, limit)
+            found = await artifacts.listing(
+                conn,
+                q=q,
+                collection=collection,
+                automation=automation,
+                direction=order,
+                cursor=before if order == "newest" else after,
+                limit=limit,
+            )
+        return artifact_page(found, limit, order)
 
-    @mcp.tool(name="read_artifact", description="One artifact: its description and its whole body.",
-              annotations=READ_ONLY)
+    @tool("read_artifact", "One artifact: its description and its whole body.", READ_ONLY)
     async def read_artifact(artifact_id: int) -> ArtifactBodyOut:
         async with ctx.state.pool.acquire() as conn:
             try:
@@ -208,7 +282,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 raise ToolError(f"the artifact {artifact_id} does not exist") from None
         return ArtifactBodyOut(artifact=artifact(description), body=body)
 
-    @mcp.tool(name="save_artifact", description=SAVE_ARTIFACT, annotations=WRITES)
+    @tool("save_artifact", SAVE_ARTIFACT, WRITES)
     async def save_artifact(
         title: str,
         kind: Literal["html", "markdown"],
@@ -223,7 +297,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         chart_drawings: ChartDrawingsIn | None = None,
         run_id: int | None = None,
     ) -> ArtifactSavedOut:
-        require_in_tool(ctx.state.settings, Role.WRITER if run_id is None else Role.RUNNER)
+        check(Role.WRITER if run_id is None else Role.RUNNER)
         if (body is None) == (body_html is None):
             raise ToolError("give either `body`, the whole document, or `body_html`, the inside of <body> — one of them")
         if body_html is not None and kind != "html":
@@ -272,14 +346,62 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 raise _refusal("the artifact was not saved", err.reasons) from None
         return ArtifactSavedOut(id=saved, title=title.strip(), size_bytes=len(body.encode("utf-8")), skipped=skipped)
 
-    @mcp.tool(name="list_automations", description="Every automation with its newest run.", annotations=READ_ONLY)
+    @tool("list_automations", "Every automation with its newest run.", READ_ONLY)
     async def list_automations() -> AutomationsOut:
         async with ctx.state.pool.acquire() as conn:
             return AutomationsOut(automations=[automation_out(a, last) for a, last in await automations.listing(conn)])
 
-    @mcp.tool(name="save_automation", description=SAVE_AUTOMATION, annotations=WRITES)
+    @tool("read_artifact_text", READ_ARTIFACT_TEXT, READ_ONLY)
+    async def read_artifact_text(artifact_id: int, offset: int = 0) -> ArtifactTextOut:
+        if offset < 0:
+            raise ToolError("offset starts at 0")
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                description, body = await artifacts.read(conn, artifact_id)
+            except artifacts.ArtifactNotFound:
+                raise ToolError(f"the artifact {artifact_id} does not exist") from None
+        words = text.words_of(body, description.kind)
+        end = offset + TEXT_PAGE
+        return ArtifactTextOut(
+            artifact=artifact(description),
+            text=words[offset:end],
+            offset=offset,
+            next_offset=end if end < len(words) else None,
+            total_chars=len(words),
+        )
+
+    async def _write(name: str, automation: AutomationIn, expect: automations.Expect) -> AutomationWrittenOut:
+        check(Role.WRITER)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                saved, created = await automations.save(conn, automation_draft(name, automation), expect=expect)
+            except automations.AutomationRefused as err:
+                raise _refusal(f"the automation {name} was not saved", err.reasons) from None
+        return AutomationWrittenOut(name=name, created=created, updated_at=saved.updated_at)
+
+    @tool("create_automation", CREATE_AUTOMATION, WRITES)
+    async def create_automation(name: str, automation: AutomationIn) -> AutomationWrittenOut:
+        return await _write(name, automation, "new")
+
+    @tool("update_automation", UPDATE_AUTOMATION, WRITES)
+    async def update_automation(name: str, automation: AutomationIn, updated_at: AwareDatetime) -> AutomationWrittenOut:
+        return await _write(name, automation, updated_at)
+
+    @tool("delete_automation", DELETE_AUTOMATION, ToolAnnotations(readOnlyHint=False, destructiveHint=True))
+    async def delete_automation(name: str, updated_at: AwareDatetime) -> AutomationSavedOut:
+        check(Role.WRITER)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                await automations.delete(conn, name, expect=updated_at)
+            except automations.AutomationNotFound:
+                raise ToolError(f"there is no automation {name}") from None
+            except automations.AutomationRefused as err:
+                raise _refusal(f"the automation {name} was not deleted", err.reasons) from None
+        return AutomationSavedOut(name=name, created=False)
+
+    @tool("save_automation", SAVE_AUTOMATION, WRITES)
     async def save_automation(name: str, automation: AutomationIn) -> AutomationSavedOut:
-        require_in_tool(ctx.state.settings, Role.WRITER)
+        check(Role.WRITER)
         async with ctx.state.pool.acquire() as conn:
             try:
                 _, created = await automations.save(conn, automation_draft(name, automation))
@@ -287,14 +409,14 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 raise _refusal(f"the automation {name} was not saved", err.reasons) from None
         return AutomationSavedOut(name=name, created=created)
 
-    @mcp.tool(
-        name="run_automation",
-        description="Queues a run of an automation with this input, as the operator; the runner on the server picks it "
-        "up within a minute. Counted against the daily ceiling.",
-        annotations=WRITES,
+    @tool(
+        "run_automation",
+        "Queues a run of an automation with this input, as the operator; the runner on the server picks it up within a "
+        "minute. Counted against the daily ceiling.",
+        WRITES,
     )
     async def run_automation(name: str, input: dict[str, InputValue] | None = None) -> RunStartedOut:
-        require_in_tool(ctx.state.settings, Role.WRITER)
+        check(Role.WRITER)
         async with ctx.state.pool.acquire() as conn:
             try:
                 started = await runs.start(
@@ -310,15 +432,13 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 raise _refusal(f"the automation {name} was not run", err.reasons) from None
         return RunStartedOut(id=started.id, status=started.status, created=started.created)
 
-    @mcp.tool(name="list_runs", description="Runs, newest first; one automation's when it is named.",
-              annotations=READ_ONLY)
+    @tool("list_runs", "Runs of automations, newest first; one automation's when it is named.", READ_ONLY)
     async def list_runs(automation: str | None = None, limit: int = 20, before: int | None = None) -> RunsOut:
         async with ctx.state.pool.acquire() as conn:
             rows = await runs.listing(conn, automation=automation, before=before, limit=limit)
         return run_page(rows, limit)
 
-    @mcp.tool(name="read_run", description="One run: input, how it ended and why, and the artifacts it saved.",
-              annotations=READ_ONLY)
+    @tool("read_run", "One run of an automation: input, how it ended and why, and the artifacts it saved.", READ_ONLY)
     async def read_run(run_id: int) -> RunOut:
         async with ctx.state.pool.acquire() as conn:
             try:
@@ -327,14 +447,20 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 raise ToolError(f"the run {run_id} does not exist") from None
         return run_detail(row, saved)
 
-    @mcp.tool(name="claim_run", description=CLAIM_RUN, annotations=WRITES)
+    @tool("list_run_tools", LIST_RUN_TOOLS, READ_ONLY)
+    async def list_run_tools() -> RunToolsOut:
+        return RunToolsOut(
+            tools=[CatalogToolOut(name=t.name, surface=t.surface, description=t.description) for t in catalogue.RUN_TOOLS]
+        )
+
+    @tool("claim_run", CLAIM_RUN, WRITES)
     async def claim_run() -> ClaimOut:
-        require_in_tool(ctx.state.settings, Role.RUNNER)
+        check(Role.RUNNER)
         async with ctx.state.pool.acquire() as conn:
             run = await runs.claim(conn, clock(ctx.state))
         return ClaimOut(run=None if run is None else claimed(run))
 
-    @mcp.tool(name="finish_run", description=FINISH_RUN, annotations=WRITES)
+    @tool("finish_run", FINISH_RUN, WRITES)
     async def finish_run(
         run_id: int,
         status: Literal["completed", "failed"],
@@ -342,7 +468,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         summary: str | None = None,
         result: dict[str, Any] | None = None,
     ) -> RunOut:
-        require_in_tool(ctx.state.settings, Role.RUNNER)
+        check(Role.RUNNER)
         async with ctx.state.pool.acquire() as conn:
             try:
                 await runs.finish(
@@ -354,3 +480,50 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
             except runs.RunRefused as err:
                 raise _refusal(f"the run {run_id} was not finished", err.reasons) from None
         return run_detail(row, saved)
+
+    return defined
+
+
+OPERATOR_TOOLS = (
+    "list_skills", "read_skill", "save_skill", "list_artifacts", "read_artifact", "save_artifact", "list_automations",
+    "list_run_tools", "save_automation", "run_automation", "list_runs", "read_run", "claim_run", "finish_run",
+)
+# The conversation's, by the name it is offered under: the teams' tools already announce `list_runs` and `read_run`, and
+# a name two sources announce goes to whichever was listed first. Never a skill or an artifact write, nor the runner's.
+CONVERSATION_TOOLS: dict[str, str] = {
+    "list_skills": "list_skills",
+    "read_skill": "read_skill",
+    "list_artifacts": "list_artifacts",
+    "read_artifact": "read_artifact_text",
+    "list_automations": "list_automations",
+    "list_run_tools": "list_run_tools",
+    "create_automation": "create_automation",
+    "update_automation": "update_automation",
+    "delete_automation": "delete_automation",
+    "run_automation": "run_automation",
+    "list_automation_runs": "list_runs",
+    "read_automation_run": "read_run",
+}
+
+
+def _add(mcp: FastMCP, defined: Definitions, name: str, offered_as: str) -> None:
+    fn, description, annotations = defined[name]
+    mcp.add_tool(fn, name=offered_as, description=description, annotations=annotations)
+
+
+def register(mcp: FastMCP, ctx: ToolContext) -> None:
+    """The surface under `/mcp`: every tool, each write checked against the caller's role."""
+    defined = _define(ctx, lambda role: require_in_tool(ctx.state.settings, role))
+    for name in OPERATOR_TOOLS:
+        _add(mcp, defined, name, name)
+
+
+def _the_conversation(role: Role) -> None:
+    """Its one caller is the operator's conversation in this process; what it may do is the list it was given."""
+
+
+def register_for_conversation(mcp: FastMCP, ctx: ToolContext) -> None:
+    """The conversation's surface: reading, and creating, updating, deleting and running an automation."""
+    defined = _define(ctx, _the_conversation)
+    for offered_as, name in CONVERSATION_TOOLS.items():
+        _add(mcp, defined, name, offered_as)

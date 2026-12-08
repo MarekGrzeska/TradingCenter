@@ -17,7 +17,7 @@ from ..contract import (
     automation_out,
     catalog,
 )
-from .deps import REFUSALS, clock, not_found, pool, refused, require_writer
+from .deps import REFUSALS, clock, not_found, pool, refused, require_operator_action, require_writer
 
 router = APIRouter(tags=["automations"])
 
@@ -78,7 +78,7 @@ async def delete_automation(request: Request, name: str = NAME):
     response_model=RunStartedOut,
     status_code=201,
     responses=REFUSALS,
-    dependencies=[Depends(require_writer)],
+    dependencies=[Depends(require_operator_action)],
 )
 async def run_automation(request: Request, body: RunIn, name: str = NAME):
     """"Run now": a queued run by the operator, under the same daily ceiling as every other."""

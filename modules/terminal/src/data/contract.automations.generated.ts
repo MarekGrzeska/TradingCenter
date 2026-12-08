@@ -56,7 +56,7 @@ export interface paths {
         };
         /**
          * List Artifacts
-         * @description Newest first, without bodies.
+         * @description Without bodies, in the order asked for.
          */
         get: operations["list_artifacts_artifacts_get"];
         put?: never;
@@ -83,7 +83,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Artifact
-         * @description The operator's alone: no tool deletes an artifact.
+         * @description The operator's alone, from the terminal or the iPhone app: no tool deletes an artifact.
          */
         delete: operations["delete_artifact_artifacts__artifact_id__delete"];
         options?: never;
@@ -447,12 +447,17 @@ export interface components {
         ArtifactsOut: {
             /**
              * Artifacts
-             * @description newest first, no body
+             * @description in the order asked for, no body
              */
             artifacts: components["schemas"]["ArtifactOut"][];
             /**
+             * Next After
+             * @description oldest first: pass as `after` for the next page; null on the last one
+             */
+            next_after: number | null;
+            /**
              * Next Before
-             * @description pass as `before` for the next page; null on the last one
+             * @description newest first: pass as `before` for the next page; null on the last one
              */
             next_before: number | null;
         };
@@ -1000,8 +1005,16 @@ export interface operations {
     list_artifacts_artifacts_get: {
         parameters: {
             query?: {
+                /** @description in the title or the summary */
+                q?: string | null;
                 collection?: string | null;
+                /** @description the automation whose run saved it */
+                automation?: string | null;
+                order?: "newest" | "oldest";
+                /** @description newest first: the last id already read */
                 before?: number | null;
+                /** @description oldest first: the last id already read */
+                after?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -1050,7 +1063,7 @@ export interface operations {
                     "application/json": components["schemas"]["ArtifactBodyOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1095,7 +1108,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1162,7 +1175,7 @@ export interface operations {
                     "application/json": components["schemas"]["AutomationOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1213,7 +1226,7 @@ export interface operations {
                     "application/json": components["schemas"]["AutomationSavedOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1258,7 +1271,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1309,7 +1322,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunStartedOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1453,7 +1466,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunStartedOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1500,7 +1513,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1547,7 +1560,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1623,7 +1636,7 @@ export interface operations {
                     "application/json": components["schemas"]["SkillRevisionOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1674,7 +1687,7 @@ export interface operations {
                     "application/json": components["schemas"]["SkillSavedOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1719,7 +1732,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1775,7 +1788,7 @@ export interface operations {
                     "application/json": components["schemas"]["SkillRevisionsOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1823,7 +1836,7 @@ export interface operations {
                     "application/json": components["schemas"]["SkillRevisionOut"];
                 };
             };
-            /** @description the caller is not one of this package's writers */
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
             403: {
                 headers: {
                     [name: string]: unknown;

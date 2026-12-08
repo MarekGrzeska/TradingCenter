@@ -6,7 +6,7 @@ import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { classify } from "../api/http.ts";
 import { AccountCard, CloseAllSheet, OrderRow, PositionRow } from "../accounts/AccountViews.tsx";
 import type { CloseAllItem } from "../accounts/api.ts";
-import { guardedWrite, WriteBlocked, type Authenticate } from "../accounts/guard.ts";
+import { guardedWrite, WriteBlocked, type Authenticate } from "../access/guard.ts";
 import { useDemoAccounts, useLiveAccount } from "../accounts/useAccounts.ts";
 import { Body, Button, Card, Heading, Loading, Page, Problem } from "../components/ui.tsx";
 import { cachedAt, isNetworkError, writeErrorText } from "../query.ts";

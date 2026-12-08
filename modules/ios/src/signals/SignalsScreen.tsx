@@ -1,10 +1,12 @@
-// Sygnały: today's alerts and the rules behind them (written, changed and removed here too: spec ios-alerts), the strategies' reports (read only — the phone starts no backtest), and
-// the teams' runs with a manual start. Everything here is for an admin; a viewer never reaches this tab.
+// Automatyka: what works on the operator's behalf — alerts and their rules, strategies' reports, teams' runs, automations.
+// Everything here is for an admin; a viewer never reaches this tab.
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { useApp } from "../app-context.tsx";
+import type { Authenticate } from "../access/guard.ts";
+import { AutomationsPane } from "../automations/AutomationsPane.tsx";
 import type { Http } from "../api/http.ts";
 import { RemoveRuleSheet, RuleSheet } from "../alerts/RuleSheet.tsx";
 import { authorBadge, channelsOf, describeSource, lastValueOf, type Catalog } from "../alerts/form.ts";
@@ -213,9 +215,11 @@ function TeamsPane({ http }: { http: Http }) {
   );
 }
 
-export function SignalsScreen() {
+type Pane = "alerts" | "strategies" | "teams" | "automations";
+
+export function SignalsScreen({ authenticate }: { authenticate?: Authenticate } = {}) {
   const { workbench, now } = useApp();
-  const [pane, setPane] = useState<"alerts" | "strategies" | "teams">("alerts");
+  const [pane, setPane] = useState<Pane>("alerts");
   const [wanted, setWanted] = useState<number | null>(null);
   useRuleTarget(
     useCallback((ruleId: number | null) => {
@@ -226,9 +230,27 @@ export function SignalsScreen() {
   const opened = useCallback(() => setWanted(null), []);
   return (
     <Page style={{ padding: 0, gap: 0 }}>
-      <Segmented<"alerts" | "strategies" | "teams"> value={pane} onChange={setPane} options={[{ value: "alerts", label: "Alerty" }, { value: "strategies", label: "Strategie" }, { value: "teams", label: "Zespoły" }]} />
+      <Segmented<Pane>
+        fit
+        value={pane}
+        onChange={setPane}
+        options={[
+          { value: "alerts", label: "Alerty" },
+          { value: "strategies", label: "Strategie" },
+          { value: "teams", label: "Zespoły" },
+          { value: "automations", label: "Automatyzacje" },
+        ]}
+      />
       <View style={{ flex: 1 }}>
-        {pane === "alerts" ? <AlertsPane http={workbench} now={now} wanted={wanted} onOpened={opened} /> : pane === "strategies" ? <StrategiesPane http={workbench} /> : <TeamsPane http={workbench} />}
+        {pane === "alerts" ? (
+          <AlertsPane http={workbench} now={now} wanted={wanted} onOpened={opened} />
+        ) : pane === "strategies" ? (
+          <StrategiesPane http={workbench} />
+        ) : pane === "teams" ? (
+          <TeamsPane http={workbench} />
+        ) : (
+          <AutomationsPane http={workbench} writable authenticate={authenticate} />
+        )}
       </View>
     </Page>
   );

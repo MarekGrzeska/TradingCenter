@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections import Counter
 
 import alerts.app
+import automations.app
 import market_data.app
 import polymarket_data.app
 import social_data.app
@@ -26,6 +27,7 @@ async def test_no_two_packages_offer_the_conversation_the_same_tool_name() -> No
             )
         ),
         youtube_data.app.create_app().state.local_mcp_server,
+        automations.app.create_app().state.conversation_mcp_server,
     ]
     names: Counter[str] = Counter()
     for server in servers:

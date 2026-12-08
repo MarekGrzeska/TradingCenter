@@ -75,7 +75,7 @@ async def test_a_saved_automation_is_enabled_listed_and_replaced_whole_by_name(d
 
 
 @pytest.mark.db
-async def test_the_terminal_saves_and_runs_and_the_iphone_app_may_do_neither(app, pool, settings) -> None:
+async def test_the_terminal_saves_and_runs_and_the_iphone_app_only_runs(app, pool, settings) -> None:
     async with pool.acquire() as conn:
         from automations import skills
 
@@ -89,7 +89,8 @@ async def test_the_terminal_saves_and_runs_and_the_iphone_app_may_do_neither(app
         run = await terminal.get(f"/runs/{started.json()['id']}")
         listed = await terminal.get("/automations")
     async with rest(app, pool, settings, "ios") as phone:
-        denied = await phone.post("/automations/psv-us100/runs", json={"input": {"url": "x"}})
+        run_from_phone = await phone.post("/automations/psv-us100/runs", json={"input": {"url": "x"}})
+        save_from_phone = await phone.put("/automations/psv-us100", json=body)
 
     assert saved.json() == {"name": "psv-us100", "created": True}
     assert refused.status_code == 422 and "place_order" in refused.json()["reasons"][0]
@@ -97,4 +98,4 @@ async def test_the_terminal_saves_and_runs_and_the_iphone_app_may_do_neither(app
         "operator", "queued", {"url": "https://comparic.pl/a"},
     )
     assert listed.json()["automations"][0]["last_run"]["id"] == started.json()["id"]
-    assert denied.status_code == 403
+    assert (run_from_phone.status_code, save_from_phone.status_code) == (201, 403)

@@ -1,5 +1,5 @@
-// Face ID in front of every write (spec ios-accounts). A refusal or a cancel sends nothing; with no network the write is
-// not even offered. The check is a function the screens call with the action, so a screen cannot reach the action without it.
+// Face ID in front of every write: a function the screens hand the action to, so none can reach the action without it, and a
+// refusal or a cancel sends nothing (specs ios-accounts, ios-artifacts, ios-automations).
 import * as LocalAuthentication from "expo-local-authentication";
 
 export type Authenticate = (reason: string) => Promise<boolean>;

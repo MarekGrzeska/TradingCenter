@@ -2,10 +2,21 @@ import { Text, View } from "react-native";
 import { colors, radius, space, type } from "../theme.ts";
 import { parseMarkdown, type Inline } from "./markdown.ts";
 
-function Runs({ inline, color }: { inline: Inline[]; color: string }) {
+type OnLink = (href: string) => void;
+
+function Runs({ inline, color, onLink }: { inline: Inline[]; color: string; onLink?: OnLink }) {
   return (
     <Text style={{ ...type.body, color }}>
-      {inline.map((run, i) => (
+      {inline.map((run, i) =>
+        run.style === "link" ? (
+          onLink === undefined ? (
+            <Text key={i}>{run.text}</Text>
+          ) : (
+            <Text key={i} accessibilityRole="link" onPress={() => onLink(run.href)} style={{ color: colors.accent, textDecorationLine: "underline" }}>
+              {run.text}
+            </Text>
+          )
+        ) : (
         <Text
           key={i}
           style={
@@ -20,12 +31,14 @@ function Runs({ inline, color }: { inline: Inline[]; color: string }) {
         >
           {run.text}
         </Text>
-      ))}
+        ),
+      )}
     </Text>
   );
 }
 
-export function Markdown({ text, color = colors.text }: { text: string; color?: string }) {
+/** `onLink`: where a tapped artifact link goes; without it the link is shown as text, as every other address is. */
+export function Markdown({ text, color = colors.text, onLink }: { text: string; color?: string; onLink?: OnLink }) {
   return (
     <View style={{ gap: space.s }}>
       {parseMarkdown(text).map((block, i) => {
@@ -43,11 +56,11 @@ export function Markdown({ text, color = colors.text }: { text: string; color?: 
           return (
             <View key={i} style={{ flexDirection: "row", gap: space.s, paddingLeft: space.s }}>
               <Text style={{ ...type.body, color: colors.muted }}>{block.marker}</Text>
-              <View style={{ flex: 1 }}><Runs inline={block.inline} color={color} /></View>
+              <View style={{ flex: 1 }}><Runs inline={block.inline} color={color} onLink={onLink} /></View>
             </View>
           );
         }
-        return <Runs key={i} inline={block.inline} color={color} />;
+        return <Runs key={i} inline={block.inline} color={color} onLink={onLink} />;
       })}
     </View>
   );

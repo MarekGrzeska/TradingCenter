@@ -61,6 +61,7 @@ def settings() -> Settings:
         database_user="test-user",
         require_authenticated_principal=True,
         writer_application_ids="desk,terminal",
+        operator_action_application_ids="terminal,ios",
         runner_application_ids="agent",
         tool_caller_application_ids="desk,agent",
         rest_caller_application_ids="terminal,ios",

@@ -195,3 +195,4 @@ async def test_the_prompt_source_migration_backfills_a_collision_the_way_it_clai
         assert await applied_heads(conn) == expected_heads(MIGRATIONS)
     finally:
         await conn.close()
+

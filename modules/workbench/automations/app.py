@@ -114,6 +114,8 @@ def create_app() -> FastAPI:
     app.include_router(runs_routes.router)
     server, tool_app = mcp_app.build_mcp_app(app)
     app.state.mcp_server = server
+    # Called as a function by the conversation and never mounted: the boundary is what has an address.
+    app.state.conversation_mcp_server = mcp_app.build_conversation_server(app)
     app.mount(mcp_app.MOUNT_PATH, tool_app)
 
     # The address fix runs before routing, and the caller record before that.

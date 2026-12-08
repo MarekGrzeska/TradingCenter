@@ -58,12 +58,14 @@ class Settings(BaseSettings):
     # message carries only the iPhone app's.
     terminal_url: str = ""
 
-    # Three roles, each its own list (`automations-api`). REST is the operator's screens; tools are the operator's MCP
+    # Four roles, each its own list (`automations-api`). REST is the operator's screens; tools are the operator's MCP
     # clients, at the desk and on the server; writers may change a skill or save an artifact outside a run, and the agent
     # on the server is never one — a skill it changed after reading a stranger's text would change every later run.
     require_authenticated_principal: bool = False
     rest_caller_application_ids: str = ""
     tool_caller_application_ids: str = ""
+    # The iPhone app's three writes — delete an artifact, run, cancel — without a writer's: it never saves an automation.
+    operator_action_application_ids: str = ""
     writer_application_ids: str = ""
     runner_application_ids: str = ""
 
@@ -74,6 +76,10 @@ class Settings(BaseSettings):
     @property
     def tool_caller_ids(self) -> frozenset[str]:
         return _identifiers(self.tool_caller_application_ids)
+
+    @property
+    def operator_action_ids(self) -> frozenset[str]:
+        return _identifiers(self.operator_action_application_ids)
 
     @property
     def writer_ids(self) -> frozenset[str]:

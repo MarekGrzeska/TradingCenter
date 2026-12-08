@@ -1,4 +1,4 @@
-// The five tabs: Rynek, Konto, Agent, Sygnały, Archiwa. A viewer sees only Archiwa; the others are hidden, not disabled.
+// The five tabs: Rynek, Konto, Agent, Automatyka (route `signals`, which push links name), Archiwa. A viewer sees only Archiwa; the others are hidden, not disabled.
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { useWindowDimensions } from "react-native";
@@ -11,7 +11,7 @@ const TABS: { name: TabName; icon: keyof typeof Ionicons.glyphMap }[] = [
   { name: "market", icon: "stats-chart" },
   { name: "account", icon: "wallet" },
   { name: "agent", icon: "chatbubble-ellipses" },
-  { name: "signals", icon: "notifications" },
+  { name: "signals", icon: "flash" },
   { name: "archives", icon: "library" },
 ];
 
