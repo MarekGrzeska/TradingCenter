@@ -165,4 +165,17 @@ describe("SignalsScreen — writing a rule on the phone", () => {
     expect(await screen.findByText("Reguła „US100 pod 21000” usunięta.")).toBeTruthy();
     expect(http.calls.some((c) => c.method === "DELETE" && c.path === "/alerts/rules/1")).toBe(true);
   });
+
+  it("removes a rule straight from the list, without opening it, only after it is confirmed", async () => {
+    const http = fakeHttp({ "/alerts/rules": [rule()], "/alerts/rules/1/history": { checks: [], fires: [] }, "DELETE /alerts/rules/1": () => undefined });
+    await renderScreen(<SignalsScreen />, { workbench: http });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Usuń regułę US100 pod 21000" }));
+    expect(http.calls.some((c) => c.method === "DELETE")).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Usuń na pewno" }));
+
+    expect(await screen.findByText("Reguła „US100 pod 21000” usunięta.")).toBeTruthy();
+    expect(http.calls.some((c) => c.method === "DELETE" && c.path === "/alerts/rules/1")).toBe(true);
+    expect(http.calls.some((c) => c.path === "/alerts/catalog")).toBe(false);
+  });
 });

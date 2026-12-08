@@ -131,6 +131,35 @@ function RuleHistory({ http, ruleId }: { http: Http; ruleId: number }) {
   );
 }
 
+async function removeRule(http: Http, rule: Rule): Promise<string> {
+  await http.json<void>(`/alerts/rules/${rule.id}`, { method: "DELETE" });
+  return `Reguła „${rule.name}” usunięta.`;
+}
+
+/** The removal asked for from the list's trash icon: the same DELETE as in the rule's sheet, confirmed first. */
+export function RemoveRuleSheet({ http, rule, onClose, onDone }: { http: Http; rule: Rule; onClose(): void; onDone(notice: string): void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await removeRule(http, rule));
+    } catch (cause) {
+      setError(writeErrorText(cause));
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet title="Usuń regułę" onClose={onClose}>
+      <Text style={{ ...type.body, color: colors.muted }}>{`„${rule.name}” zniknie razem z historią odpaleń.`}</Text>
+      {error === null ? null : <Text accessibilityRole="alert" style={{ ...type.small, color: colors.down }}>{error}</Text>}
+      <Button label={busy ? "Usuwam…" : "Usuń na pewno"} tone="danger" disabled={busy} onPress={() => void remove()} />
+      <Button label="Zostaw" tone="plain" disabled={busy} onPress={onClose} />
+    </Sheet>
+  );
+}
+
 export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose, onDone }: { http: Http; catalog: Catalog; rule: Rule | null; now?: () => Date; onClose(): void; onDone(notice: string): void }) {
   const [form, setForm] = useState<RuleForm>(() => (rule === null ? blankForm(catalog) : formFrom(rule, catalog)));
   const [defects, setDefects] = useState<Defect[]>(rule?.defects ?? []);
@@ -175,8 +204,7 @@ export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose
   const remove = () =>
     act(async () => {
       if (rule === null) return;
-      await http.json<void>(`/alerts/rules/${rule.id}`, { method: "DELETE" });
-      onDone(`Reguła „${rule.name}” usunięta.`);
+      onDone(await removeRule(http, rule));
     });
 
   const draft = () =>

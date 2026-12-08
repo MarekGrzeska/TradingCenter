@@ -1,11 +1,12 @@
 // Sygnały: today's alerts and the rules behind them (written, changed and removed here too: spec ios-alerts), the strategies' reports (read only — the phone starts no backtest), and
 // the teams' runs with a manual start. Everything here is for an admin; a viewer never reaches this tab.
+import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 import { useApp } from "../app-context.tsx";
 import type { Http } from "../api/http.ts";
-import { RuleSheet } from "../alerts/RuleSheet.tsx";
+import { RemoveRuleSheet, RuleSheet } from "../alerts/RuleSheet.tsx";
 import { authorBadge, channelsOf, describeSource, lastValueOf, type Catalog } from "../alerts/form.ts";
 import { useRuleTarget } from "../alerts/ruleTarget.ts";
 import { Row, Reading, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
@@ -44,6 +45,7 @@ function AlertsPane({ http, now, wanted, onOpened }: { http: Http; now: () => Da
   // `undefined`: no sheet; `null`: a new rule.
   const [editing, setEditing] = useState<Rule | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Rule | null>(null);
   const catalog = useRead<Catalog>(http, editing === undefined ? null : "/alerts/catalog");
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) => http.json<Rule>(`/alerts/rules/${id}`, { method: "PATCH", body: { enabled } }),
@@ -87,9 +89,29 @@ function AlertsPane({ http, now, wanted, onOpened }: { http: Http; now: () => Da
                 rule.defects[0]?.message ?? (rule.enabled ? (rule.last_fired_at === null ? "nie odpaliła" : `ostatnio ${dayAndClock(rule.last_fired_at)}`) : (rule.disabled_reason ?? "wyłączona")),
               ].filter(Boolean).join(" · ")}
               onPress={() => { setNotice(null); setEditing(rule); }}
-              right={<Switch accessibilityLabel={`Reguła ${rule.name}`} value={rule.enabled} onValueChange={(enabled) => toggle.mutate({ id: rule.id, enabled })} />}
+              right={
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+                  <Switch accessibilityLabel={`Reguła ${rule.name}`} value={rule.enabled} onValueChange={(enabled) => toggle.mutate({ id: rule.id, enabled })} />
+                  {/* On the row, not only in the sheet: the operator prunes the list by scanning it, as with Polymarket's events. */}
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Usuń regułę ${rule.name}`} onPress={() => { setNotice(null); setRemoving(rule); }} hitSlop={8} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                    <Ionicons name="trash-outline" size={22} color={colors.down} />
+                  </Pressable>
+                </View>
+              }
             />
           ))}
+          {removing === null ? null : (
+            <RemoveRuleSheet
+              http={http}
+              rule={removing}
+              onClose={() => setRemoving(null)}
+              onDone={(said) => {
+                setRemoving(null);
+                setNotice(said);
+                void client.invalidateQueries({ queryKey: ["read", http.base, "/alerts/rules"] });
+              }}
+            />
+          )}
           {editing === undefined ? null : catalog.data === undefined ? (
             catalog.isError ? <Text accessibilityRole="alert" style={{ color: colors.down }}>{`Katalog alertów nie dał się odczytać: ${writeErrorText(catalog.error)}`}</Text> : <Text style={{ ...type.small, color: colors.muted }}>Czytam katalog…</Text>
           ) : (
