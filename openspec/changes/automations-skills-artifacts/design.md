@@ -183,8 +183,12 @@ transkrypt zostaje w kontenerze na tydzień, do diagnozy.
 ### 11. Profil narzędzi biegu
 
 Automatyzacja wymienia narzędzia z nazwy (`mcp__tc-market__get_candles`, `mcp__tc-chart-tools__draw_on_chart`,
-`WebFetch`, …). Runner renderuje z tego `settings.json` i `.mcp.json` katalogu biegu: tylko wymienione powierzchnie,
-wszystko inne niedostępne bez pytania. Zapis sprawdza listę wobec zamkniętego zbioru dozwolonych w biegach: odczyty
+`WebFetch`, …). Runner renderuje z tego plik ustawień i `.mcp.json` biegu: tylko wymienione powierzchnie, wszystko inne
+niedostępne bez pytania. Ustawienia idą flagą `--settings`, nie jako `.claude/settings.json` katalogu: Claude Code
+pomija `permissions.allow` projektu w katalogu bez przyjętego zaufania (0.1). Polecenie biegu to
+`claude -p … --output-format json --setting-sources project --strict-mcp-config --mcp-config .mcp.json --settings
+<plik> --permission-mode dontAsk --max-turns N`: bez ustawień użytkownika kontenera, a więc bez jego `enabledPlugins` —
+wtyczka Telegrama agenta nie startuje drugi raz i nie odbiera połowy wiadomości. Zapis sprawdza listę wobec zamkniętego zbioru dozwolonych w biegach: odczyty
 archiwów, rysunki, `save_artifact`, sieć, `Read`. Zapisy rachunku, `send_telegram_message`, `run_team`, zapis reguł
 alertów i zapis skilli nie są w tym zbiorze i nie da się ich wpisać. Bieg nie ma kanałów (Telegram, `tc-chat`): nie
 ma kogo zapytać, a `CLAUDE.md` biegu mówi, że pytanie kończy się porażką z powodem.
@@ -233,7 +237,22 @@ dopóki obie nie zbiegną się w jedną.
 
 ## Open Questions
 
-1. Wyniki sprawdzeń 0.1–0.3 — rozstrzygają o kształcie etapów B i D, nie o reszcie.
+1. ~~Wyniki sprawdzeń 0.1–0.3~~ **Sprawdzone 8.12.2026 na serwerze (Claude Code 2.1.304 w kontenerze agenta).**
+   - 0.1: `claude -p` w pustym katalogu czyta skill z `.claude/skills/` razem z jego plikami, bez dialogu zaufania, na
+     loginie subskrypcji (brak `ANTHROPIC_API_KEY`). `--output-format json` daje `result`, `num_turns`, `duration_ms`,
+     `permission_denials`; błąd to `is_error: true` z `subtype` (`error_max_turns`), `errors` i kodem wyjścia 1.
+     Pułapka: `permissions.allow` z `.claude/settings.json` katalogu jest **pomijane** („workspace has not been
+     trusted”) — stąd `--settings` w decyzji 11. Z `--setting-sources project --strict-mcp-config` liczba procesów
+     wtyczki Telegrama przez cały bieg została ta sama (tylko agenta). `--bare` odpada: nie czyta logowania OAuth.
+   - 0.2: `WebFetch` przez `r.jina.ai` daje tekst artykułu i adresy obrazów z `wp-content/uploads`; PNG pobrany wprost
+     z comparic.pl jest zapisywany do pliku w `~/.claude/projects/<katalog>/<sesja>/tool-results/`, a `Read` pokazuje
+     go modelowi — odczytał instrument, interwał i wszystkie poziomy z wykresu DAX D1. Zadanie 11.1 czyta więc i obrazy.
+     `WebFetch` idzie w tej wersji przez podagenta `web-fetch` (Haiku); bieg próbny: 6 tur, ~32 s.
+   - 0.3: `comparic.pl/feed/` z VPS User-Agentem archiwum — 200, ~3,5 s, 20 pozycji (ok. 8 h w ciągu dnia; `?paged=2`
+     działa). Artykuł PSV jest w głównym kanale: 8.12 o 05:03 UTC, `dc:creator` „Maksymilian Bączkowski”, kategorie
+     m.in. `PSV` i `NASDAQ`. Kanał kategorii `category/indeksy/nasdaq/feed/` ma ostatnie trzy artykuły PSV; kanały
+     autora i tagu `psv` przekierowują na HTML. Rozpoznanie: kategoria `PSV` albo tytuł zaczynający się od
+     „Strategia PSV”.
 2. ~~Czy bieg PSV ma czyścić wszystkie rysunki US100?~~ **Rozstrzygnięte 8.12.2026 przez operatora: nie.** Bieg
    usuwa tylko rysunki poprzedniej analizy PSV, a rysunki operatora zostają. Artefakt niesie w opisie listę
    identyfikatorów rysunków, które bieg narysował (`chart_drawings`: symbol i identyfikatory), więc następny bieg

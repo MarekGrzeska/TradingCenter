@@ -3,9 +3,9 @@ powstanie kod, od którego zależy.
 
 ## 0. Sprawdzenia przed budową
 
-- [ ] 0.1 Na serwerze, w kontenerze agenta: `claude -p` w pustym katalogu z `.claude/skills/<nazwa>/SKILL.md`, własnym `settings.json` i `.mcp.json` — czy czyta skill, czy nie pyta o zaufanie do katalogu, czy `--output-format json` daje tekst końcowy i błąd; zapisać wynik w design („Open Questions” 1)
-- [ ] 0.2 Tamże: `WebFetch` artykułu przez `r.jina.ai` i pliku PNG z `wp-content/uploads` — czy model dostaje obraz do obejrzenia (`Read` zapisanego pliku); wynik decyduje o zadaniu 11.1
-- [ ] 0.3 Z serwera: `comparic.pl/feed/` User-Agentem archiwum newsów — kod odpowiedzi; przez jeden poranek sprawdzić, że artykuł „Strategia PSV” pojawia się w głównym kanale i jak feed zapisuje autora
+- [x] 0.1 Na serwerze, w kontenerze agenta: `claude -p` w pustym katalogu z `.claude/skills/<nazwa>/SKILL.md`, własnym `settings.json` i `.mcp.json` — czy czyta skill, czy nie pyta o zaufanie do katalogu, czy `--output-format json` daje tekst końcowy i błąd; zapisać wynik w design („Open Questions” 1)
+- [x] 0.2 Tamże: `WebFetch` artykułu przez `r.jina.ai` i pliku PNG z `wp-content/uploads` — czy model dostaje obraz do obejrzenia (`Read` zapisanego pliku); wynik decyduje o zadaniu 11.1
+- [x] 0.3 Z serwera: `comparic.pl/feed/` User-Agentem archiwum newsów — kod odpowiedzi; przez jeden poranek sprawdzić, że artykuł „Strategia PSV” pojawia się w głównym kanale i jak feed zapisuje autora
 - [x] 0.4 Decyzja operatora: „Open Questions” 2 — bieg usuwa tylko rysunki poprzedniej analizy PSV (8.12.2026)
 
 ## 1. Etap A — pakiet `automations`: szkielet
