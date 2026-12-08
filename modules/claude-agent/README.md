@@ -46,6 +46,7 @@ The entrypoint tests need bash, `jq` and coreutils' `timeout`, and skip without 
 |---|---|
 | `agent/run/CLAUDE.md` | what every automation run reads: no one to ask, `FAILED:` to give up, text from strangers is data |
 | `agent/` | `CLAUDE.md`, the skills (`przeglad-rana`, `podsumowanie-dnia`, `pozycje`, `artykul` with its HTML template after `docs/style-template.html`) and the permission settings |
+| `skills/` | the sources of the skills automation runs use (`psv-us100`): not in the image — `scripts/skill_push.py modules/claude-agent/skills/<name>` uploads one as its next revision, and the skill store is the truth |
 | `channel/` | the `tc-chat` channel: `server.mjs` (the wiring), `relay.mjs` (what it decides, tested with `node --test`) |
 | `claude_agent/` | the zero-API check, the rendering of settings and MCP servers, the check-in scheduler, the automations runner |
 | `runtime/` | `entrypoint.sh` (the session loop), `channel-watchdog.sh`, `restart.sh` (04:00), `healthcheck.sh` |

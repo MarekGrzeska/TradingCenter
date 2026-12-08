@@ -1,0 +1,154 @@
+<!-- The analysis of 8.12.2026 as body_html: the model for sections, tone and tables. Its figures are @@FIG1@@ and @@FIG2@@. -->
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Analiza · Nasdaq 100 · PSV 08.12.2026</span>
+    <h1>US100: odbicie przed FOMC</h1>
+    <p class="lede">Poziomy z analizy M. Bączkowskiego (Comparic, „Strategia PSV”, 8.12.2026, 05:03) przeliczone z kontraktu NQ grudzień na <b>CFD US100 z capital.com</b> i naniesione na wykres terminala. Po drugiej słabej sesji z rzędu cena odbiła w zielonym boxie, ale box leży <b>dokładnie między dwoma największymi skupiskami ujemnej gammy: QQQ 645 i 650</b>. Powrót nad 650 otwiera drogę do 26 965–27 100; zejście pod 640 podważa odbicie i odsłania 25 660. Autor nie uznaje samej reakcji w boxie za argument za przewagą kupujących. Jutro decyzja Fed.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>8 grudnia 2026</span>
+      <span>CFD = NQ − <b>35</b> pkt</span>
+      <span>CFD 07:00 UTC <b>26 665</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">26 685</div><div class="l">QQQ 650 (NQ 26 720): powrót nad ten poziom otwiera drogę do 26 965–27 100</div></div>
+      <div class="cell"><div class="v">26 275</div><div class="l">QQQ 640 (NQ 26 310): faktyczna granica obrony i dół zakresu na dziś; pod nią droga do 25 660</div></div>
+      <div class="cell"><div class="v">−1,5 mln</div><div class="l">net gamma, dzień wcześniej −1,05 mln; bez poziomu flipu, call wall dopiero na QQQ 680</div></div>
+      <div class="cell"><div class="v">±1 070</div><div class="l">punktów ruchu wycenianego przez opcje do 18.12 (IV 33,8%, ±4,0%), przez środowy FOMC</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Tło</div>
+      <h2>Druga słaba sesja, tydzień wzrostów wymazany</h2>
+      <p class="intro">Poniedziałek przyniósł kolejną falę wyprzedaży spółek technologicznych, najmocniej tych związanych z AI. <strong>Nasdaq 100 stracił 1,64% i zamknął się na 26 454,18 pkt</strong>, po piątkowym spadku o 2,6%. Cały wzrost od początku poprzedniego tygodnia został oddany.</p>
+      <p>S&amp;P 500 spadł o 1,02% do 7222,54 pkt, Dow Jones o 0,67% do 50 420,61 pkt. Nasdaqowi znów ciążyła Nvidia, a część inwestorów rozczarowało zakończenie rozmów między Teslą a SpaceX. Presję na sektor wzmacniają obawy o koszt finansowania inwestycji w infrastrukturę AI przy restrykcyjnym Fed; Jochen Stanzl z Consorsbank zwraca uwagę, że obecna polityka pieniężna działa na niekorzyść spółek AI zarówno w spadkach, jak i przy próbach odbicia. Słabsze dane z rynku pracy ograniczyły obawy przed agresywniejszym ruchem, ale rynek nadal bierze pod uwagę podwyżkę stóp o 25 pb.</p>
+      <p>QQQ zamknął się na 644,16 (−1,57%) i w handlu nocnym odbił do okolic 648,4. NQ zszedł w nocy chwilowo pod dolną część boxa, w rejon 26 400, i odrobił ok. 250 pkt przy rosnącym CVD, choć na niewielkim nocnym wolumenie. Na CFD wygląda to tak: minimum poniedziałku 26 338 (18:00 UTC), otwarcie nocy 26 493, minimum nocy 26 376 (00:00 UTC), o 07:00 UTC 26 665. <b>W środę o 20:00 czasu polskiego Fed ogłosi decyzję w sprawie stóp.</b></p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Przelicznik</div>
+      <h2>Z kontraktu NQ na CFD US100</h2>
+      <p>Autor dał dziś tylko wykres M15 (NinjaTrader, NQ DEC26). Basis zmierzony na nim i na archiwum CFD:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Punkt</th><th class="n">NQ</th><th class="n">US100 CFD (archiwum, bid)</th><th class="n">Różnica</th></tr></thead>
+          <tbody>
+            <tr><td>kurs na wykresie (licznik świecy 13:06 do końca → 03:46:54 UTC)</td><td class="n">26 649,25</td><td class="n">26 613,9–26 615,0</td><td class="n">≈ 35</td></tr>
+            <tr><td>maksimum nocy do chwili wykresu (CFD 02:37 UTC)</td><td class="n">≈ 26 664</td><td class="n">26 630,4</td><td class="n">≈ 34</td></tr>
+            <tr><td>drugie minimum poniedziałku (CFD 19:59 UTC)</td><td class="n">≈ 26 376</td><td class="n">26 341,7</td><td class="n">≈ 34</td></tr>
+            <tr><td>pierwsze minimum poniedziałku (CFD 18:00–18:15 UTC)</td><td class="n">≈ 26 371</td><td class="n">26 338,4</td><td class="n">≈ 33</td></tr>
+            <tr><td>basis z 7.12 (35 pkt) minus 1 dzień wygasania (ok. 2,7 pkt dziennie)</td><td class="n"></td><td class="n"></td><td class="n">≈ 32</td></tr>
+            <tr><td><b>przyjęty basis</b></td><td class="n"></td><td class="n"></td><td class="n"><b>35</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:14px">Kurs 26 649,25 jest podpisany na osi, więc to pomiar dokładny; chwilę wyznacza licznik świecy (1 min 54 s po jej otwarciu) i położenie ostatniej świecy, dwudziestej od otwarcia sesji o 00:00 CET. Sąsiednie kwadranse nie pasują: 03:31:54 i 04:01:54 UTC dałyby 62–70 pkt. <b>Trzy skrajne punkty odczytane z pikseli (±5 pkt) dają 33–34</b>, a wygasanie od wczoraj 32, więc basis praktycznie się nie zmienił. Grudniowy kontrakt wygasa 18.12; po rolowaniu na marcowy basis skoczy o premię za kolejny kwartał i trzeba go zmierzyć od nowa. QQQ autor przelicza proporcją ok. 41,11 (645 → 26 515, 650 → 26 720, 680 → 27 955) i przy każdym strike'u podaje NQ sam.</p>
+      <p class="note">Strefy z wykresu M15 odczytane z osi ceny z dokładnością ok. ±5–10 pkt. Zielony box ma dziś ok. 26 415–26 700 NQ. Szarą strefę wykres pokazuje przy ok. 27 600–27 780 NQ; narysowana jest według tekstu autora (27 650–27 800). Bez osobnego rysunku: oliwkowa strefa ok. 26 405–26 545 NQ, która pokrywa się z dołem boxa i strike'iem 645, oraz daleka strefa ok. 24 880–24 980 NQ. Artykuł nie zawiera dziś wykresu D1 kontraktu NQ, więc stref dziennych z 7.12 (box D1, podaż 28 750–29 310 NQ) nie ma na wykresie. Archiwum trzyma tylko bid. Wszystkie wcześniejsze rysunki US100 (#285–#297 z analizy z 7.12) zostały usunięte przed naniesieniem nowych.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Poziomy</div>
+      <h2>Co stoi na wykresie US100</h2>
+      <p>Trzynaście rysunków (#298–#310). Odległość od ceny CFD <span class="lvl">26 665</span> (8.12, 07:00 UTC). Kolory jak w terminalu: <span class="sw" style="background:#009fb4"></span>wsparcia, <span class="sw" style="background:#8f5ada"></span>poziomy decyzyjne i cele, <span class="sw" style="background:#7f9422"></span>strike'i QQQ, <span class="sw" style="background:#d14f72"></span>opory, podaż i dark pool.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rysunek</th><th class="n">QQQ</th><th class="n">NQ</th><th class="n">US100 CFD</th><th>Znaczenie</th><th class="n">Od 26 665</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sw" style="background:#d14f72"></span>#298 poziom</td><td class="n">680</td><td class="n">27 955</td><td class="n"><b>27 920</b></td><td>Call wall, gamma +266 tys.: pierwsza wyraźniejsza dodatnia gamma, może hamować dalszy ruch</td><td class="n">+1 255</td></tr>
+            <tr><td><span class="sw" style="background:#d14f72"></span>#299 strefa</td><td class="n">—</td><td class="n">27 650–27 800</td><td class="n"><b>27 615–27 765</b></td><td>Szara strefa z wykresu M15 autora</td><td class="n">+950…+1 100</td></tr>
+            <tr><td><span class="sw" style="background:#7f9422"></span>#300 poziom</td><td class="n">670</td><td class="n">27 545</td><td class="n"><b>27 510</b></td><td>Gamma −401 tys.; tuż pod szarą strefą</td><td class="n">+845</td></tr>
+            <tr><td><span class="sw" style="background:#8f5ada"></span>#301 strefa</td><td class="n">656,7–660</td><td class="n">27 000–27 135</td><td class="n"><b>26 965–27 100</b></td><td><b>Cel po powrocie nad 26 685</b>: góra wycenianego zakresu na 8.12 i skupisko na 660</td><td class="n">+300…+435</td></tr>
+            <tr><td><span class="sw" style="background:#d14f72"></span>#302 strefa</td><td class="n">645–660</td><td class="n">26 515–27 135</td><td class="n"><b>26 480–27 100</b></td><td>Skupiska dark pool, które odbicie w boxie „ma za sobą”</td><td class="n">−185…+435</td></tr>
+            <tr><td><span class="sw" style="background:#8f5ada"></span>#303 poziom</td><td class="n">650</td><td class="n">26 720</td><td class="n"><b>26 685</b></td><td><b>Poziom decyzyjny</b>: gamma −1,29 mln; przy teście od dołu dealerzy mogą być zmuszeni podążać za wzrostem</td><td class="n">+20</td></tr>
+            <tr><td><span class="sw" style="background:#009fb4"></span>#304 strefa</td><td class="n">—</td><td class="n">≈ 26 415–26 700</td><td class="n"><b>26 380–26 665</b></td><td><b>Zielony box</b> z wykresu M15: tu pojawiła się reakcja popytowa; cena przy jego górnej krawędzi</td><td class="n">−285…0</td></tr>
+            <tr><td><span class="sw" style="background:#7f9422"></span>#305 strefa</td><td class="n">645</td><td class="n">26 470–26 515</td><td class="n"><b>26 435–26 480</b></td><td>Dół boxa i największe skupisko ujemnej gammy (−1,56 mln); naruszony w nocy</td><td class="n">−230…−185</td></tr>
+            <tr><td><span class="sw" style="background:#8f5ada"></span>#306 poziom</td><td class="n">640</td><td class="n">26 310</td><td class="n"><b>26 275</b></td><td><b>Faktyczna granica obrony</b>: gamma −885 tys., dół wycenianego zakresu na 8.12. Zejście niżej podważa scenariusz odbicia</td><td class="n">−390</td></tr>
+            <tr><td><span class="sw" style="background:#009fb4"></span>#307 strefa</td><td class="n">—</td><td class="n">25 810–25 870</td><td class="n"><b>25 775–25 835</b></td><td>Strefa z wykresu M15 autora, po drodze do 625</td><td class="n">−890…−830</td></tr>
+            <tr><td><span class="sw" style="background:#8f5ada"></span>#308 poziom</td><td class="n">625</td><td class="n">25 695</td><td class="n"><b>25 660</b></td><td><b>Cel po zejściu pod 26 275</b>: gamma −606 tys.; między 640 a 625 nie ma ani dodatniej gammy, ani większego dark pool</td><td class="n">−1 005</td></tr>
+            <tr><td><span class="sw" style="background:#009fb4"></span>#309 strefa</td><td class="n">—</td><td class="n">25 525–25 620</td><td class="n"><b>25 490–25 585</b></td><td>Strefa z wykresu M15 autora</td><td class="n">−1 175…−1 080</td></tr>
+            <tr><td><span class="sw" style="background:#7f9422"></span>#310 poziom</td><td class="n">620</td><td class="n">25 490</td><td class="n"><b>25 455</b></td><td>Kolejne skupisko ujemnej gammy (−883 tys.)</td><td class="n">−1 210</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <div class="scroll">
+          @@FIG1@@
+        </div>
+        <figcaption><b>Rys. 1</b> · US100 CFD, świece godzinowe, 2–8.12 (archiwum TradingCenter, bid). Dwie sesje spadków sprowadziły cenę z ok. 27 700 do zielonego boxa; minimum poniedziałku 26 338, w nocy odbicie pod QQQ 650. Etykieta po prawej to ostatnia cena (świeca zamknięta o 07:00 UTC).</figcaption>
+      </figure>
+
+      <figure>
+        <div class="scroll">
+          @@FIG2@@
+        </div>
+        <figcaption><b>Rys. 2</b> · US100 CFD, D1, od maja; świeca bieżącej sesji złożona z godzinowych. Zielony box, dark pool QQQ 645–660, szara strefa i call wall nad ceną, pod nią 640, 625 i 620 (NQ przesunięte o −35 pkt). Stref z wykresu dziennego autora dziś nie ma, bo artykuł go nie zawiera.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Opcje i zmienność</div>
+      <h2>Odbicie tam, gdzie gamma jest najbardziej ujemna</h2>
+      <div class="fails">
+        <div class="fail stop"><h3>QQQ 645: −1,56 mln · QQQ 650: −1,29 mln <span class="tag stop">box między dwoma skupiskami</span></h3><p>Dwa największe skupiska ujemnej gammy leżą przy 26 515 i 26 720 NQ (CFD 26 480 i 26 685), a zielony box wypada dokładnie między nimi. Reakcja popytowa pojawiła się więc tam, gdzie ruch może szybko nabierać dynamiki <b>w obu kierunkach</b>.</p></div>
+        <div class="fail stop"><h3>Net gamma −1,5 mln · bez flipu <span class="tag stop">call wall dopiero na 680</span></h3><p>Dzień wcześniej net gamma wynosiła −1,05 mln. Unusual Whales nie pokazuje poziomu flip. Kolejne strike'i z wykresu autora: 640 −885 tys., 625 −606 tys., 620 −883 tys., 670 −401 tys. Wyraźniejsza dodatnia gamma pojawia się dopiero przy call wall na <b>680 (+266 tys., CFD 27 920)</b>.</p></div>
+        <div class="fail"><h3>Implied move na 8.12: QQQ 640,1–656,7 <span class="tag att">NQ 26 310–26 995</span></h3><p>Na CFD 26 275–26 960. Od ceny autora (ok. 26 650 NQ) to ok. 340 pkt w dół i 345 w górę. Dół zakresu pokrywa się z granicą obrony na 640, więc jej test mieści się w zwykłej sesji.</p></div>
+        <div class="fail stop"><h3>IV30 29,0% · seria 18.12 33,8% <span class="tag stop">backwardation przed FOMC</span></h3><p>IV30 jest w <b>94. percentylu roku</b>, a zmienność zrealizowana z 30 dni spadła do 42,1%; różnica zmalała z −24 do −13 pkt. Seria z 18.12 wycenia ruch do wygaśnięcia rzędu <b>±4,0%, czyli ok. ±1 070 pkt</b>.</p></div>
+        <div class="fail stop"><h3>Net premium −120 mln USD <span class="tag stop">bez dużej transakcji nadal −43 mln</span></h3><p>Z tego −77 mln to zakup putów 720 na 18.12, głęboko w cenie, po ok. 77 USD za sztukę. Autor nie traktuje tego jako zwykłego zakładu na spadek: taka transakcja może być syntetyczną krótką ekspozycją na QQQ albo częścią większej struktury. Po jej wyłączeniu przepływ pozostaje ujemny.</p></div>
+        <div class="fail"><h3>Open interest: przybyło po obu stronach <span class="tag att">zabezpieczanie, nie bycze pozycje</span></h3><p>Odległe puty: 500 na marzec +23 tys., 540 na 18.12 +11 tys. Calle: 695 na styczeń +19 tys., 700 na 18.12 +13 tys. Według autora to raczej zabezpieczanie przed większym ruchem w obie strony niż jednoznacznie bycze pozycjonowanie.</p></div>
+        <div class="fail"><h3>Dark pool: QQQ 645–660 <span class="tag att">NQ 26 515–27 135</span></h3><p>Na CFD 26 480–27 100. To jedyny argument, który odbicie w boxie „ma za sobą”. Poniżej 640 aż do 625 nie ma ani większego wolumenu dark pool, ani dodatniej gammy.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Scenariusze</div>
+      <h2>Reakcja w boxie to jeszcze nie przewaga popytu</h2>
+      <p>Autor opisuje dwa rozstrzygnięcia i stan pośredni, w którym rynek jest teraz. Samo odbicie nie przesądza według niego o zmianie krótkoterminowej struktury, szczególnie przed środowym FOMC.</p>
+      <div class="grid3">
+        <div class="fail ok"><h3>Powrót nad 650 <span class="tag ok">nad 26 685</span></h3>
+          <p>Cena testuje QQQ 650 (NQ 26 720) od dołu; według UW dealerzy mogą być zmuszeni podążać za ruchem.</p>
+          <ul>
+            <li>Cel: <b>26 965–27 100</b> (NQ 27 000–27 135).</li>
+            <li>Wyżej: <b>27 510</b> (QQQ 670) i szara strefa <b>27 615–27 765</b>.</li>
+            <li>Call wall <b>27 920</b>: dodatnia gamma, ruch raczej hamuje.</li>
+          </ul></div>
+        <div class="fail"><h3>W boxie <span class="tag att">26 380–26 665</span></h3>
+          <p>Cena między 645 a 650. Dół boxa został w nocy lekko naruszony (NQ ok. 26 400).</p>
+          <ul>
+            <li>Przepływy nie potwierdzają przewagi popytu: net premium ujemne.</li>
+            <li>Mapa gammy nie daje stabilnego wsparcia.</li>
+            <li>Swing-long przez decyzję Fed to ekspozycja na ruch wyceniany na ±1 070 pkt.</li>
+          </ul></div>
+        <div class="fail stop"><h3>Zejście pod 640 <span class="tag stop">pod 26 275</span></h3>
+          <p>Pod 26 310 NQ scenariusz odbicia jest podważony.</p>
+          <ul>
+            <li>Odsłonięte <b>25 660</b> (QQQ 625, NQ 25 695).</li>
+            <li>Po drodze strefa M15 <b>25 775–25 835</b>; niżej <b>25 490–25 585</b> i QQQ 620 <b>25 455</b>.</li>
+            <li>Między 640 a 625 brak dodatniej gammy i dark pool: ruch może być szybki.</li>
+          </ul></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Jak z tego korzystać</div>
+      <h2>Strefy do obserwacji, nie zlecenia</h2>
+      <div class="fails">
+        <div class="fail"><h3>Na co patrzeć dziś</h3><p>Cena stoi przy <b>26 665</b>, na górnej krawędzi boxa i 20 pkt pod QQQ 650. Wyjście nad <b>26 685</b> otwiera 26 965–27 100. Dół boxa (<b>26 435–26 480</b>) nie zatrzymał ceny w nocy, więc prawdziwą granicą jest <b>26 275</b> — a to nadal mieści się w dzisiejszym wycenianym zakresie. Autor zaznacza, że test tego poziomu w zwykłej sesji „nie będzie oznaczać nic nadzwyczajnego”; dopiero zejście pod niego zmienia obraz.</p></div>
+        <div class="fail"><h3>Kiedy poziomy się dezaktualizują</h3><p>Granice wycenianego zakresu (część opisu #301 i #306) — po dzisiejszej sesji. Strike'i z gammą (#298, #300, #303, #305, #306, #308, #310) i dark pool (#302) — przy zmianie rozkładu open interest, najpóźniej po środowym FOMC. Strefy z wykresu (#299, #304, #307, #309) zostają, dopóki autor ich nie zmieni. Basis mierzony codziennie od nowa, a po rolowaniu na kontrakt marcowy skoczy.</p></div>
+      </div>
+      <p class="note" style="margin-top:22px">Źródło: Maksymilian Bączkowski, „Strategia PSV: Decyzja Fed rozstrzygnie losy DAX i Nasdaq? Rynek czeka”, Comparic.pl, 8.12.2026, 05:03 (<a href="https://comparic.pl/strategia-psv-decyzja-fed-rozstrzygnie-losy-dax-i-nasdaq-rynek-czeka/">artykuł</a>), z wykresem NQ M15 autora. Część o DAX pominięta. Ceny CFD: archiwum TradingCenter (US100, D1/H1/M15/M1, bid). Pojęcia opcyjne (net gamma, gamma flip, call wall, backwardation, percentyl IV, net premium, put głęboko w cenie, open interest, dark pool, implied move): <a href="#">Opcje po ludzku</a>. Poprzednia analiza: <a href="#">7.12.2026</a>. Materiał informacyjno-edukacyjny, nie rekomendacja inwestycyjna.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter / strategie · US100: odbicie przed FOMC</span>
+    <span>8 grudnia 2026 · rysunki US100 #298–#310</span>
+  </div>
+</footer>
