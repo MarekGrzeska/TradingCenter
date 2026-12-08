@@ -89,10 +89,10 @@ powstanie kod, od którego zależy.
 
 ## 11. Etap D — skill i automatyzacja PSV
 
-- [ ] 11.1 Skill `psv-us100` w wersji serwerowej (osobny katalog źródłowy): artykuł przez `WebFetch`, poziomy z tekstu i — zależnie od 0.2 — z obrazów, baza z `get_candles`, rysunki przez `draw_on_chart`, strona przez `save_artifact`; wzorcowa analiza i słownik pojęć jako pliki skilla
-- [ ] 11.2 Usuwanie tylko poprzedniej analizy: skill czyta `chart_drawings` najnowszego artefaktu kolekcji `psv-us100`, usuwa te identyfikatory, które jeszcze istnieją, rysuje nowe i zapisuje ich identyfikatory w nowym artefakcie; test na wykresie z rysunkiem operatora obok
-- [ ] 11.3 Automatyzacja „PSV US100”: wejście `{url, title}`, profil narzędzi, limit 20 min, opóźnienie do 120 min
-- [ ] 11.4 Reguły operatora: `social.news.arrived` (`source` = `comparic`, tytuł zawiera „Strategia PSV”) → automatyzacja; `automations.run.finished` → push z linkiem
+- [x] 11.1 Skill `psv-us100` w wersji serwerowej (osobny katalog źródłowy): artykuł przez `WebFetch`, poziomy z tekstu i — zależnie od 0.2 — z obrazów, baza z `get_candles`, rysunki przez `draw_on_chart`, strona przez `save_artifact`; wzorcowa analiza i słownik pojęć jako pliki skilla
+- [x] 11.2 Usuwanie tylko poprzedniej analizy: skill czyta `chart_drawings` najnowszego artefaktu kolekcji `psv-us100`, usuwa te identyfikatory, które jeszcze istnieją, rysuje nowe i zapisuje ich identyfikatory w nowym artefakcie; test na wykresie z rysunkiem operatora obok
+- [x] 11.3 Automatyzacja „PSV US100”: wejście `{url, title}`, profil narzędzi, limit 20 min, opóźnienie do 120 min
+- [x] 11.4 Reguły operatora: `social.news.arrived` (`source` = `comparic`, tytuł zawiera „Strategia PSV”) → automatyzacja; `automations.run.finished` → push z linkiem
 - [ ] 11.5 Odbiór: trzy kolejne poranki — bieg ruszył bez operatora, rysunki są na wykresie, artefakt otwiera się w terminalu i w aplikacji z powiadomienia; porównanie poziomów z analizą zrobioną przy biurku
 
 ## 12. Zamknięcie
