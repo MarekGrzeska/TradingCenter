@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 OPENAI_BASE_URL = "https://api.openai.com/v1"
 LANGUAGES = ("pl", "en")
-# A five-minute m4a at 64 kb/s is about 2.4 MB, a browser's opus smaller still: this is a ceiling, not a target.
+# A five-minute m4a at 128 kb/s is about 4.8 MB, a browser's opus smaller still: this is a ceiling, not a target.
 MAX_BYTES = 8 * 1024 * 1024
 TIMEOUT_SECONDS = 120.0
 

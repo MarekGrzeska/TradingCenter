@@ -1,5 +1,5 @@
-// A voice message (spec ios-app, "Głosówka w czacie na telefonie"): recorded as AgenticEnglish records one, turned into
-// text by the workbench, and deleted from the phone whatever became of it.
+// A voice message (spec ios-app, "Głosówka w czacie na telefonie"): turned into text by the workbench and deleted from the
+// phone whatever became of it. Above AgenticEnglish's 22 kHz/64 kb/s: trading jargon and tickers are what the model misheard.
 import { AudioQuality, IOSOutputFormat, type RecordingOptions } from "expo-audio";
 import { File } from "expo-file-system";
 
@@ -9,12 +9,12 @@ export const CONTENT_TYPE = "audio/mp4";
 
 export const RECORDING_OPTIONS: RecordingOptions = {
   extension: ".m4a",
-  sampleRate: 22_050,
+  sampleRate: 44_100,
   numberOfChannels: 1,
-  bitRate: 64_000,
+  bitRate: 128_000,
   isMeteringEnabled: false,
   android: { outputFormat: "mpeg4", audioEncoder: "aac" },
-  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM },
+  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.HIGH },
   web: {},
 };
 
