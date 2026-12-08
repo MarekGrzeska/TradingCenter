@@ -114,13 +114,17 @@ async def _alerts_serving(alerts_settings, tools: AlertTools):
 
 @asynccontextmanager
 async def _automations_serving(automations_settings):
-    """The automations package with its client over the alerts package, or nothing where it is not mounted."""
+    """The automations package with its clients over the alerts package and the candle archive, or nothing where it is
+    not mounted."""
     if automations_app is None or automations_settings is None:
         yield
         return
     async with (
         _alerts_client("the automations package") as alerts_client,
-        automations.app.serving(automations_app, automations_settings, alerts_client=alerts_client),
+        package_client(market_app, "the automations package", "http://market.in-process") as market_client,
+        automations.app.serving(
+            automations_app, automations_settings, alerts_client=alerts_client, market_client=market_client
+        ),
     ):
         yield
 

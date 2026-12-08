@@ -20,6 +20,7 @@ from tc_runtime.db import pool as make_pool
 
 from . import alerts, mcp_app, schedule
 from .caller_access import RECORD, CallerAccess
+from .candles import MarketCandles
 from .config import Settings
 from .routers import artifacts, meta, skills
 from .routers import automations as automations_routes
@@ -30,10 +31,17 @@ log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def serving(app: FastAPI, settings: Settings, alerts_client: httpx.AsyncClient | None = None):
+async def serving(
+    app: FastAPI,
+    settings: Settings,
+    alerts_client: httpx.AsyncClient | None = None,
+    market_client: httpx.AsyncClient | None = None,
+):
     """Everything this package needs running, on `app.state`, for as long as the block is open. `alerts_client` is the
-    host's client over the alerts package; without it runs end and nobody is told."""
+    host's client over the alerts package; without it runs end and nobody is told. `market_client` is its client over
+    the candle archive; without it a page with figures is refused."""
     app.state.settings = settings
+    app.state.candles = None if market_client is None else MarketCandles(market_client)
     async with AsyncExitStack() as stack:
         try:
             pool = await stack.enter_async_context(

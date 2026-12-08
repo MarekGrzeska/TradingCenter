@@ -11,9 +11,9 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from . import artifacts, automations, runs, skills
+from . import artifacts, automations, compose, runs, skills
 from .contract import (
     ArtifactBodyOut,
     ArtifactSavedOut,
@@ -39,6 +39,7 @@ from .contract import (
     skill_item,
     skill_revision,
 )
+from .figures import CAPTION_LIMIT, Figure, Mark
 from .roles import Role, require_in_tool
 from .routers.deps import clock
 
@@ -51,11 +52,15 @@ SAVE_SKILL = (
     "the newest revision creates none and answers with it. Only the operator's clients at the desk may save."
 )
 SAVE_ARTIFACT = (
-    "Saves a document as a new artifact, browsable in the terminal and the iPhone app. kind=html must be self-contained "
-    "and inert: no script, event handler, javascript: link, frame or form, and nothing loaded from the network — embed "
-    "images as data: or inline SVG; <a href> links to http(s) are fine. At most 2 MB. Every reason a save is refused "
-    "comes back with its line and column. chart_drawings lists the chart drawings made with it, so the next run can "
-    "remove exactly those. A run passes its run_id; the artifact is then the run's, counted against its ceiling."
+    "Saves a document as a new artifact, browsable in the terminal and the iPhone app. Give either `body`, the whole "
+    "document, or — for kind=html — `body_html`, only what goes inside <body>: the store then wraps it in `style` "
+    "(`house`, the house look) and replaces each @@FIGn@@ with figure FIGn of `figures`, drawn as SVG from the archive's "
+    "candles with your levels and zones over them. Marks outside a figure's prices are left off and named in `skipped`. "
+    "kind=html must be self-contained and inert: no script, event handler, javascript: link, frame or form, and nothing "
+    "loaded from the network — embed images as data: or inline SVG; <a href> links to http(s) are fine. At most 2 MB. "
+    "Every reason a save is refused comes back with its line and column. chart_drawings lists the chart drawings made "
+    "with it, so the next run can remove exactly those. A run passes its run_id; the artifact is then the run's, "
+    "counted against its ceiling."
 )
 SAVE_AUTOMATION = (
     "Creates or replaces an automation whole, by name: the skill it runs, its input fields, the tools a run is given "
@@ -75,6 +80,65 @@ FINISH_RUN = (
 class ChartDrawingsIn(BaseModel):
     symbol: str
     ids: list[int] = Field(description="the ids draw_on_chart answered with")
+
+
+DrawingColor = Literal["--color-drawing-1", "--color-drawing-2", "--color-drawing-3", "--color-drawing-4"]
+
+
+class MarkIn(BaseModel):
+    """A level or a zone as draw_on_chart takes it, so the same object goes to the chart and to the figure."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    kind: Literal["level", "zone"]
+    label: str = Field("", max_length=CAPTION_LIMIT, description="the caption beside it on the figure; keep it short")
+    color: DrawingColor | None = None
+    price: float | None = Field(None, description="a level's price")
+    at: AwareDatetime | None = Field(None, description="where a level starts; the figure's left edge when omitted")
+    top: float | None = Field(None, description="a zone's upper price")
+    bottom: float | None = Field(None, description="a zone's lower price")
+    from_: AwareDatetime | None = Field(None, alias="from", description="where a zone starts")
+    to: AwareDatetime | None = Field(None, description="where a zone ends; the figure's right edge when omitted")
+
+    @model_validator(mode="after")
+    def _shape(self) -> MarkIn:
+        if self.kind == "level" and self.price is None:
+            raise ValueError("a level needs a `price`")
+        if self.kind == "zone" and (self.top is None or self.bottom is None or self.top <= self.bottom):
+            raise ValueError("a zone needs a `top` above its `bottom`")
+        return self
+
+    def mark(self) -> Mark:
+        if self.kind == "level":
+            return Mark("level", self.label, self.color, price=self.price, start=self.at)
+        return Mark("zone", self.label, self.color, top=self.top, bottom=self.bottom, start=self.from_, end=self.to)
+
+
+class FigureIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str = Field(pattern=r"^FIG[0-9]{1,2}$", description="FIG1, FIG2…: the body carries @@FIG1@@ where it stands")
+    symbol: str = Field(description="an instrument the archive collects, e.g. US100")
+    resolution: Literal["MINUTE", "MINUTE_5", "MINUTE_15", "MINUTE_30", "HOUR", "HOUR_4", "DAY", "WEEK"] = "HOUR"
+    from_: AwareDatetime = Field(alias="from", description="the first candle, ISO 8601 with an offset")
+    to: AwareDatetime | None = Field(None, description="the end; now when omitted")
+    aria: str = Field(max_length=300, description="what the figure shows, for a screen reader")
+    marks: list[MarkIn] = Field(default_factory=list, max_length=40)
+    ymin: float | None = Field(None, description="the lowest price shown; the candles' lowest when omitted")
+    ymax: float | None = Field(None, description="the highest price shown; the candles' highest when omitted")
+
+    def figure(self) -> Figure:
+        return Figure(
+            id=self.id,
+            symbol=self.symbol,
+            resolution=self.resolution,
+            start=self.from_,
+            end=self.to,
+            aria=self.aria,
+            marks=tuple(mark.mark() for mark in self.marks),
+            ymin=self.ymin,
+            ymax=self.ymax,
+        )
 
 
 @dataclass(frozen=True)
@@ -149,7 +213,10 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         title: str,
         kind: Literal["html", "markdown"],
         collection: str,
-        body: str,
+        body: str | None = None,
+        body_html: str | None = None,
+        style: str = "house",
+        figures: list[FigureIn] | None = None,
         summary: str = "",
         source_url: str | None = None,
         symbol: str | None = None,
@@ -157,6 +224,27 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         run_id: int | None = None,
     ) -> ArtifactSavedOut:
         require_in_tool(ctx.state.settings, Role.WRITER if run_id is None else Role.RUNNER)
+        if (body is None) == (body_html is None):
+            raise ToolError("give either `body`, the whole document, or `body_html`, the inside of <body> — one of them")
+        if body_html is not None and kind != "html":
+            raise ToolError("`body_html` makes an html artifact; a markdown one sends `body`")
+        if figures and body_html is None:
+            raise ToolError("`figures` are drawn into `body_html`; a whole `body` carries its own")
+        skipped: list[str] = []
+        if body_html is not None:
+            try:
+                composed = await compose.compose(
+                    title,
+                    body_html,
+                    style,
+                    [figure.figure() for figure in figures or []],
+                    getattr(ctx.state, "candles", None),
+                    now=clock(ctx.state),
+                )
+            except artifacts.ArtifactRefused as err:
+                raise _refusal("the artifact was not saved", err.reasons) from None
+            body, skipped = composed.document, composed.skipped
+        assert body is not None
         draft = artifacts.ArtifactDraft(
             title=title,
             kind=kind,
@@ -182,7 +270,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                 )
             except artifacts.ArtifactRefused as err:
                 raise _refusal("the artifact was not saved", err.reasons) from None
-        return ArtifactSavedOut(id=saved, title=title.strip(), size_bytes=len(body.encode("utf-8")))
+        return ArtifactSavedOut(id=saved, title=title.strip(), size_bytes=len(body.encode("utf-8")), skipped=skipped)
 
     @mcp.tool(name="list_automations", description="Every automation with its newest run.", annotations=READ_ONLY)
     async def list_automations() -> AutomationsOut:

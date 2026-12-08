@@ -82,10 +82,10 @@ powstanie kod, od którego zależy.
 
 ## 10. Etap D — składanie strony w magazynie
 
-- [ ] 10.1 Styl `house` w pakiecie (CSS z `docs/style-template.html`, czcionki systemowe); składanie ciała ze stylem
-- [ ] 10.2 Rysunek SVG ze świec i poziomów jako funkcja czysta (przeniesienie `psv.py svg`); test na pliku wzorcowym
-- [ ] 10.3 `CandleSource` z montażu nad archiwum świec; świeca dnia w budowie złożona z H1 jak w skrypcie
-- [ ] 10.4 `save_artifact` z `body_html`, `style`, `figures`: znaczniki, odmowy, poziomy poza zakresem w odpowiedzi
+- [x] 10.1 Styl `house` w pakiecie (CSS z `docs/style-template.html`, czcionki systemowe); składanie ciała ze stylem
+- [x] 10.2 Rysunek SVG ze świec i poziomów jako funkcja czysta (przeniesienie `psv.py svg`); test na pliku wzorcowym
+- [x] 10.3 `CandleSource` z montażu nad archiwum świec; świeca dnia w budowie złożona z H1 jak w skrypcie
+- [x] 10.4 `save_artifact` z `body_html`, `style`, `figures`: znaczniki, odmowy, poziomy poza zakresem w odpowiedzi
 
 ## 11. Etap D — skill i automatyzacja PSV
 
