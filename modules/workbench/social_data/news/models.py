@@ -19,6 +19,8 @@ class FeedItem:
     url: str | None = None
     published_at: datetime | None = None
     content: str = ""
+    # Who wrote it, where the feed names somebody (`dc:creator`, `author`); empty where it names nobody.
+    author: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +36,7 @@ class NewsItem:
     previous_fetch_at: datetime | None
     kept_at: datetime | None
     content: str
+    author: str = ""
 
 
 class Unmeasured(str, Enum):

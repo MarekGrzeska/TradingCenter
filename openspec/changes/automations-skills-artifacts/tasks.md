@@ -60,24 +60,24 @@ powstanie kod, od którego zależy.
 
 - [x] 7.1 Zakładka „Automations” (grupa Trading): automatyzacje, skille z rewizjami i edytorem tekstu, biegi, stan runnera
 - [x] 7.2 Formularz automatyzacji i „Uruchom teraz” z wejściem ze schematu; odmowy przy polach
-- [ ] 7.3 Wdrożenie etapu B; skill próbny „zapisz artefakt z bieżącą ceną US100” uruchomiony ręcznie i z harmonogramu na serwerze
+- [x] 7.3 Wdrożenie etapu B; skill próbny „zapisz artefakt z bieżącą ceną US100” uruchomiony ręcznie i z harmonogramu na serwerze
 
 ## 8. Etap C — alerty uruchamiają i słuchają
 
-- [ ] 8.1 `alerts`: migracja — `automation`, `automation_input` na regule, `automation_state`, `automation_run_id`, powód na odpaleniu; ograniczenie „mówi albo uruchamia”
-- [ ] 8.2 Walidacja zapisu: automatyzacja istnieje, przepis wypełnia wymagane pola, miejsca istnieją w źródle, zakaz pętli dla `automations.run.finished`, pakiet nieobecny
-- [ ] 8.3 Doręczenie: zgłoszenie biegu z kluczem odpalenia, stan niezależny od Telegrama i push, czas martwy i sufit, reguła jednorazowa
-- [ ] 8.4 Montaż: klient automatyzacji dla alertów (`workbench/…_client.py` po `ASGITransport`), trasa uruchomienia przyjmowana tylko z procesu
-- [ ] 8.5 `automations`: ogłoszenie i publikacja `automations.run.finished` wymiataniem ze znacznikiem; treść z linkami
-- [ ] 8.6 Kontrakt alertów (`RuleIn`, `RuleOut`, `FireOut`), narzędzia alertów (`create`/`replace` przyjmują automatyzację; szkic ze zdania jej nie ustawia), `contract-sync`
-- [ ] 8.7 Terminal „Alerts”: pole automatyzacji i przepis w formularzu, znaczek w wierszu, stan uruchomienia w historii; iOS: tylko odczyt stanu w istniejącym widoku
-- [ ] 8.8 Push: link do artefaktu z atrybutów zdarzenia w ładunku powiadomienia
+- [x] 8.1 `alerts`: migracja — `automation`, `automation_input` na regule, `automation_state`, `automation_run_id`, powód na odpaleniu; ograniczenie „mówi albo uruchamia”
+- [x] 8.2 Walidacja zapisu: automatyzacja istnieje, przepis wypełnia wymagane pola, miejsca istnieją w źródle, zakaz pętli dla `automations.run.finished`, pakiet nieobecny
+- [x] 8.3 Doręczenie: zgłoszenie biegu z kluczem odpalenia, stan niezależny od Telegrama i push, czas martwy i sufit, reguła jednorazowa
+- [x] 8.4 Montaż: klient automatyzacji dla alertów (`workbench/…_client.py` po `ASGITransport`), trasa uruchomienia przyjmowana tylko z procesu
+- [x] 8.5 `automations`: ogłoszenie i publikacja `automations.run.finished` wymiataniem ze znacznikiem; treść z linkami
+- [x] 8.6 Kontrakt alertów (`RuleIn`, `RuleOut`, `FireOut`), narzędzia alertów (`create`/`replace` przyjmują automatyzację; szkic ze zdania jej nie ustawia), `contract-sync`
+- [x] 8.7 Terminal „Alerts”: pole automatyzacji i przepis w formularzu, znaczek w wierszu, stan uruchomienia w historii; iOS: tylko odczyt stanu w istniejącym widoku
+- [x] 8.8 Push: link do artefaktu z atrybutów zdarzenia w ładunku powiadomienia
 
 ## 9. Etap C — newsy jako czujnik
 
-- [ ] 9.1 `social_data/news`: migracja `author`, odczyt `dc:creator` i `author` z feedu, `NewsOut.author`; `contract-sync`
-- [ ] 9.2 `NewsSource.announce`; źródło `comparic` z flagą; wpis w `docs/zrodla-newsow.html`
-- [ ] 9.3 Publikacja `social.news.arrived` (ogłoszenie typu, znacznik po przyjęciu, okno publikacji, brak pakietu alertów); `db-cost-check` zapytania o nieogłoszone
+- [x] 9.1 `social_data/news`: migracja `author`, odczyt `dc:creator` i `author` z feedu, `NewsOut.author`; `contract-sync`
+- [x] 9.2 `NewsSource.announce`; źródło `comparic` z flagą; wpis w `docs/zrodla-newsow.html`
+- [x] 9.3 Publikacja `social.news.arrived` (ogłoszenie typu, znacznik po przyjęciu, okno publikacji, brak pakietu alertów); `db-cost-check` zapytania o nieogłoszone
 - [ ] 9.4 Wdrożenie etapu C; reguła próbna na `social.news.arrived` z push — potwierdzić zdarzenie z porannego artykułu
 
 ## 10. Etap D — składanie strony w magazynie

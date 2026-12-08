@@ -3,14 +3,26 @@ operator has to remember."""
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Request
 
 from .. import known
+from ..automations import AutomationsUnreachable, Shape
 from ..catalog import json_type, number_fields, usable
-from ..contract import CatalogOut, DestinationOut, EventTypeOut, Problem, ToolOut
+from ..contract import (
+    AutomationChoiceOut,
+    CatalogOut,
+    DestinationOut,
+    EventTypeOut,
+    Problem,
+    ToolOut,
+)
 from ..gateway import GatewayUnreachable
 from ..store import active_devices, json_of, list_event_types, seen_values
 from . import deps
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["catalogue"])
 
@@ -27,6 +39,13 @@ async def catalog(request: Request) -> CatalogOut:
         types = await list_event_types(conn)
         seen = {row["name"]: await _seen(conn, row["name"], json_of(row["schema"])) for row in types}
         devices = len(await active_devices(conn))
+    automations = getattr(state, "automations", None)
+    shapes: dict[str, Shape] = {}
+    if automations is not None:
+        try:
+            shapes = await automations.shapes()
+        except AutomationsUnreachable as err:
+            log.info("the catalogue is shown without automations: %s", err)
     return CatalogOut(
         tools=[
             ToolOut(
@@ -60,6 +79,11 @@ async def catalog(request: Request) -> CatalogOut:
         pushing=state.pusher is not None,
         devices=devices,
         symbols=await known.symbols(state),
+        automating=automations is not None,
+        automations=[
+            AutomationChoiceOut(name=one.name, enabled=one.enabled, fields=list(one.fields), required=list(one.required))
+            for one in shapes.values()
+        ],
     )
 
 

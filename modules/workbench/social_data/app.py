@@ -105,6 +105,7 @@ async def serving(app: FastAPI, settings: Settings, alerts_client: httpx.AsyncCl
         app.state.ingest = ingest
         await ingest.start()
 
+        news_announcer = alerts.build_news(pool, alerts_client)
         news_collector = NewsCollector(
             pool,
             FeedClient(http),
@@ -112,6 +113,7 @@ async def serving(app: FastAPI, settings: Settings, alerts_client: httpx.AsyncCl
             tick_seconds=settings.news_tick_seconds,
             retention=timedelta(days=settings.news_retention_days),
             heartbeat=heartbeats["news"],
+            announce=None if news_announcer is None else news_announcer.run,
         )
         app.state.news = news_collector
         await news_collector.start()

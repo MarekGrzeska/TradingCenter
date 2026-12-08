@@ -8,6 +8,7 @@ import type {
   Defect,
   FilterOp,
   FilterTerm,
+  Fire,
   Mode,
   Rule,
   RuleInput,
@@ -236,6 +237,9 @@ export interface RuleForm {
   mode: Mode;
   maxPerHour: string;
   enabled: boolean;
+  /** Empty: the rule starts nothing. */
+  automation: string;
+  automationInput: Record<string, string>;
 }
 
 /** The bots a recipient is reached through, receiving ones first: what the form offers once a recipient is chosen. */
@@ -278,7 +282,17 @@ export function blankForm(catalog: Catalog): RuleForm {
     mode: "repeat",
     maxPerHour: "",
     enabled: true,
+    automation: "",
+    automationInput: {},
   };
+}
+
+/** The input an automation takes, each field filled with the slot of the same name where the rule has one — an article's
+ * `{url}` for an analysis's `url`. */
+export function recipeFor(automation: string, form: RuleForm, catalog: Catalog): Record<string, string> {
+  const chosen = catalog.automations.find((one) => one.name === automation);
+  const slots = templateSlots(form, catalog);
+  return Object.fromEntries((chosen?.fields ?? []).map((field) => [field, slots.includes(field) ? `{${field}}` : ""]));
 }
 
 export function formFrom(input: RuleInput, catalog: Catalog): RuleForm {
@@ -294,6 +308,8 @@ export function formFrom(input: RuleInput, catalog: Catalog): RuleForm {
     mode: input.mode,
     maxPerHour: input.maxPerHour === null ? "" : String(input.maxPerHour),
     enabled: input.enabled,
+    automation: input.automation ?? "",
+    automationInput: input.automationInput,
   };
   if (input.source.kind === "condition") {
     const source = input.source;
@@ -368,6 +384,12 @@ export function inputFrom(form: RuleForm, catalog: Catalog): RuleInput {
     mode: form.mode,
     maxPerHour: numberOrNull(form.maxPerHour),
     enabled: form.enabled,
+    automation: form.automation === "" ? null : form.automation,
+    // A field left empty is left out: the automation's default, or its refusal naming the field.
+    automationInput:
+      form.automation === ""
+        ? {}
+        : Object.fromEntries(Object.entries(form.automationInput).filter(([, recipe]) => recipe.trim() !== "")),
   };
   if (form.kind === "condition") {
     const tool = catalog.tools.find((one) => one.name === form.tool);
@@ -404,7 +426,9 @@ export function inputFrom(form: RuleForm, catalog: Catalog): RuleInput {
 /** Whether the form has what a rule cannot be made without. The back end says the rest, with the field. */
 export function formProblem(form: RuleForm, catalog: Catalog): string | null {
   if (form.name.trim() === "") return "Nazwij regułę.";
-  if (form.destination === "" && !form.pushEnabled) return "Wybierz, kogo powiadomić, albo włącz push na iPhone.";
+  if (form.destination === "" && !form.pushEnabled && form.automation === "") {
+    return "Wybierz, kogo powiadomić, włącz push na iPhone albo wybierz automatyzację do uruchomienia.";
+  }
   if (form.bot === "" && botsOf(form.destination, catalog).length > 1) return "Wybierz bota, którym ma przyjść alert.";
   if (form.kind === "condition" && form.tool === "") return "Wybierz, co sprawdzać.";
   if (form.kind === "condition" && form.threshold.trim() === "") return "Podaj próg.";
@@ -423,6 +447,15 @@ export function templateSlots(form: RuleForm, catalog: Catalog): string[] {
   }
   const type = catalog.eventTypes.find((one) => one.name === form.eventType);
   return ["rule", "text", "type", ...Object.keys(type?.attributes ?? {}).filter((name) => !["rule", "text", "type"].includes(name))];
+}
+
+/** What a fire did with the rule's automation, in words; `null` for a rule that starts none. */
+export function automationOfFire(fire: Fire): string | null {
+  if (fire.automation === null) return null;
+  if (fire.automation.state === "started") {
+    return fire.automation.runId === null ? "bieg uruchomiony" : `bieg #${fire.automation.runId} uruchomiony`;
+  }
+  return `bieg odrzucony: ${fire.automation.reason}`;
 }
 
 /** One line of a fire's history in words. */

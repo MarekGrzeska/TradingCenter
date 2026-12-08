@@ -58,3 +58,10 @@ def test_a_long_message_is_parted_at_a_paragraph_then_a_line_then_a_word() -> No
     assert template.parts("aaaa\n\nbb\ncc dd", limit=6) == ["aaaa", "bb", "cc dd"]
     assert template.parts("a" * 13, limit=5) == ["aaaaa", "aaaaa", "aaa"], "a word longer than a message is cut hard"
     assert template.parts("short") == ["short"]
+
+
+def test_an_automations_input_keeps_a_lone_slots_type_and_leaves_out_what_is_empty() -> None:
+    values = {"url": "https://comparic.pl/a", "score": 7, "author": "", "topics": ["NQ", "QQQ"]}
+    recipe = {"url": "{url}", "depth": "{score}", "note": "by {author} on {topics}", "who": "{author}"}
+
+    assert template.fill_input(recipe, values) == {"url": "https://comparic.pl/a", "depth": 7, "note": "by  on NQ, QQQ"}

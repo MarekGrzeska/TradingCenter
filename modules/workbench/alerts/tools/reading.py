@@ -26,6 +26,8 @@ class RuleOut(BaseModel):
     destination: str | None = Field(description="the Telegram recipient; null for a rule that tells through push alone")
     bot: str | None = Field(default=None, description="the bot the message goes through; null is the recipient's only bot")
     push: bool = Field(description="whether the rule also tells the operator's iPhone")
+    automation: str | None = Field(default=None, description="the automation the rule starts each time it goes off")
+    automation_input: dict[str, str] = Field(default_factory=dict, description="its input, each field a template over the slots")
     message_template: str = Field(
         description="the message as the rule is set to send it now, with {slots} — an event rule's default {text} is the ready "
         "message the announcing part wrote, so what the operator reads is that text, not this template"
@@ -54,6 +56,7 @@ class FireOut(BaseModel):
     state: str = Field(description="pending, delivered, refused, abandoned, throttled or undeliverable")
     reason: str | None = None
     text: str
+    automation: str | None = Field(default=None, description="started (with the run id) or refused (with why); null when it starts none")
 
 
 class CheckOut(BaseModel):
@@ -104,6 +107,8 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                     destination=row["destination"],
                     bot=row["bot"],
                     push=row["push_enabled"],
+                    automation=shown.automation,
+                    automation_input=shown.automation_input,
                     message_template=row["template"],
                     uses_default_message=row["template"] == (CONDITION_DEFAULT if row["kind"] == "condition" else EVENT_DEFAULT),
                     cooldown_seconds=row["cooldown_seconds"],
@@ -136,8 +141,22 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         return FiresOut(
             rule_id=rule_id,
             fires=[
-                FireOut(at=row["created_at"], state=row["state"], reason=row["reason"], text=" ".join(row["text"].split())[:TEXT_CHARS])
+                FireOut(
+                    at=row["created_at"],
+                    state=row["state"],
+                    reason=row["reason"],
+                    text=" ".join(row["text"].split())[:TEXT_CHARS],
+                    automation=_automation_of(row),
+                )
                 for row in fired
             ],
             checks=[CheckOut(at=row["checked_at"], what=row["outcome"], reason=row["reason"]) for row in looked],
         )
+
+
+def _automation_of(row) -> str | None:
+    if row["automation_state"] == "started":
+        return f"started run {row['automation_run_id']}"
+    if row["automation_state"] == "refused":
+        return f"refused: {row['automation_reason']}"
+    return None

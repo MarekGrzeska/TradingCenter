@@ -45,6 +45,29 @@ def render(template: str, values: Mapping[str, Any], *, limit: int = LIMIT) -> s
     return text
 
 
+# An automation's input is a field, not a message: a URL cut in the middle is a different URL.
+INPUT_LIMIT = 2000
+
+
+def fill_input(recipe: Mapping[str, str], values: Mapping[str, Any]) -> dict[str, Any]:
+    """An automation's input from its rule's recipe. A field that is one slot alone keeps the value's own type, so an
+    integer attribute fills an integer field; a field whose slots are all empty is left out, for the automation's default
+    or its refusal to name."""
+    filled: dict[str, Any] = {}
+    for field, recipe_text in recipe.items():
+        alone = _SLOT.fullmatch(recipe_text.strip())
+        if alone is not None:
+            value = values.get(alone.group(1).strip())
+            if value is None or value == "":
+                continue
+            filled[field] = _text(value) if isinstance(value, list) else value
+            continue
+        text = render(recipe_text, values, limit=INPUT_LIMIT)
+        if text:
+            filled[field] = text
+    return filled
+
+
 def parts(text: str, *, limit: int = PART) -> list[str]:
     """The message as the messages it is sent in, each within `limit`: cut at the last paragraph that fits, else the last
     line, else the last word — a hard cut only for a word longer than a message."""

@@ -60,9 +60,12 @@ its own yet; a separate secret is one entry and one edit the day that matters.
 ## The news
 
 Headlines from free RSS feeds, kept apart from the posts (`news_items`, `news_sources`): a post is read by a
-model and may be announced, a headline is neither yet. **Nothing reads them but a screen.**
+model and may be announced, a headline is neither yet. **Nothing reads them but a screen** — except the headlines of
+a feed flagged `announce` (`comparic` alone today): each new one is handed to the alerts package as
+`social.news.arrived` (`source`, `publisher`, `author`, `title`, `url`) after the pass that stored it, marked only once
+taken, and only within six hours of its publication, so a feed's first fetch does not announce its backlog.
 
-`news/sources.py` is the whole list — 15 feeds today, Iran and the Middle East first. **Adding one is a line
+`news/sources.py` is the whole list — 16 feeds today, Iran and the Middle East first. **Adding one is a line
 there**, reviewed like any change; nothing decides at runtime what is fetched. A short loop
 (`SOCIAL_NEWS_TICK_SECONDS`, 30) fetches whichever feeds have passed their own interval, four at a time,
 conditionally where the feed sends validators. A feed that refuses, times out or changes shape is *that feed's*

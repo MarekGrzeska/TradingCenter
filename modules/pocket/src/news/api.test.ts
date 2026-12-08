@@ -9,6 +9,7 @@ const item: Item = {
   source: "reuters",
   external_id: "https://x/1",
   publisher: "Reuters",
+  author: "",
   title: "Oil jumps",
   summary: "",
   content: "",

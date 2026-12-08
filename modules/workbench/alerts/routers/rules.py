@@ -61,6 +61,9 @@ async def history(request: Request, rule_id: int) -> HistoryOut:
                 text=row["text"],
                 push_state=row["push_state"],
                 push_reason=row["push_reason"],
+                automation_state=row["automation_state"],
+                automation_run_id=row["automation_run_id"],
+                automation_reason=row["automation_reason"],
             ) for row in fired],
         checks=[CheckOut(at=row["checked_at"], outcome=row["outcome"], reason=row["reason"]) for row in looked],
     )

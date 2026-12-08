@@ -175,6 +175,9 @@ export interface RuleForm {
   mode: Mode;
   maxPerHour: string;
   enabled: boolean;
+  /** Set in the terminal and carried untouched here: a rule saved from the phone keeps the automation it starts. */
+  automation: string | null;
+  automationInput: Record<string, string>;
 }
 
 export const recipientNames = (catalog: Catalog): string[] => [...new Set(catalog.destinations.map((one) => one.name))];
@@ -209,6 +212,8 @@ export function blankForm(catalog: Catalog): RuleForm {
     mode: "repeat",
     maxPerHour: "",
     enabled: true,
+    automation: null,
+    automationInput: {},
   };
 }
 
@@ -228,6 +233,8 @@ export function formFrom(rule: RuleIn | Rule, catalog: Catalog): RuleForm {
     mode: rule.mode,
     maxPerHour: rule.max_per_hour == null ? "" : String(rule.max_per_hour),
     enabled: rule.enabled,
+    automation: rule.automation ?? null,
+    automationInput: rule.automation_input ?? {},
   };
   const source = rule.source;
   if (source.kind === "condition") {
@@ -280,6 +287,8 @@ export function inputFrom(form: RuleForm, catalog: Catalog): RuleIn {
     mode: form.mode,
     max_per_hour: numberOrNull(form.maxPerHour),
     enabled: form.enabled,
+    automation: form.automation,
+    automation_input: form.automationInput,
   };
   if (form.kind === "condition") {
     const tool = catalog.tools.find((one) => one.name === form.tool);
@@ -314,7 +323,7 @@ export function formProblem(form: RuleForm, catalog: Catalog): string | null {
   if (form.kind === "condition" && form.tool === "") return "Wybierz, co sprawdzać.";
   if (form.kind === "condition" && form.threshold.trim() === "") return "Podaj próg.";
   if (form.kind === "event" && form.eventType === "") return "Wybierz zdarzenie.";
-  if (form.destination === "" && !form.push) return "Reguła nikogo nie powiadomi: włącz push albo wybierz adresata Telegrama.";
+  if (form.destination === "" && !form.push && form.automation === null) return "Reguła nikogo nie powiadomi: włącz push albo wybierz adresata Telegrama.";
   if (form.destination !== "" && form.bot === "" && botsOf(form.destination, catalog).length > 1) return "Wybierz bota, którym ma przyjść alert.";
   return null;
 }
@@ -396,6 +405,13 @@ export const FIRE_LABEL: Record<Schemas["FireOut"]["state"], string> = {
   throttled: "zdławiona",
   undeliverable: "nie do doręczenia",
 };
+
+/** What a fire did with its rule's automation, for the history; empty for a rule that starts none. */
+export function automationLine(fire: Schemas["FireOut"]): string {
+  if (fire.automation_state === "started") return ` · bieg${fire.automation_run_id == null ? "" : ` #${fire.automation_run_id}`} uruchomiony`;
+  if (fire.automation_state === "refused") return ` · bieg odrzucony (${fire.automation_reason ?? ""})`;
+  return "";
+}
 
 export const PUSH_LABEL: Record<NonNullable<Schemas["FireOut"]["push_state"]>, string> = {
   pending: "czeka",

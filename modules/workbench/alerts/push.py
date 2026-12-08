@@ -38,8 +38,11 @@ def body_of(text: str) -> str:
     return flat if len(flat) <= BODY_LIMIT else flat[: BODY_LIMIT - 1].rstrip() + "…"
 
 
-def link_of(*, instrument: str | None, interval: str | None, fire_id: int) -> str:
-    """Where the tap goes: the chart of the instrument the alert is about, or the fire in Signals when it names none."""
+def link_of(*, instrument: str | None, interval: str | None, fire_id: int, artifact_id: int | None = None) -> str:
+    """Where the tap goes: the artifact an event says a run left, the chart of the instrument the alert is about, or the
+    fire in Signals when it names neither."""
+    if artifact_id is not None:
+        return f"tradingcenter://artifacts/{artifact_id}"
     if instrument:
         query = f"?interval={quote(interval)}" if interval else ""
         return f"tradingcenter://chart/{quote(instrument)}{query}"

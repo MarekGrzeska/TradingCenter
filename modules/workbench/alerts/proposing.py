@@ -7,6 +7,7 @@ import logging
 from datetime import UTC, datetime
 
 from . import drafts, known, rules, store, writing
+from .automations import AutomationsUnreachable
 from .contract import DraftOut
 from .gateway import GatewayUnreachable
 from .routers import deps
@@ -48,7 +49,7 @@ async def propose(state, sentence: str, rule_id: int | None = None, *, push_enab
         try:
             everything = await known.known(state, conn)
             recipients = await known.recipients_of(state.gateway) or []
-        except GatewayUnreachable as err:
+        except (GatewayUnreachable, AutomationsUnreachable) as err:
             raise Refused(503, str(err)) from err
 
     tools = await known.tools_of(state.tools)

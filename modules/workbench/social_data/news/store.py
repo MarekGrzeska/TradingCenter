@@ -11,7 +11,7 @@ from .models import FeedItem, NewsItem, SourceFigures, SourceRow
 
 _ITEM_COLUMNS = """
     source, external_id, publisher, title, summary, url,
-    published_at, first_seen_at, previous_fetch_at, kept_at, content
+    published_at, first_seen_at, previous_fetch_at, kept_at, content, author
 """
 
 # The contract's order: newest by publication, and by first sight where the feed gave no time.
@@ -44,6 +44,7 @@ async def insert_items(
     *,
     seen_at: datetime,
     previous_fetch_at: datetime | None,
+    announce: bool = False,
 ) -> int:
     """New headlines inserted, the rest ignored. `DO NOTHING`: the moment of first sight is a measurement,
     and a feed rewriting an item's title or time must not move it."""
@@ -55,12 +56,12 @@ async def insert_items(
         """
         INSERT INTO news_items (
             source, external_id, publisher, title, summary, url,
-            published_at, first_seen_at, previous_fetch_at, content
+            published_at, first_seen_at, previous_fetch_at, content, author, to_announce
         )
-        SELECT $1, external_id, publisher, title, summary, url, published_at, $2, $3, content
+        SELECT $1, external_id, publisher, title, summary, url, published_at, $2, $3, content, author, $12
         FROM unnest(
-            $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::timestamptz[], $10::text[]
-        ) AS t(external_id, publisher, title, summary, url, published_at, content)
+            $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::timestamptz[], $10::text[], $11::text[]
+        ) AS t(external_id, publisher, title, summary, url, published_at, content, author)
         ON CONFLICT (source, external_id) DO NOTHING
         RETURNING id
         """,
@@ -74,8 +75,31 @@ async def insert_items(
         [item.url for item in unique],
         [item.published_at for item in unique],
         [item.content for item in unique],
+        [item.author for item in unique],
+        announce,
     )
     return len(rows)
+
+
+async def items_to_announce(conn: Conn, *, since: datetime, limit: int) -> list[tuple[int, NewsItem]]:
+    """Headlines of an announcing feed not yet handed over, oldest first. Only those published (or, with no time, first
+    seen) since `since`: a feed's first fetch brings its whole backlog, and yesterday's article is not news."""
+    rows = await conn.fetch(
+        f"""
+        SELECT id, {_ITEM_COLUMNS}
+        FROM news_items
+        WHERE to_announce AND announced_at IS NULL AND first_seen_at >= $1 AND {_ORDER} >= $1
+        ORDER BY first_seen_at, id
+        LIMIT $2
+        """,
+        since,
+        limit,
+    )
+    return [(row["id"], NewsItem(**{k: v for k, v in dict(row).items() if k != "id"})) for row in rows]
+
+
+async def mark_announced(conn: Conn, item_id: int, *, at: datetime) -> None:
+    await conn.execute("UPDATE news_items SET announced_at = $2 WHERE id = $1", item_id, at)
 
 
 async def record_success(

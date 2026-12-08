@@ -11,6 +11,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from . import reach, template
+from .automations import ABSENT, Shape
 from .catalog import NUMBER_TYPES, CatalogTool, json_type, number_fields, usable
 from .contract import ConditionSource, Defect, EventSource, FilterTerm, RuleIn
 from .reach import Reach
@@ -26,6 +27,8 @@ OPS_BY_TYPE: dict[str, tuple[str, ...]] = {
 }
 
 CONDITION_RESERVED = ("rule", "value", "threshold", "comparison", "tool", "field")
+# A run that ends is announced as this; a rule on it that starts a run is a loop, refused when written.
+RUN_FINISHED = "automations.run.finished"
 EVENT_RESERVED = ("rule", "text", "type")
 
 
@@ -39,6 +42,8 @@ class Known:
     # nothing. A rule written then is not refused for a thing nobody could verify.
     destinations: Reach | None
     min_interval_seconds: int
+    # Every automation and what it takes; `None` where the automations package is not part of this process.
+    automations: Mapping[str, Shape] | None = None
 
 
 def validate(rule: RuleIn, known: Known) -> list[Defect]:
@@ -57,13 +62,58 @@ def validate(rule: RuleIn, known: Known) -> list[Defect]:
     allowed = template_slots(rule, known)
     for slot in template.unknown_slots(effective_template(rule), allowed):
         defects.append(Defect(field="template", message=f"{{{slot}}} is not something this rule can fill in; it can fill {', '.join(sorted(allowed))}"))
+    defects += automation_defects(rule, known, allowed)
+    return defects
+
+
+def automation_defects(rule: RuleIn, known: Known, allowed: list[str]) -> list[Defect]:
+    """The automation a rule starts exists, its recipe fills what the automation cannot run without, and every slot of the
+    recipe is one this rule can fill."""
+    if rule.automation is None:
+        if rule.automation_input:
+            return [Defect(field="automation_input", message="an input with no automation to give it to starts nothing")]
+        return []
+    source = rule.source
+    if isinstance(source, EventSource) and source.event_type == RUN_FINISHED:
+        return [
+            Defect(
+                field="automation",
+                message=f"a rule on {RUN_FINISHED} may not start an automation: a run that starts a run when it ends is a loop",
+            )
+        ]
+    if known.automations is None:
+        return [Defect(field="automation", message=ABSENT)]
+    shape = known.automations.get(rule.automation)
+    if shape is None:
+        offered = ", ".join(sorted(known.automations)) or "none"
+        return [Defect(field="automation", message=f"there is no automation {rule.automation!r}; there are: {offered}")]
+    defects: list[Defect] = []
+    for name in shape.required:
+        if name not in rule.automation_input:
+            defects.append(Defect(field=f"automation_input.{name}", message=f"{rule.automation!r} cannot run without {name!r}"))
+    for name, recipe in rule.automation_input.items():
+        if name not in shape.fields:
+            defects.append(Defect(field=f"automation_input.{name}", message=f"{rule.automation!r} takes no input {name!r}"))
+            continue
+        for slot in template.unknown_slots(recipe, allowed):
+            defects.append(
+                Defect(
+                    field=f"automation_input.{name}",
+                    message=f"{{{slot}}} is not something this rule can fill in; it can fill {', '.join(sorted(allowed))}",
+                )
+            )
     return defects
 
 
 def channel_defects(rule: RuleIn) -> list[Defect]:
     """A rule with no way to tell anyone is always quiet, and looks exactly like a rule whose level was not reached."""
-    if rule.destination is None and not rule.push_enabled:
-        return [Defect(field="destination", message="the rule tells nobody: choose a Telegram recipient, switch push on, or both")]
+    if rule.destination is None and not rule.push_enabled and rule.automation is None:
+        return [
+            Defect(
+                field="destination",
+                message="the rule tells nobody and starts nothing: choose a Telegram recipient, switch push on or name an automation",
+            )
+        ]
     if rule.destination is None and rule.bot is not None:
         return [Defect(field="bot", message=f"@{rule.bot} is a Telegram bot, and this rule has no Telegram recipient")]
     return []

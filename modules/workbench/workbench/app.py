@@ -92,6 +92,40 @@ def _alerts_client(caller: str):
 
 
 @asynccontextmanager
+async def _alerts_serving(alerts_settings, tools: AlertTools):
+    """The alerts package with its two clients — the door to Telegram and the automations package — or nothing where it
+    is not mounted. The automations package is entered later than this; a fire asking before then is tried again."""
+    if alerts_app is None or alerts_settings is None:
+        yield
+        return
+    async with (
+        telegram_client(telegram_app, "the alerts package") as telegram,
+        (
+            package_client(automations_app, "the alerts package", "http://automations.in-process")
+            if automations_app is not None
+            else nullcontext(None)
+        ) as automations_client,
+        alerts.app.serving(
+            alerts_app, alerts_settings, tools=tools, telegram=telegram, automations=automations_client, hold_clock=True
+        ),
+    ):
+        yield
+
+
+@asynccontextmanager
+async def _automations_serving(automations_settings):
+    """The automations package with its client over the alerts package, or nothing where it is not mounted."""
+    if automations_app is None or automations_settings is None:
+        yield
+        return
+    async with (
+        _alerts_client("the automations package") as alerts_client,
+        automations.app.serving(automations_app, automations_settings, alerts_client=alerts_client),
+    ):
+        yield
+
+
+@asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = Settings()  # type: ignore[call-arg]
     conversation_settings = settings.for_conversation()
@@ -188,21 +222,9 @@ async def lifespan(app: FastAPI):
         telegram_gateway.app.serving(telegram_app, telegram_settings),
         # After the door, before every package that publishes: what an archive announces at start has to find the
         # rules already there. Entered only when mounted, like the YouTube archive below.
-        (
-            telegram_client(telegram_app, "the alerts package")
-            if alerts_app is not None
-            else nullcontext(None)
-        ) as alerts_telegram,
-        (
-            alerts.app.serving(
-                alerts_app,
-                alerts_settings,
-                tools=AlertTools({**alert_servers, "chart": chart_tools.build_alert_server(conversation_pool, market_tools)}),
-                telegram=alerts_telegram,
-                hold_clock=True,
-            )
-            if alerts_app is not None and alerts_settings is not None
-            else nullcontext()
+        _alerts_serving(
+            alerts_settings,
+            AlertTools({**alert_servers, "chart": chart_tools.build_alert_server(conversation_pool, market_tools)}),
         ),
         _alerts_client("the post archive") as social_alerts,
         polymarket_data.app.serving(polymarket_app, polymarket_settings),
@@ -232,11 +254,7 @@ async def lifespan(app: FastAPI):
             if strategies_app is not None and strategies_settings is not None
             else nullcontext()
         ),
-        (
-            automations.app.serving(automations_app, automations_settings)
-            if automations_app is not None and automations_settings is not None
-            else nullcontext()
-        ),
+        _automations_serving(automations_settings),
         team_tools_serving(team_tools_app, team_tools, settings),
         chart_tools.serving(chart_tools_app, conversation_pool, market_tools, settings),
         claude_code_tools.serving(claude_code_app, conversation_pool, claude_code_relay, settings),

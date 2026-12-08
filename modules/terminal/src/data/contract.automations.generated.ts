@@ -226,7 +226,11 @@ export interface paths {
          */
         get: operations["list_runs_runs_get"];
         put?: never;
-        post?: never;
+        /**
+         * Start For Alert
+         * @description The alerts package's door: one fire, one run, however often the fire asks. Every refusal is final for that fire.
+         */
+        post: operations["start_for_alert_runs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -373,6 +377,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlertRunIn
+         * @description A run a rule of the alerts package asked for: never from outside this process.
+         */
+        AlertRunIn: {
+            /** Automation */
+            automation: string;
+            /** Input */
+            input?: {
+                [key: string]: string | number | boolean;
+            };
+            /**
+             * Source Key
+             * @description one fire, at most one run
+             */
+            source_key: string;
+        };
         /**
          * ArtifactBodyOut
          * @description The body as data: a client renders it in a frame of its own, never as a page served from this origin.
@@ -1406,6 +1427,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_for_alert_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
                 };
             };
         };

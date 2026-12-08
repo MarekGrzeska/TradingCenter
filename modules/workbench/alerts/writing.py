@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import asyncpg
 
 from . import conditions, known, store
+from .automations import AutomationsUnreachable
 from .catalog import ToolSource
 from .conditions import Look
 from .contract import Author, ConditionSource, Defect, RuleIn
@@ -130,6 +131,8 @@ async def _checked(state, rule: RuleIn) -> tuple[Reach | None, Look | None]:
             everything = await known.known(state, conn)
         except GatewayUnreachable as err:
             raise Refused(503, f"{err} — the recipient could not be checked, so nothing was saved") from err
+        except AutomationsUnreachable as err:
+            raise Refused(503, f"{err} — the automation could not be checked, so nothing was saved") from err
     defects = validate(rule, everything)
     if defects:
         raise _refused(defects)

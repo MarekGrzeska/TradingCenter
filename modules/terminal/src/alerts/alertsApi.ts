@@ -60,6 +60,10 @@ export interface RuleInput {
   mode: Mode;
   maxPerHour: number | null;
   enabled: boolean;
+  /** An automation to start each time the rule goes off; `null` for a rule that only tells. */
+  automation: string | null;
+  /** Its input, each field a template over the same slots the message can use. */
+  automationInput: Record<string, string>;
 }
 
 export interface Defect {
@@ -125,6 +129,14 @@ export interface Recipient {
   receives: boolean;
 }
 
+export interface AutomationChoice {
+  name: string;
+  enabled: boolean;
+  fields: string[];
+  /** The fields it cannot run without: the rule's input must fill each. */
+  required: string[];
+}
+
 export interface Catalog {
   tools: CatalogTool[];
   eventTypes: CatalogEventType[];
@@ -140,6 +152,9 @@ export interface Catalog {
   pushing: boolean;
   /** The phones a push goes to. */
   devices: number;
+  /** `false` where the automations package is not part of the workbench: a rule cannot start one. */
+  automating: boolean;
+  automations: AutomationChoice[];
 }
 
 export interface PackageState {
@@ -158,6 +173,8 @@ export interface Fire {
   state: FireState;
   reason: string | null;
   text: string;
+  /** What became of the automation the fire started, apart from Telegram and push; `null` when it starts none. */
+  automation: { state: "started"; runId: number | null } | { state: "refused"; reason: string } | null;
 }
 
 export interface Check {
@@ -239,6 +256,8 @@ function inputOnTheWire(input: RuleInput): Schemas["RuleIn"] {
     mode: input.mode,
     max_per_hour: input.maxPerHour,
     enabled: input.enabled,
+    automation: input.automation,
+    automation_input: input.automationInput,
   };
 }
 
@@ -254,6 +273,8 @@ function inputFromTheWire(raw: Schemas["RuleIn"]): RuleInput {
     mode: raw.mode,
     maxPerHour: raw.max_per_hour ?? null,
     enabled: raw.enabled,
+    automation: raw.automation ?? null,
+    automationInput: raw.automation_input ?? {},
   };
 }
 
@@ -282,7 +303,15 @@ function mapRule(raw: Schemas["RuleOut"]): Rule {
     updatedAt: new Date(raw.updated_at),
     lastValue: raw.last_value,
     lastValueAt: raw.last_value_at ? new Date(raw.last_value_at) : null,
+    automation: raw.automation ?? null,
+    automationInput: raw.automation_input ?? {},
   };
+}
+
+function automationOfFire(raw: Schemas["FireOut"]): Fire["automation"] {
+  if (raw.automation_state === "started") return { state: "started", runId: raw.automation_run_id ?? null };
+  if (raw.automation_state === "refused") return { state: "refused", reason: raw.automation_reason ?? "" };
+  return null;
 }
 
 /** The fields a refusal named, when it named any. The body is whatever the back end wrote, so its shape is checked. */
@@ -379,6 +408,13 @@ export function createAlertsApi(httpBase: string, identity: Identity = noIdentit
         drafting: raw.drafting,
         pushing: raw.pushing,
         devices: raw.devices,
+        automating: raw.automating ?? false,
+        automations: (raw.automations ?? []).map((one) => ({
+          name: one.name,
+          enabled: one.enabled,
+          fields: one.fields,
+          required: one.required,
+        })),
       };
     },
 
@@ -389,7 +425,13 @@ export function createAlertsApi(httpBase: string, identity: Identity = noIdentit
     async history(id, signal) {
       const raw = await http.json<Schemas["HistoryOut"]>(`${httpBase}/rules/${id}/history`, { signal });
       return {
-        fires: raw.fires.map((one) => ({ at: new Date(one.at), state: one.state, reason: one.reason, text: one.text })),
+        fires: raw.fires.map((one) => ({
+          at: new Date(one.at),
+          state: one.state,
+          reason: one.reason,
+          text: one.text,
+          automation: automationOfFire(one),
+        })),
         checks: raw.checks.map((one) => ({ at: new Date(one.at), outcome: one.outcome, reason: one.reason })),
       };
     },

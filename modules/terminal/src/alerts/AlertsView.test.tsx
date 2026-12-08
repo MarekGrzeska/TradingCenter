@@ -36,6 +36,8 @@ const CATALOG: Catalog = {
   drafting: true,
   pushing: true,
   devices: 1,
+  automating: false,
+  automations: [],
 };
 
 function state(overrides: Partial<PackageState> = {}): PackageState {
@@ -85,6 +87,8 @@ function rule(overrides: Partial<Rule> = {}): Rule {
     updatedAt: new Date("2026-10-18T10:00:00Z"),
     lastValue: null,
     lastValueAt: null,
+    automation: null,
+    automationInput: {},
     ...overrides,
   };
 }
@@ -242,6 +246,8 @@ describe("AlertsView", () => {
         mode: "repeat" as const,
         maxPerHour: null,
         enabled: true,
+        automation: null,
+        automationInput: {},
       },
       defects: [{ field: "destination", message: "zdanie nie mówi, kogo powiadomić" }],
       notes: [],
@@ -342,7 +348,7 @@ describe("AlertsView", () => {
   it("shows a fire the cap held back as held back, with the reason", async () => {
     const client = api([rule()], {
       history: vi.fn(async () => ({
-        fires: [{ at: new Date("2026-10-18T12:00:00Z"), state: "throttled" as const, reason: "the rule has already told 20 times in the last hour", text: "EURUSD powyżej 1,10: 1.1021" }],
+        fires: [{ at: new Date("2026-10-18T12:00:00Z"), state: "throttled" as const, reason: "the rule has already told 20 times in the last hour", text: "EURUSD powyżej 1,10: 1.1021", automation: null }],
         checks: [],
       })),
     });
@@ -377,10 +383,28 @@ describe("AlertsView", () => {
     expect(screen.getByRole("button", { name: "Zaproponuj regułę" })).toBeDisabled();
   });
 
+  it("marks a rule that starts an automation and shows the run each fire started or why it was refused", async () => {
+    const client = api([rule({ automation: "psv-us100", destination: null })], {
+      history: vi.fn(async () => ({
+        fires: [
+          { at: new Date("2026-12-09T05:41:00Z"), state: "delivered" as const, reason: null, text: "Strategia PSV", automation: { state: "started" as const, runId: 41 } },
+          { at: new Date("2026-12-08T05:41:00Z"), state: "refused" as const, reason: null, text: "Strategia PSV", automation: { state: "refused" as const, reason: "the daily ceiling of 20 runs is reached" } },
+        ],
+        checks: [],
+      })),
+    });
+    render(<AlertsView api={client} />);
+
+    expect(await screen.findByText(/▶ psv-us100/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Historia" }));
+    expect(await screen.findByText(/bieg #41 uruchomiony/)).toBeInTheDocument();
+    expect(screen.getByText(/bieg odrzucony: the daily ceiling of 20 runs is reached/)).toBeInTheDocument();
+  });
+
   it("shows what became of a rule, including the times it could not look", async () => {
     const client = api([rule()], {
       history: vi.fn(async () => ({
-        fires: [{ at: new Date("2026-10-18T12:00:00Z"), state: "delivered" as const, reason: null, text: "EURUSD powyżej 1,10: 1.1021" }],
+        fires: [{ at: new Date("2026-10-18T12:00:00Z"), state: "delivered" as const, reason: null, text: "EURUSD powyżej 1,10: 1.1021", automation: null }],
         checks: [{ at: new Date("2026-10-18T11:00:00Z"), outcome: "unavailable" as const, reason: "market-data could not answer" }],
       })),
     });

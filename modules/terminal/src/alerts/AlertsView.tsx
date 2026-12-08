@@ -15,7 +15,7 @@ import {
   type Rule,
 } from "./alertsApi";
 import { DeleteRuleDialog, RuleDialog, type Start } from "./dialogs";
-import { CHECK_LABEL, FIRE_LABEL, authorBadge, blankForm, describeSource, formFrom, lastValueOf, statusOf, warnings } from "./present";
+import { CHECK_LABEL, FIRE_LABEL, authorBadge, automationOfFire, blankForm, describeSource, formFrom, lastValueOf, statusOf, warnings } from "./present";
 
 /**
  * Who is told what, and why not. **The question is "will I be told, and if not, why"**: every rule says what it watches in
@@ -54,6 +54,8 @@ const NO_CATALOG: Catalog = {
   drafting: false,
   pushing: false,
   devices: 0,
+  automating: false,
+  automations: [],
 };
 
 interface StateRead {
@@ -283,9 +285,14 @@ export function AlertsView({ api }: { api?: AlertsApi } = {}) {
               <p className="text-xs text-ink-secondary">{describeSource(rule.source)}</p>
               {reading && <p className={`text-xs ${reading.stale ? "text-warning" : "text-ink-faint"}`}>{reading.text}</p>}
               <p className="text-xs text-ink-faint">
-                → {rule.destination ?? "tylko push"}
+                → {rule.destination ?? (rule.pushEnabled ? "tylko push" : "nikogo")}
                 {rule.bot && ` przez @${rule.bot}`}
                 {rule.destination !== null && rule.pushEnabled && " + push"}
+                {rule.automation !== null && (
+                  <span className="ml-1 rounded bg-primary-soft px-1 text-primary" title="uruchamia automatyzację przy każdym odpaleniu">
+                    ▶ {rule.automation}
+                  </span>
+                )}
                 {rule.lastFiredAt && ` · ostatnio odpaliła ${rule.lastFiredAt.toLocaleString("pl-PL")}`}
               </p>
               {rule.defects.map((one) => (
@@ -349,6 +356,7 @@ function HistoryPanel({ api, rule }: { api: AlertsApi; rule: Rule }) {
         <p key={`f${one.at.toISOString()}${one.text}`} className="text-ink-secondary">
           {one.at.toLocaleString("pl-PL")} — {FIRE_LABEL[one.state]}
           {one.reason ? ` (${one.reason})` : ""}: {one.text.split("\n")[0]}
+          {automationOfFire(one) && <span className="block pl-4 text-ink-faint">▶ {automationOfFire(one)}</span>}
         </p>
       ))}
       {checks.map((one) => (

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 
+from .automations import Automations, Shape
 from .catalog import CatalogTool, ToolSource
 from .gateway import Gateway, GatewayUnreachable, Recipient
 from .reach import Reach
@@ -42,7 +43,13 @@ async def known(state, conn) -> Known:
         event_types=await event_schemas(conn),
         destinations=reach_of(recipients),
         min_interval_seconds=state.settings.min_interval_seconds,
+        automations=await automations_of(getattr(state, "automations", None)),
     )
+
+
+async def automations_of(source: Automations | None) -> dict[str, Shape] | None:
+    """`None` where there is no automations package; one that is there and does not answer is the caller's error."""
+    return None if source is None else await source.shapes()
 
 
 # The one tool read for the pairs the archive follows. Optional: a process without it offers no instrument list, and the

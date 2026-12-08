@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 import asyncpg
 
 from . import store, template
+from .automations import ABSENT, Automations, AutomationsUnreachable
 from .config import Settings
 from .gateway import Gateway, Sent
 from .push import NOT_CONFIGURED, ApnsSender, body_of, link_of
@@ -40,14 +41,30 @@ class PushOutcome:
     reason: str | None = None
 
 
+@dataclass(frozen=True)
+class StartOutcome:
+    """What became of the run a fire asks for: `wait` when the package did not answer, otherwise `state` (`started` or
+    `refused`, both final) — or `None` for a rule that starts nothing."""
+
+    wait: str | None = None
+    state: str | None = None
+    reason: str | None = None
+
+
 class Deliverer:
     def __init__(
-        self, pool: asyncpg.Pool, settings: Settings, gateway: Gateway | None, pusher: ApnsSender | None = None
+        self,
+        pool: asyncpg.Pool,
+        settings: Settings,
+        gateway: Gateway | None,
+        pusher: ApnsSender | None = None,
+        automations: Automations | None = None,
     ) -> None:
         self._pool = pool
         self._settings = settings
         self._gateway = gateway
         self._pusher = pusher
+        self._automations = automations
 
     @property
     def delivering(self) -> bool:
@@ -74,13 +91,14 @@ class Deliverer:
             await self._give_up(row, "abandoned", "the rule was switched off before this was sent")
             return
         telegram = row["destination"] is not None
-        # The throttle sits before the push as well as the message: one ceiling per rule, whichever way it tells.
+        # The throttle sits before the run and the push as well as the message: one ceiling per rule, however it tells.
         if (self._gateway is not None or not telegram) and row["parts_sent"] == 0 and await self._throttled(row, now):
             return
+        started = await self._start(row)
         pushed = await self._push(row, now)
-        push_wait = pushed.wait
+        push_wait = pushed.wait or started.wait
         if not telegram:
-            await self._settle_by_push(row, now, pushed)
+            await self._settle_without_telegram(row, now, pushed, started)
             return
         if self._gateway is None:
             if push_wait:
@@ -112,19 +130,53 @@ class Deliverer:
                 await store.settle_fire(conn, row["id"], state="refused", reason=sent.reason)
                 await store.reopen_once_rule(conn, row["rule_id"])
 
-    async def _settle_by_push(self, row: asyncpg.Record, now: datetime, pushed: PushOutcome) -> None:
-        """A rule with no Telegram recipient: the fire is what became of its push."""
-        if pushed.wait is not None:
-            await self._retry(row, now, pushed.wait)
+    async def _settle_without_telegram(
+        self, row: asyncpg.Record, now: datetime, pushed: PushOutcome, started: StartOutcome
+    ) -> None:
+        """A rule with no Telegram recipient: the fire is what became of its push and its run — told if either landed."""
+        wait = pushed.wait or started.wait
+        if wait is not None:
+            await self._retry(row, now, wait)
             return
         async with self._pool.acquire() as conn, conn.transaction():
-            if pushed.state == "delivered":
+            if pushed.state == "delivered" or started.state == "started":
                 await store.settle_fire(conn, row["id"], state="delivered", now=now)
                 if row["mode"] == "once":
                     await store.finish_once_rule(conn, row["rule_id"], "fired")
-            else:
-                await store.settle_fire(conn, row["id"], state="undeliverable", reason=f"push: {pushed.reason or pushed.state}")
-                await store.reopen_once_rule(conn, row["rule_id"])
+                return
+            reasons = []
+            if pushed.state is not None:
+                reasons.append(f"push: {pushed.reason or pushed.state}")
+            if started.state is not None:
+                reasons.append(f"automation: {started.reason or started.state}")
+            alone = pushed.state is None and started.state == "refused"
+            await store.settle_fire(conn, row["id"], state="refused" if alone else "undeliverable", reason="; ".join(reasons))
+            await store.reopen_once_rule(conn, row["rule_id"])
+
+    async def _start(self, row: asyncpg.Record) -> StartOutcome:
+        """Asks for the fire's run, once it has an answer never again: the key is the fire's, so a retry after a lost
+        answer finds the run it made rather than making a second."""
+        if row["automation"] is None:
+            return StartOutcome()
+        if row["automation_state"] in ("started", "refused"):
+            return StartOutcome(state=row["automation_state"], reason=row["automation_reason"])
+        if self._automations is None:
+            return await self._settle_start(row, "refused", reason=ABSENT)
+        given = store.json_of(row["automation_input"]) or {}
+        try:
+            started = await self._automations.start(row["automation"], given, fire_id=row["id"])
+        except AutomationsUnreachable as err:
+            return StartOutcome(wait=str(err))
+        if started.run_id is not None:
+            return await self._settle_start(row, "started", run_id=started.run_id)
+        return await self._settle_start(row, "refused", reason=started.refusal)
+
+    async def _settle_start(
+        self, row: asyncpg.Record, state: str, *, run_id: int | None = None, reason: str | None = None
+    ) -> StartOutcome:
+        async with self._pool.acquire() as conn:
+            await store.settle_automation(conn, row["id"], state=state, run_id=run_id, reason=reason)
+        return StartOutcome(state=state, reason=reason)
 
     async def _retry(self, row: asyncpg.Record, now: datetime, reason: str) -> None:
         wait = min(FIRST_RETRY_SECONDS * 2 ** (row["attempts"] - 1), LONGEST_RETRY_SECONDS)
@@ -140,7 +192,7 @@ class Deliverer:
         if self._pusher is None:
             return await self._settle_push(row, "undeliverable", NOT_CONFIGURED)
         instrument, interval = _subject(row)
-        link = link_of(instrument=instrument, interval=interval, fire_id=row["id"])
+        link = link_of(instrument=instrument, interval=interval, fire_id=row["id"], artifact_id=_artifact(row))
         landed, wait, last = await self._to_devices(title=row["rule_name"], body=body_of(row["text"]), link=link)
         if landed is None:
             return await self._settle_push(row, "undeliverable", "no device is registered")
@@ -164,6 +216,8 @@ class Deliverer:
     async def _give_up(self, row: asyncpg.Record, state: str, reason: str) -> None:
         if row["push_enabled"] and row["push_state"] in (None, "pending"):
             await self._settle_push(row, "failed", reason)
+        if row["automation"] is not None and row["automation_state"] is None:
+            await self._settle_start(row, "refused", reason=reason)
         async with self._pool.acquire() as conn, conn.transaction():
             await store.settle_fire(conn, row["id"], state=state, reason=reason)
             await store.reopen_once_rule(conn, row["rule_id"])
@@ -182,6 +236,9 @@ class Deliverer:
             await store.settle_fire(conn, row["id"], state="throttled", reason=f"the rule has already told {cap} times in the last hour")
             skipped = await store.throttled_since(conn, row["rule_id"], hour_ago)
         by_push = row["destination"] is None
+        if by_push and not row["push_enabled"]:
+            # A rule that only starts an automation has nobody to tell that it is throttled; the history says it.
+            return True
         if (self._pusher if by_push else self._gateway) is None:
             return True
         async with self._pool.acquire() as conn:
@@ -215,6 +272,13 @@ def _subject(row: asyncpg.Record) -> tuple[str | None, str | None]:
         instrument = named[0] if isinstance(named, list) and named else None
     interval = arguments.get("resolution") or arguments.get("interval")
     return (instrument if isinstance(instrument, str) else None, interval if isinstance(interval, str) else None)
+
+
+def _artifact(row: asyncpg.Record) -> int | None:
+    """The artifact an event says it is about — a finished run's — which is what the operator opens it to read."""
+    attributes = store.json_of(row["event_attributes"]) or {}
+    found = attributes.get("artifact_id")
+    return found if isinstance(found, int) and not isinstance(found, bool) else None
 
 
 async def to_devices(

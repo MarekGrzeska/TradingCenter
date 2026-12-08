@@ -64,6 +64,8 @@ const INPUT: RuleInput = {
   mode: "repeat",
   maxPerHour: null,
   enabled: true,
+  automation: "psv-us100",
+  automationInput: { url: "{url}" },
 };
 
 describe("rules", () => {
@@ -111,6 +113,8 @@ describe("rules", () => {
       mode: "repeat",
       max_per_hour: null,
       enabled: true,
+      automation: "psv-us100",
+      automation_input: { url: "{url}" },
     });
   });
 

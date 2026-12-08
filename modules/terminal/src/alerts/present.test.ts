@@ -18,6 +18,7 @@ import {
   offeredTools,
   opsFor,
   previewOf,
+  recipeFor,
   statusOf,
   warnings,
 } from "./present";
@@ -64,6 +65,8 @@ const CATALOG: Catalog = {
   drafting: true,
   pushing: true,
   devices: 1,
+  automating: false,
+  automations: [],
 };
 
 const PRICE: RuleInput = {
@@ -85,6 +88,8 @@ const PRICE: RuleInput = {
   maxPerHour: null,
   pushEnabled: false,
   enabled: true,
+  automation: null,
+  automationInput: {},
 };
 
 const FILMS: RuleInput = {
@@ -106,6 +111,8 @@ const FILMS: RuleInput = {
   mode: "once",
   maxPerHour: 5,
   enabled: true,
+  automation: null,
+  automationInput: {},
 };
 
 function rule(overrides: Partial<Rule> = {}): Rule {
@@ -365,3 +372,24 @@ describe("a price against a drawing on the chart", () => {
     expect(offeredTools(withDrawings, formFrom(drawing, withDrawings)).map((one) => one.name)).toContain(DRAWING_TOOL);
   });
 });
+
+describe("a rule that starts an automation", () => {
+  const WITH_ANALYSIS: Catalog = {
+    ...CATALOG,
+    automating: true,
+    automations: [{ name: "psv-us100", enabled: true, fields: ["channel", "depth"], required: ["channel"] }],
+  };
+
+  it("fills each input with the slot of the same name, may tell nobody, and sends no empty field", () => {
+    const form = { ...blankForm(WITH_ANALYSIS), name: "Analiza", kind: "event" as const, destination: "", bot: "" };
+    const recipe = recipeFor("psv-us100", form, WITH_ANALYSIS);
+    expect(recipe).toEqual({ channel: "{channel}", depth: "" });
+
+    expect(formProblem(form, WITH_ANALYSIS)).toMatch(/automatyzację/);
+    const starting = { ...form, automation: "psv-us100", automationInput: recipe };
+    expect(formProblem(starting, WITH_ANALYSIS)).toBeNull();
+    const sent = inputFrom(starting, WITH_ANALYSIS);
+    expect([sent.destination, sent.automation, sent.automationInput]).toEqual([null, "psv-us100", { channel: "{channel}" }]);
+  });
+});
+

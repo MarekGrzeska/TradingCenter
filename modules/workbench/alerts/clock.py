@@ -14,6 +14,7 @@ import asyncpg
 from tc_runtime.liveness import LoopHeartbeat
 
 from . import conditions, store, template
+from .automations import Automations
 from .catalog import ToolSource
 from .config import Settings
 from .delivery import Deliverer
@@ -40,6 +41,7 @@ class Clock:
         heartbeat: LoopHeartbeat,
         gateway: Gateway | None = None,
         pusher: ApnsSender | None = None,
+        automations: Automations | None = None,
         *,
         held: bool = False,
     ) -> None:
@@ -47,7 +49,7 @@ class Clock:
         self._settings = settings
         self._tools = tools
         self._heartbeat = heartbeat
-        self.deliverer = Deliverer(pool, settings, gateway, pusher)
+        self.deliverer = Deliverer(pool, settings, gateway, pusher, automations)
         self._woken = asyncio.Event()
         # Held, the loop waits to be let go: a value rule read before the packages it reads are serving is an outage in
         # its history that never happened.
@@ -156,13 +158,16 @@ class Clock:
                     now=now,
                 )
             elif verdict.fire:
+                values = _values(row, arguments, seen)
+                recipe = store.json_of(row["automation_input"]) or {}
                 await store.record_fire(
                     conn,
                     row["id"],
                     edge_at=now,
-                    text=template.render(row["template"], _values(row, arguments, seen)),
+                    text=template.render(row["template"], values),
                     value=seen.value,
                     now=now,
+                    automation_input=template.fill_input(recipe, values) if row["automation"] else None,
                 )
 
     async def _note_silence(self, conn: Any, row: asyncpg.Record, seen: conditions.Look, now: datetime) -> None:

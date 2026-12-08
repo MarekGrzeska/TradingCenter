@@ -34,4 +34,6 @@ export const CATALOG: Catalog = {
   drafting: true,
   pushing: true,
   devices: 1,
+  automating: false,
+  automations: [],
 };

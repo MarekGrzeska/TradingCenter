@@ -23,7 +23,7 @@ a rule with neither is refused, by the form and by the database (`rules_tell_som
   only sets a baseline, a look that could not learn the value is a third thing (never a *no*), a crossing inside the
   cool-down is a line of history and not a message, and nothing here calls a model;
 - **an event** — a package announced a type of event with the schema of its attributes (`youtube.film.read`,
-  `social.post.read`, `teams.run.finished`) and publishes one when it happens; the rule's filter is a list of terms on
+  `social.post.read`, `social.news.arrived`, `teams.run.finished`, `automations.run.finished`) and publishes one when it happens; the rule's filter is a list of terms on
   those attributes, all of which must hold.
 
 A rule is **checked when it is saved** against what exists — the tool, its arguments, the field of its answer, the event
@@ -66,6 +66,16 @@ device, refreshed) and switched off at `DELETE /devices/{id}` or when Apple call
 APNs itself, signed with the `.p8` key (`ALERTS_APNS_KEY`, `_KEY_ID`, `_TEAM_ID`, `_TOPIC`, all four or none — the key on
 one line, newlines as `\n`). Without them the package runs as before and a fire that asked for push says "brak APNs".
 The message is the rule's name, the text cut to 150 characters and a `tradingcenter://` link; never a token or an amount.
+An event that names an `artifact_id` (a finished run's) links to that artifact.
+
+**Starting an automation** is the third channel (`automation`, `automation_input`): each field of the automation's input
+is a template over the slots the message uses, filled when the rule goes off and stored on the fire. Delivery asks the
+automations package for a run under the key `alerts:fire:<id>` — one fire, one run, however often it asks — through a
+client the assembly hands in (`POST /automations/runs`, refused from outside the process). The fire keeps
+`automation_state` (`started` with the run's id, `refused` with why) apart from Telegram and push; a refusal is final, a
+package that did not answer is asked again. Cool-down and the hourly cap hold a run as they hold a message, and a rule
+on `automations.run.finished` may not start one — that would be a loop, refused when written. Without the automations
+package a rule that names one is refused on save and every fire of one already written says so.
 
 ## Who calls it
 
