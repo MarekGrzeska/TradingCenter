@@ -53,7 +53,7 @@ export function attributeKind(schema: PropertySchema | undefined): Kind | null {
 
 // The same table the package refuses by (alerts/validation.py, OPS_BY_TYPE).
 const OPS: Record<Kind, FilterOp[]> = {
-  string: ["eq", "ne", "in"],
+  string: ["eq", "ne", "in", "contains"],
   number: ["eq", "ne", "gt", "gte", "lt", "lte", "in"],
   boolean: ["eq", "ne"],
   array: ["contains"],

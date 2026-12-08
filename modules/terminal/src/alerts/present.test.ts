@@ -138,7 +138,7 @@ function rule(overrides: Partial<Rule> = {}): Rule {
 describe("what an attribute can be compared with", () => {
   it("offers a number the ordering, a text equality and membership, a flag only equality and a list only containment", () => {
     expect(opsFor(attributeKind({ type: "integer" }))).toContain("gte");
-    expect(opsFor(attributeKind({ type: "string" }))).toEqual(["eq", "ne", "in"]);
+    expect(opsFor(attributeKind({ type: "string" }))).toEqual(["eq", "ne", "in", "contains"]);
     expect(opsFor(attributeKind({ type: "boolean" }))).toEqual(["eq", "ne"]);
     expect(opsFor(attributeKind({ type: "array", items: { type: "string" } }))).toEqual(["contains"]);
   });

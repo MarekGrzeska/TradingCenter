@@ -55,7 +55,7 @@ export function attributeKind(schema: AttributeSchema | undefined): AttributeKin
 }
 
 const OPS: Record<AttributeKind, FilterOp[]> = {
-  string: ["eq", "ne", "in"],
+  string: ["eq", "ne", "in", "contains"],
   number: ["eq", "ne", "gt", "gte", "lt", "lte", "in"],
   boolean: ["eq", "ne"],
   array: ["contains"],
