@@ -55,6 +55,7 @@ def test_a_body_is_cut_to_150_characters_and_a_link_names_the_chart_or_the_fire(
     assert len(body_of("x " * 300)) == 150
     assert link_of(instrument="US100", interval="M5", fire_id=7) == "tradingcenter://chart/US100?interval=M5"
     assert link_of(instrument=None, interval=None, fire_id=7) == "tradingcenter://signals/7"
+    assert link_of(instrument="US100", interval=None, fire_id=7, artifact_id=3) == "tradingcenter://artifacts/3"
 
 
 async def test_the_request_goes_to_the_devices_host_with_a_token_that_verifies() -> None:

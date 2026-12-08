@@ -267,10 +267,34 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AutomationChoiceOut
+         * @description An automation a rule may start, and what its input takes.
+         */
+        AutomationChoiceOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Fields */
+            fields: string[];
+            /** Name */
+            name: string;
+            /**
+             * Required
+             * @description the fields it cannot run without: the rule's input must fill each
+             */
+            required: string[];
+        };
+        /**
          * CatalogOut
          * @description Everything a rule can be made of, in one read: the form is built from this and nothing is typed from memory.
          */
         CatalogOut: {
+            /**
+             * Automating
+             * @default false
+             */
+            automating: boolean;
+            /** Automations */
+            automations: components["schemas"]["AutomationChoiceOut"][];
             /** Destinations */
             destinations: components["schemas"]["DestinationOut"][];
             /** Devices */
@@ -523,6 +547,12 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Automation Reason */
+            automation_reason: string | null;
+            /** Automation Run Id */
+            automation_run_id: number | null;
+            /** Automation State */
+            automation_state: ("started" | "refused") | null;
             /** Push Reason */
             push_reason: string | null;
             /** Push State */
@@ -569,6 +599,15 @@ export interface components {
          *     the default of the rule's kind, which is why they are not required.
          */
         RuleIn: {
+            /** Automation */
+            automation?: string | null;
+            /**
+             * Automation Input
+             * @description each input field of the automation as a template over the slots the message can use, e.g. {"url": "{url}"}
+             */
+            automation_input?: {
+                [key: string]: string;
+            };
             /** Bot */
             bot?: string | null;
             /** Cooldown Seconds */
@@ -605,6 +644,12 @@ export interface components {
         };
         /** RuleOut */
         RuleOut: {
+            /** Automation */
+            automation: string | null;
+            /** Automation Input */
+            automation_input: {
+                [key: string]: string;
+            };
             /** Bot */
             bot: string | null;
             /**

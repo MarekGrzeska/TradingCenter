@@ -93,3 +93,15 @@ def test_an_aggregator_lead_that_only_repeats_the_headline_yields_neither():
     [item] = read("news_google.xml", publisher="Google News")
 
     assert (item.summary, item.content) == ("", "")
+
+
+def test_the_author_is_the_name_dc_creator_or_the_author_field_gives_and_empty_where_none():
+    document = b"""<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+      <item><title>Strategia PSV</title><guid>a</guid><dc:creator><![CDATA[Maksymilian B\xc4\x85czkowski]]></dc:creator></item>
+      <item><title>Other</title><guid>b</guid><author>desk@example.com (Jane Doe)</author></item>
+      <item><title>Nobody</title><guid>c</guid></item>
+    </channel></rss>"""
+
+    assert [item.author for item in feed.items_from(document, publisher="Comparic.pl")] == [
+        "Maksymilian Bączkowski", "Jane Doe", "",
+    ]

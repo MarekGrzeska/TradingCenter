@@ -228,6 +228,12 @@ export interface components {
          */
         NewsItemOut: {
             /**
+             * Author
+             * @description the person the feed names as the author; empty where it names nobody
+             * @default
+             */
+            author: string;
+            /**
              * Content
              * @description the body as text where the feed carries more than a lead, paragraphs kept; empty where it does not — the screen then has only `summary` and the link to the source
              */

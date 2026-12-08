@@ -19,7 +19,7 @@ RULE_COLUMNS = """
     tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
     event_type, filter, enabled, disabled_reason, defect,
     next_check_at, last_result, last_known_result, last_checked_at, last_fired_at, throttle_notified_at,
-    created_by, updated_by, created_at, updated_at, last_value, last_value_at
+    created_by, updated_by, created_at, updated_at, last_value, last_value_at, automation, automation_input
 """
 
 
@@ -65,9 +65,10 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         INSERT INTO rules (
             name, kind, destination, template, cooldown_seconds, mode, max_per_hour, enabled,
             tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
-            event_type, filter, next_check_at, created_by, bot, push_enabled, updated_by
+            event_type, filter, next_check_at, created_by, bot, push_enabled, updated_by, automation, automation_input
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19, $20, $18)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19, $20, $18,
+                $21, $22::jsonb)
         RETURNING {RULE_COLUMNS}
         """,
         rule.name,
@@ -90,6 +91,8 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         created_by,
         rule.bot,
         rule.push_enabled,
+        rule.automation,
+        json.dumps(rule.automation_input),
     )
 
 
@@ -106,7 +109,7 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, by: str, now: 
             poll_interval_seconds = $15, event_type = $16, filter = $17::jsonb,
             defect = NULL, next_check_at = $18, last_result = NULL, last_known_result = NULL,
             bot = $19, push_enabled = $20, throttle_notified_at = NULL, updated_at = now(), updated_by = $21,
-            last_value = NULL, last_value_at = NULL,
+            last_value = NULL, last_value_at = NULL, automation = $22, automation_input = $23::jsonb,
             last_fired_at = CASE WHEN $7 = 'once' THEN NULL ELSE last_fired_at END
          WHERE id = $1
         RETURNING {RULE_COLUMNS}
@@ -132,6 +135,8 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, by: str, now: 
         rule.bot,
         rule.push_enabled,
         by,
+        rule.automation,
+        json.dumps(rule.automation_input),
     )
 
 
@@ -287,14 +292,21 @@ async def last_check(conn: Conn, rule_id: int) -> asyncpg.Record | None:
 
 
 async def record_fire(
-    conn: Conn, rule_id: int, *, edge_at: datetime, text: str, value: float | None, now: datetime
+    conn: Conn,
+    rule_id: int,
+    *,
+    edge_at: datetime,
+    text: str,
+    value: float | None,
+    now: datetime,
+    automation_input: dict[str, Any] | None = None,
 ) -> int | None:
     """The rule went off. One per rule and edge — a repeat of the same edge, from another instance or a retried tick, is
     refused by the table and returns nothing — and the rule remembers when, for its cool-down."""
     fire_id = await conn.fetchval(
         """
-        INSERT INTO fires (rule_id, edge_at, state, text, value, next_attempt_at, created_at)
-        VALUES ($1, $2, 'pending', $3, $4, $5, $5)
+        INSERT INTO fires (rule_id, edge_at, state, text, value, next_attempt_at, created_at, automation_input)
+        VALUES ($1, $2, 'pending', $3, $4, $5, $5, $6::jsonb)
         ON CONFLICT (rule_id, edge_at) DO NOTHING
         RETURNING id
         """,
@@ -303,6 +315,7 @@ async def record_fire(
         text,
         None if value is None else Decimal(str(value)),
         now,
+        None if automation_input is None else json.dumps(automation_input),
     )
     if fire_id is not None:
         await conn.execute("UPDATE rules SET last_fired_at = $2 WHERE id = $1", rule_id, now)
@@ -349,13 +362,13 @@ async def event_rules(conn: Conn, event_type: str) -> list[asyncpg.Record]:
 
 
 async def record_event_fire(
-    conn: Conn, rule_id: int, *, event_id: int, text: str, now: datetime
+    conn: Conn, rule_id: int, *, event_id: int, text: str, now: datetime, automation_input: dict[str, Any] | None = None
 ) -> int | None:
     """The rule went off for this event. One per rule and event, whoever asks twice."""
     fire_id = await conn.fetchval(
         """
-        INSERT INTO fires (rule_id, event_id, state, text, next_attempt_at, created_at)
-        VALUES ($1, $2, 'pending', $3, $4, $4)
+        INSERT INTO fires (rule_id, event_id, state, text, next_attempt_at, created_at, automation_input)
+        VALUES ($1, $2, 'pending', $3, $4, $4, $5::jsonb)
         ON CONFLICT (rule_id, event_id) DO NOTHING
         RETURNING id
         """,
@@ -363,6 +376,7 @@ async def record_event_fire(
         event_id,
         text,
         now,
+        None if automation_input is None else json.dumps(automation_input),
     )
     if fire_id is not None:
         await conn.execute("UPDATE rules SET last_fired_at = $2 WHERE id = $1", rule_id, now)
@@ -397,10 +411,11 @@ async def claim_deliveries(conn: Conn, *, now: datetime, limit: int, lease_secon
                        next_attempt_at = $1::timestamptz + make_interval(secs => $3)
                   FROM due
                  WHERE f.id = due.id
-             RETURNING f.id, f.rule_id, f.text, f.created_at, f.attempts, f.parts_sent, f.push_state, f.push_reason, f.event_id
+             RETURNING f.id, f.rule_id, f.text, f.created_at, f.attempts, f.parts_sent, f.push_state, f.push_reason, f.event_id,
+                       f.automation_state, f.automation_reason, f.automation_input
             )
             SELECT leased.*, r.name AS rule_name, r.destination, r.bot, r.mode, r.enabled, r.max_per_hour,
-                   r.push_enabled, r.arguments AS rule_arguments, e.attributes AS event_attributes
+                   r.push_enabled, r.automation, r.arguments AS rule_arguments, e.attributes AS event_attributes
               FROM leased JOIN rules r ON r.id = leased.rule_id
               LEFT JOIN events e ON e.id = leased.event_id
             """,
@@ -426,6 +441,18 @@ async def settle_fire(
         state,
         reason,
         now,
+    )
+
+
+async def settle_automation(
+    conn: Conn, fire_id: int, *, state: str, run_id: int | None = None, reason: str | None = None
+) -> None:
+    await conn.execute(
+        "UPDATE fires SET automation_state = $2, automation_run_id = $3, automation_reason = $4 WHERE id = $1",
+        fire_id,
+        state,
+        run_id,
+        reason,
     )
 
 
@@ -548,7 +575,11 @@ async def draft_tokens_since(conn: Conn, since: datetime) -> int:
 async def recent_fires(conn: Conn, rule_id: int, limit: int) -> list[asyncpg.Record]:
     return list(
         await conn.fetch(
-            "SELECT created_at, state, reason, text, push_state, push_reason FROM fires WHERE rule_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2",
+            """
+            SELECT created_at, state, reason, text, push_state, push_reason, automation_state, automation_run_id,
+                   automation_reason
+              FROM fires WHERE rule_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2
+            """,
             rule_id,
             limit,
         )

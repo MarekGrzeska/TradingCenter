@@ -17,6 +17,7 @@ import {
   offeredTools,
   opsFor,
   previewOf,
+  recipeFor,
   recipientNames,
   templateSlots,
   type RuleForm,
@@ -336,7 +337,9 @@ export function RuleDialog({
             value={form.destination}
             onChange={(e) => change({ destination: e.target.value, bot: botsOf(e.target.value, catalog)[0]?.name ?? "" })}
           >
-            <option value="">{form.pushEnabled ? "— tylko push na iPhone —" : "— wybierz —"}</option>
+            <option value="">
+              {form.pushEnabled ? "— tylko push na iPhone —" : form.automation !== "" ? "— nikogo, tylko uruchom —" : "— wybierz —"}
+            </option>
             {recipientNames(catalog).map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -363,6 +366,16 @@ export function RuleDialog({
             ))}
           </select>
         </Field>
+
+        {catalog.automating && (
+          <AutomationFields
+            form={form}
+            catalog={catalog}
+            slots={slots}
+            about={about}
+            onChange={(automation, automationInput) => change({ automation, automationInput })}
+          />
+        )}
 
         <Field
           label="Treść wiadomości"
@@ -420,6 +433,68 @@ export function RuleDialog({
         {problem && <p className="text-xs text-ink-faint">{problem}</p>}
       </div>
     </ConfirmDialog>
+  );
+}
+
+/** The third channel: an automation started each time the rule goes off, with its input filled from what the rule has. A
+ * rule on a finished run may not start one — the package refuses it, and the reason lands beside this field. */
+function AutomationFields({
+  form,
+  catalog,
+  slots,
+  about,
+  onChange,
+}: {
+  form: RuleForm;
+  catalog: Catalog;
+  slots: string[];
+  about(field: string): Defect[];
+  onChange(automation: string, input: Record<string, string>): void;
+}) {
+  const chosen = catalog.automations.find((one) => one.name === form.automation);
+  return (
+    <fieldset className="flex flex-col gap-2 rounded border border-border/60 p-3">
+      <Field
+        label="Uruchom automatyzację"
+        hint={chosen && !chosen.enabled ? "Ta automatyzacja jest wyłączona — każde uruchomienie zostanie odrzucone." : undefined}
+        problems={defectsFor(about("automation"), "automation")}
+      >
+        <select
+          className={INPUT}
+          value={form.automation}
+          onChange={(e) => onChange(e.target.value, e.target.value === "" ? {} : recipeFor(e.target.value, form, catalog))}
+        >
+          <option value="">— żadnej —</option>
+          {catalog.automations.map((one) => (
+            <option key={one.name} value={one.name}>
+              {one.name}
+              {one.enabled ? "" : " (wyłączona)"}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {chosen?.fields.map((field) => (
+        <Field
+          key={field}
+          label={`wejście: ${field}${chosen.required.includes(field) ? " *" : ""}`}
+          hint={`np. {${slots.includes(field) ? field : slots[0] ?? "text"}}`}
+          problems={about(`automation_input.${field}`)}
+        >
+          <input
+            className={INPUT}
+            value={form.automationInput[field] ?? ""}
+            onChange={(e) => onChange(form.automation, { ...form.automationInput, [field]: e.target.value })}
+          />
+        </Field>
+      ))}
+      {about("automation_input")
+        .filter((one) => one.field === "automation_input")
+        .map((one) => (
+          <span key={one.message} role="alert" className="text-xs text-critical">
+            {one.message}
+          </span>
+        ))}
+    </fieldset>
   );
 }
 

@@ -126,6 +126,18 @@ class RuleIn(BaseModel):
     mode: Mode = "repeat"
     max_per_hour: int | None = Field(default=None, ge=1)
     enabled: bool = True
+    # An automation to start each time the rule goes off — a third channel beside Telegram and push. A rule that only
+    # starts one is a rule that tells somebody something.
+    automation: str | None = Field(default=None, max_length=64)
+    automation_input: dict[str, str] = Field(
+        default_factory=dict,
+        description="each input field of the automation as a template over the slots the message can use, e.g. {\"url\": \"{url}\"}",
+    )
+
+    @field_validator("automation")
+    @classmethod
+    def _automation_blank_is_none(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
 
     @field_validator("bot")
     @classmethod
@@ -199,6 +211,8 @@ class RuleOut(BaseModel):
     last_checked_at: datetime | None
     last_fired_at: datetime | None
     next_check_at: datetime | None
+    automation: str | None = None
+    automation_input: dict[str, str] = Field(default_factory=dict)
 
 
 class ToolOut(BaseModel):
@@ -258,6 +272,10 @@ class FireOut(BaseModel):
     # `None` when the rule had no push; otherwise how it went, apart from the Telegram `state` above.
     push_state: Literal["pending", "delivered", "failed", "undeliverable"] | None = None
     push_reason: str | None = None
+    # `None` when the rule starts no automation, or before it was asked; apart from Telegram and push like those two are.
+    automation_state: Literal["started", "refused"] | None = None
+    automation_run_id: int | None = None
+    automation_reason: str | None = None
 
 
 class CheckOut(BaseModel):
@@ -320,6 +338,15 @@ class DestinationOut(BaseModel):
     receives: bool
 
 
+class AutomationChoiceOut(BaseModel):
+    """An automation a rule may start, and what its input takes."""
+
+    name: str
+    enabled: bool
+    fields: list[str]
+    required: list[str] = Field(description="the fields it cannot run without: the rule's input must fill each")
+
+
 class CatalogOut(BaseModel):
     """Everything a rule can be made of, in one read: the form is built from this and nothing is typed from memory."""
 
@@ -335,5 +362,8 @@ class CatalogOut(BaseModel):
     drafting: bool
     # `False` without all four ALERTS_APNS_* settings: a rule may ask for push, and nothing reaches a phone.
     pushing: bool
+    # `False` where the automations package is not part of this process: a rule cannot start one.
+    automating: bool = False
+    automations: list[AutomationChoiceOut] = Field(default_factory=list)
     # The phones registered and not switched off — where a push goes. Zero is a push-only rule that tells nobody.
     devices: int

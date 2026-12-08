@@ -26,6 +26,9 @@ class NewsSource:
     publisher: str
     url: str
     interval_seconds: int = DEFAULT_INTERVAL_SECONDS
+    # Each new headline is handed to the alerts package as `social.news.arrived`. Off for most: fifteen feeds would fill
+    # the events table with headlines no rule asks about.
+    announce: bool = False
 
 
 SOURCES: tuple[NewsSource, ...] = (
@@ -71,6 +74,8 @@ SOURCES: tuple[NewsSource, ...] = (
     NewsSource("axios", "Axios", "https://api.axios.com/feed/"),
     NewsSource("bbc-middleeast", "BBC", "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml"),
     NewsSource("bbc-world", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    # The main feed: the "Strategia PSV" articles are in it, with their author in `dc:creator` (measured 8 December 2026).
+    NewsSource("comparic", "Comparic.pl", "https://comparic.pl/feed/", announce=True),
 )
 
 BY_ID: dict[str, NewsSource] = {source.id: source for source in SOURCES}

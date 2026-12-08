@@ -139,6 +139,7 @@ class NewsItemOut(BaseModel):
     source: str = Field(description="which declared feed this came from — part of the identity")
     external_id: str = Field(description="the feed's own identifier for the item, or its link")
     publisher: str = Field(description="who wrote it; for an aggregator, the original publisher")
+    author: str = Field(default="", description="the person the feed names as the author; empty where it names nobody")
     title: str
     summary: str = Field(
         description="the lead as text, empty where the feed gave none worth showing"

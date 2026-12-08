@@ -204,7 +204,10 @@ def convert(
     destination = said.get("destination")
     if not destination and current is not None:
         destination = current.destination
-    if not destination and not push:
+    # A draft never names an automation; a change keeps the one the rule already starts, and a rule that starts one
+    # needs nobody to tell.
+    starts = current is not None and current.automation is not None
+    if not destination and not push and not starts:
         ready = [one for one in recipients if one.receives]
         if len(ready) == 1:
             destination = ready[0].name
@@ -233,6 +236,8 @@ def convert(
                 "bot": current.bot if rule.destination == current.destination else None,
                 "max_per_hour": current.max_per_hour,
                 "enabled": current.enabled,
+                "automation": current.automation,
+                "automation_input": current.automation_input,
             }
         )
     found = validate(rule, known)

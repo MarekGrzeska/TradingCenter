@@ -203,6 +203,14 @@ class RunIn(BaseModel):
     input: dict[str, InputValue] = Field(default_factory=dict)
 
 
+class AlertRunIn(BaseModel):
+    """A run a rule of the alerts package asked for: never from outside this process."""
+
+    automation: str = Field(min_length=1, max_length=64)
+    input: dict[str, InputValue] = Field(default_factory=dict)
+    source_key: str = Field(pattern=r"^alerts:fire:[0-9]+$", description="one fire, at most one run")
+
+
 class RunStartedOut(BaseModel):
     id: int
     status: str

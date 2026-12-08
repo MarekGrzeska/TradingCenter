@@ -16,6 +16,7 @@ import {
   attributeKind,
   attributesOf,
   authorBadge,
+  automationLine,
   blankForm,
   botsOf,
   CHECK_LABEL,
@@ -121,6 +122,7 @@ function RuleHistory({ http, ruleId }: { http: Http; ruleId: number }) {
           <Text style={{ ...type.small, color: colors.muted }}>
             {dayAndClock(fire.at)} · {FIRE_LABEL[fire.state]}{fire.reason ? ` (${fire.reason})` : ""}
             {fire.push_state == null ? "" : ` · push: ${PUSH_LABEL[fire.push_state]}${fire.push_reason ? ` (${fire.push_reason})` : ""}`}
+            {automationLine(fire)}
           </Text>
         </View>
       ))}

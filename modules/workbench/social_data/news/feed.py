@@ -66,6 +66,17 @@ def _aggregated_title(title: str, publisher: str) -> str:
     return title.removesuffix(suffix)
 
 
+def _rss_author(item) -> str:
+    """`dc:creator` is a name; RSS's own `author` is an address, often `mail (Name)`, and the name is what is kept."""
+    creator = clean(item.findtext(f"{DC}creator") or "")
+    if creator:
+        return creator[:200]
+    raw = clean(item.findtext("author") or "")
+    if "(" in raw and raw.endswith(")"):
+        raw = raw[raw.index("(") + 1 : -1].strip()
+    return raw[:200]
+
+
 def _rss_item(item, default_publisher: str) -> FeedItem | None:
     title = clean(item.findtext("title") or "")
     link = (item.findtext("link") or "").strip() or None
@@ -85,6 +96,7 @@ def _rss_item(item, default_publisher: str) -> FeedItem | None:
         content=content,
         url=link,
         published_at=moment(item.findtext("pubDate") or item.findtext(f"{DC}date")),
+        author=_rss_author(item),
     )
 
 
@@ -109,6 +121,7 @@ def _atom_entry(entry, default_publisher: str) -> FeedItem | None:
         content=content,
         url=link,
         published_at=moment(entry.findtext(f"{ATOM}published") or entry.findtext(f"{ATOM}updated")),
+        author=clean(entry.findtext(f"{ATOM}author/{ATOM}name") or "")[:200],
     )
 
 

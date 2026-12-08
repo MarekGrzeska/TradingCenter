@@ -126,3 +126,49 @@ def test_a_rule_written_without_a_bot_still_works_for_a_recipient_with_one() -> 
 )
 def test_a_rule_tells_through_telegram_push_or_both_and_never_through_nothing(overrides, refused) -> None:
     assert fields_of(rule(**overrides)) == refused
+
+
+# --- a rule that starts an automation -------------------------------------------------------------------------------
+
+RUN_FINISHED_SCHEMA = {"type": "object", "properties": {"automation": {"type": "string"}, "status": {"type": "string"}}}
+
+
+def automation_fields(candidate, *, automations=None, **kwargs) -> set[str]:
+    from .builders import PSV
+
+    present = {PSV.name: PSV} if automations is None else automations
+    return fields_of(candidate, automations=present or None, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "refused"),
+    [
+        # Tells nobody and starts the analysis: a rule that does something.
+        ({"destination": None, "automation": "psv-us100", "automation_input": {"url": "{text}"}}, set()),
+        ({"automation": "nothing-by-that-name", "automation_input": {"url": "{text}"}}, {"automation"}),
+        ({"automation": "psv-us100", "automation_input": {}}, {"automation_input.url"}),
+        ({"automation": "psv-us100", "automation_input": {"url": "{text}", "colour": "red"}}, {"automation_input.colour"}),
+        ({"automation": "psv-us100", "automation_input": {"url": "{nowhere}"}}, {"automation_input.url"}),
+        ({"automation_input": {"url": "{text}"}}, {"automation_input"}),
+    ],
+)
+def test_the_automation_a_rule_starts_exists_and_its_input_is_filled_from_what_the_rule_has(overrides, refused) -> None:
+    assert automation_fields(rule(event(), **overrides)) == refused
+
+
+def test_a_rule_cannot_start_an_automation_where_the_package_is_not_part_of_the_process() -> None:
+    candidate = rule(event(), automation="psv-us100", automation_input={"url": "{text}"})
+
+    found = validate(candidate, known())
+
+    assert [(d.field, d.message) for d in found] == [("automation", "the automations package is not part of this process")]
+
+
+def test_a_rule_on_a_finished_run_may_tell_but_never_start_a_run() -> None:
+    types = {"automations.run.finished": RUN_FINISHED_SCHEMA}
+    on_finish = event(event_type="automations.run.finished")
+
+    assert automation_fields(rule(on_finish, destination=None, push_enabled=True), event_types=types) == set()
+    looping = rule(on_finish, automation="psv-us100", automation_input={"url": "{automation}"})
+    found = validate(looping, known(event_types=types, automations={}))
+    assert [d.field for d in found] == ["automation"] and "loop" in found[0].message

@@ -43,6 +43,8 @@ def as_input(row: asyncpg.Record) -> RuleIn:
         mode=row["mode"],
         max_per_hour=row["max_per_hour"],
         enabled=row["enabled"],
+        automation=row["automation"],
+        automation_input=json_of(row["automation_input"]) or {},
     )
 
 
@@ -80,6 +82,8 @@ def out(row: asyncpg.Record, *, recipients: Reach | None, checked_on_save: str |
         last_value=row["last_value"],
         last_value_at=row["last_value_at"],
         checked_on_save=checked_on_save,
+        automation=row["automation"],
+        automation_input=json_of(row["automation_input"]) or {},
     )
 
 

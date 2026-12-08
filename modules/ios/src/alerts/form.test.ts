@@ -29,6 +29,8 @@ const PRICE: RuleIn = {
   mode: "once",
   max_per_hour: null,
   enabled: true,
+  automation: null,
+  automation_input: {},
 };
 
 describe("the rule form on the phone", () => {
@@ -38,10 +40,13 @@ describe("the rule form on the phone", () => {
     expect(blank).toMatchObject({ push: true, destination: "", tool: "get_last_price", fieldPath: "close", interval: "60" });
   });
 
-  it("gives back the rule it was filled with, a push-only one as well as one through a chosen bot", () => {
+  it("gives back the rule it was filled with — push-only, through a chosen bot, or starting an automation set in the terminal", () => {
     expect(inputFrom(formFrom(PRICE, CATALOG), CATALOG)).toEqual(PRICE);
     const both = { ...PRICE, destination: "desk", bot: "a_bot" };
     expect(inputFrom(formFrom(both, CATALOG), CATALOG)).toEqual(both);
+    const starting = { ...PRICE, push_enabled: false, automation: "psv-us100", automation_input: { url: "{url}" } };
+    expect(inputFrom(formFrom(starting, CATALOG), CATALOG)).toEqual(starting);
+    expect(formProblem(formFrom({ ...starting, name: "x" }, CATALOG), CATALOG)).toBeNull();
   });
 
   it("turns an event filter into the attribute's own types", () => {

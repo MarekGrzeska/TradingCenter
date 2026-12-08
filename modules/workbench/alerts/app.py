@@ -19,6 +19,7 @@ from tc_runtime.liveness import Heartbeats, LoopHeartbeat
 
 from . import drafter as drafter_module
 from . import mcp_app
+from .automations import Automations
 from .caller_access import RECORD, CallerAccess
 from .catalog import ToolSource
 from .clock import Clock
@@ -38,15 +39,18 @@ async def serving(
     *,
     tools: ToolSource | None = None,
     telegram: httpx.AsyncClient | None = None,
+    automations: httpx.AsyncClient | None = None,
     hold_clock: bool = False,
 ):
     """Everything this package needs running, on `app.state`, for as long as the block is open. `tools` is the process's
     tool surface and `telegram` the host's client over the door to Telegram; without either, rules can still be written —
     against nothing the package can check, which the catalogue says. With `hold_clock` no rule is looked at until the host
-    calls `app.state.clock.release()` — once the packages the rules read are serving."""
+    calls `app.state.clock.release()` — once the packages the rules read are serving. `automations` is the host's client
+over the automations package; without it a rule that starts one is refused when written and when it goes off."""
     app.state.settings = settings
     app.state.tools = tools
     app.state.gateway = None if telegram is None else Gateway(telegram)
+    app.state.automations = None if automations is None else Automations(automations)
     # `None` without a key: every route but drafting works, and the catalogue says drafting does not.
     app.state.drafter = drafter_module.build(settings)
     # `None` unless all four ALERTS_APNS_* settings are there: the package starts either way and says so on `/state`.
@@ -83,7 +87,16 @@ async def serving(
         heartbeats = Heartbeats(LoopHeartbeat("clock", expected_seconds=settings.tick_seconds))
         app.state.heartbeats = heartbeats
         liveness.register_metrics("alerts", heartbeats)
-        clock = Clock(pool, settings, tools, heartbeats["clock"], app.state.gateway, app.state.pusher, held=hold_clock)
+        clock = Clock(
+            pool,
+            settings,
+            tools,
+            heartbeats["clock"],
+            app.state.gateway,
+            app.state.pusher,
+            app.state.automations,
+            held=hold_clock,
+        )
         app.state.clock = clock
         await clock.start()
         # The tool surface's session manager: a mounted application's lifespan is never run, so the task group has to be

@@ -26,6 +26,7 @@ def item_out(item: NewsItem, *, retention: timedelta) -> NewsItemOut:
         source=item.source,
         external_id=item.external_id,
         publisher=item.publisher,
+        author=item.author,
         title=item.title,
         summary=item.summary,
         content=item.content,

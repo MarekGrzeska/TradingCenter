@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from alerts.automations import Shape, Start
 from alerts.catalog import CatalogTool, ToolOutcome
 from alerts.contract import ConditionSource, EventSource, FilterTerm, RuleIn
 from alerts.drafts import Answer
@@ -66,13 +67,39 @@ def known(
     event_types: dict[str, dict[str, Any]] | None = None,
     destinations: dict[str, tuple[str, ...]] | None | str = "phone-by-one-bot",
     min_interval_seconds: int = 30,
+    automations: dict[str, Shape] | None = None,
 ) -> Known:
     return Known(
         tools={one.name: one for one in (tools if tools is not None else [tool(), tool("add_channel", read_only=False)])},
         event_types={"youtube.film.read": FILM_SCHEMA} if event_types is None else event_types,
         destinations={"phone": ("bot",)} if destinations == "phone-by-one-bot" else destinations,  # type: ignore[arg-type]
         min_interval_seconds=min_interval_seconds,
+        automations=automations,
     )
+
+
+PSV = Shape(name="psv-us100", enabled=True, fields=("url", "depth"), required=("url",))
+
+
+class FakeAutomations:
+    """The automations package: what it was asked to start, and what it answers (a queued run once empty). `down` is a
+    package that does not answer."""
+
+    def __init__(self) -> None:
+        self.asked: list[tuple[str, dict[str, Any], int]] = []
+        self.answers: list[Start] = []
+        self.down = False
+
+    async def shapes(self) -> dict[str, Shape]:
+        return {PSV.name: PSV}
+
+    async def start(self, automation: str, given: dict[str, Any], *, fire_id: int) -> Start:
+        from alerts.automations import AutomationsUnreachable
+
+        self.asked.append((automation, given, fire_id))
+        if self.down:
+            raise AutomationsUnreachable("the automations package did not answer: down")
+        return self.answers.pop(0) if self.answers else Start(run_id=40 + len(self.asked))
 
 
 def condition(**overrides: Any) -> ConditionSource:

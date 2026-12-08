@@ -3,10 +3,11 @@ state — is the runner there, how much is waiting, how much of the day's ceilin
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from tc_runtime.caller_access import IN_PROCESS_CALLER
 
 from .. import runs
-from ..contract import RunOut, RunsOut, StatusOut, run_detail, run_page
+from ..contract import AlertRunIn, RunOut, RunsOut, RunStartedOut, StatusOut, run_detail, run_page
 from .deps import BIGINT, REFUSALS, clock, not_found, pool, refused, require_writer
 
 router = APIRouter(tags=["runs"])
@@ -25,6 +26,38 @@ async def list_runs(
     async with pool(request).acquire() as conn:
         rows = await runs.listing(conn, automation=automation, before=before, limit=limit)
     return run_page(rows, limit)
+
+
+def only_the_process(request: Request) -> None:
+    """A scope key no request can carry: a run started from the internet in a rule's name is a run nobody asked for."""
+    if not request.scope.get(IN_PROCESS_CALLER):
+        raise HTTPException(status_code=403, detail="this route is for the packages of this process, not for a caller")
+
+
+@router.post(
+    "/runs",
+    response_model=RunStartedOut,
+    status_code=201,
+    responses=REFUSALS,
+    dependencies=[Depends(only_the_process)],
+)
+async def start_for_alert(request: Request, body: AlertRunIn):
+    """The alerts package's door: one fire, one run, however often the fire asks. Every refusal is final for that fire."""
+    state = request.app.state
+    async with pool(request).acquire() as conn:
+        try:
+            started = await runs.start(
+                conn,
+                body.automation,
+                dict(body.input),
+                source="alert",
+                source_key=body.source_key,
+                max_per_day=state.settings.max_runs_per_day,
+                now=clock(state),
+            )
+        except runs.RunRefused as err:
+            return refused(f"the automation {body.automation} was not run", err.reasons)
+    return RunStartedOut(id=started.id, status=started.status, created=started.created)
 
 
 @router.get("/runs/{run_id}", response_model=RunOut, responses=REFUSALS)

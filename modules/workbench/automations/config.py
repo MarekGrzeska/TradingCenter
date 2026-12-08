@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     lost_grace_minutes: int = 10
     # How often the runner asks for work; unseen for three of these, it reads as not connected.
     runner_period_seconds: float = 60.0
+    # Where the operator's terminal is served (`https://host`), for the link a finished run's message carries. Empty: the
+    # message carries only the iPhone app's.
+    terminal_url: str = ""
 
     # Three roles, each its own list (`automations-api`). REST is the operator's screens; tools are the operator's MCP
     # clients, at the desk and on the server; writers may change a skill or save an artifact outside a run, and the agent

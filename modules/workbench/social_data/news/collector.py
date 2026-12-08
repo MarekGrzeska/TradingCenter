@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
 from tc_runtime.liveness import LoopHeartbeat
@@ -39,6 +39,7 @@ class NewsCollector:
         retention: timedelta,
         clock: Callable[[], datetime] = _now,
         heartbeat: LoopHeartbeat | None = None,
+        announce: Callable[[datetime], Awaitable[int]] | None = None,
     ) -> None:
         self._pool = pool
         self._client = client
@@ -47,6 +48,7 @@ class NewsCollector:
         self._retention = retention
         self._clock = clock
         self._heartbeat = heartbeat
+        self._announce = announce
         # In memory: after a restart every feed is due at once, which is one fetch each and no harm.
         self._last_attempt: dict[str, datetime] = {}
         self._last_sweep: datetime | None = None
@@ -100,6 +102,9 @@ class NewsCollector:
         for source in due:
             self._last_attempt[source.id] = now
         await asyncio.gather(*(one(source) for source in due))
+        # After the pass that stored them, so a headline is told in the round it arrived; a refusal leaves it for the next.
+        if self._announce is not None and any(source.announce for source in due):
+            await self._announce(now)
 
         if self._last_sweep is None or now - self._last_sweep >= SWEEP_EVERY:
             async with self._pool.acquire() as conn:
@@ -132,7 +137,12 @@ class NewsCollector:
         async with self._pool.acquire() as conn, conn.transaction():
             previous = await store.previous_success(conn, source.id)
             inserted = await store.insert_items(
-                conn, source.id, fetched.items, seen_at=seen_at, previous_fetch_at=previous
+                conn,
+                source.id,
+                fetched.items,
+                seen_at=seen_at,
+                previous_fetch_at=previous,
+                announce=source.announce,
             )
             await store.record_success(conn, source.id, at=seen_at, newest_published_at=newest)
         if inserted:
