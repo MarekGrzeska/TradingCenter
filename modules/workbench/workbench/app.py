@@ -172,6 +172,12 @@ async def lifespan(app: FastAPI):
         if strategies_app is None
         else ConversationLocalTools("strategies", strategies_app.state.mcp_server)
     )
+    # Its own server for the conversation, mounted nowhere: reading, saving and running an automation. Never a team's.
+    automations_tools = (
+        None
+        if automations_app is None
+        else ConversationLocalTools("automations", automations_app.state.conversation_mcp_server)
+    )
     # What a rule can read: every package's read-only tools, called as functions. The door to Telegram has nothing to read.
     # The drawings' source joins once the conversation's pool exists, where the alerts package is entered.
     alert_servers = {
@@ -199,6 +205,7 @@ async def lifespan(app: FastAPI):
             *([] if youtube_tools is None else [youtube_tools]),
             *([] if alerts_tools is None else [alerts_tools]),
             *([] if strategies_tools is None else [strategies_tools]),
+            *([] if automations_tools is None else [automations_tools]),
         ],
     )
     claude_code_relay = ClaudeCodeRelay()

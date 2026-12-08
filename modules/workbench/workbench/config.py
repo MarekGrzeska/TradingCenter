@@ -444,7 +444,8 @@ class Settings(BaseSettings):
             migration_lock_wait_seconds=self.migration_lock_wait_seconds,
             require_authenticated_principal=self.require_authenticated_principal,
             tool_caller_application_ids=self.tool_caller_application_ids,
-            # Its REST, writer and runner lists are its own: AUTOMATIONS_REST_CALLER_APPLICATION_IDS, …_WRITER_…, …_RUNNER_….
+            # Its REST, operator-action, writer and runner lists are its own: AUTOMATIONS_REST_CALLER_APPLICATION_IDS,
+            # …_OPERATOR_ACTION_…, …_WRITER_…, …_RUNNER_….
         )
 
 

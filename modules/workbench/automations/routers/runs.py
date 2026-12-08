@@ -8,7 +8,7 @@ from tc_runtime.caller_access import IN_PROCESS_CALLER
 
 from .. import runs
 from ..contract import AlertRunIn, RunOut, RunsOut, RunStartedOut, StatusOut, run_detail, run_page
-from .deps import BIGINT, REFUSALS, clock, not_found, pool, refused, require_writer
+from .deps import BIGINT, REFUSALS, clock, not_found, pool, refused, require_operator_action
 
 router = APIRouter(tags=["runs"])
 
@@ -74,7 +74,7 @@ async def read_run(request: Request, run_id: int = RUN_ID) -> RunOut:
     "/runs/{run_id}/cancel",
     response_model=RunOut,
     responses={**REFUSALS, 409: REFUSALS[422]},
-    dependencies=[Depends(require_writer)],
+    dependencies=[Depends(require_operator_action)],
 )
 async def cancel_run(request: Request, run_id: int = RUN_ID):
     """A waiting run never starts; a running one is marked cancelled, though its process on the agent is not stopped."""

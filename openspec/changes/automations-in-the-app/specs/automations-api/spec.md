@@ -29,9 +29,9 @@ MUST być przyjmowane wyłącznie z wnętrza procesu i MUST być odrzucane, gdy 
 ### Requirement: Rozmowa dostaje osobną powierzchnię narzędzi
 
 Pakiet MUST budować dla rozmowy w tym samym procesie osobny serwer narzędzi, wołany jak funkcja, bez transportu
-sieciowego. Jego narzędzia MUST być tymi z wymagań `agent-automations-tools` i żadnymi innymi. Zapis automatyzacji i
-uruchomienie z tego serwera MUST być przyjmowane bez sprawdzania listy piszących, bo jedynym wołającym jest rozmowa
-operatora; serwer MUST NOT być montowany pod żadnym adresem.
+sieciowego. Jego narzędzia MUST być tymi z wymagań `agent-automations-tools` i żadnymi innymi. Założenie, zmiana,
+usunięcie i uruchomienie automatyzacji z tego serwera MUST być przyjmowane bez sprawdzania listy piszących, bo jedynym
+wołającym jest rozmowa operatora; serwer MUST NOT być montowany pod żadnym adresem.
 
 #### Scenario: Ten sam serwer z zewnątrz
 

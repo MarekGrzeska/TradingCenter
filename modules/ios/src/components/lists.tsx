@@ -1,19 +1,20 @@
 // What the signals and archive screens share: a segmented switch, a row, and a reading that tells a source out of reach from
 // a session that is over (spec ios-app: "źródło niedostępne ≠ wygasła sesja").
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { type ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { type ReactNode, useMemo, useRef } from "react";
+import { Animated, PanResponder, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { classify, type Http } from "../api/http.ts";
 import { cachedAt } from "../query.ts";
 import { colors, radius, space, type } from "../theme.ts";
 import { Loading, Problem } from "./ui.tsx";
 
-export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange(value: T): void }) {
+/** `fit`: labels shrink to one line — for a switch with more options than the width holds. */
+export function Segmented<T extends string>({ value, options, onChange, fit = false }: { value: T; options: { value: T; label: string }[]; onChange(value: T): void; fit?: boolean }) {
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: colors.surface, borderRadius: radius.chip, padding: 3, margin: space.l }}>
       {options.map((o) => (
         <Pressable key={o.value} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)} style={{ flex: 1, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.chip - 3, backgroundColor: o.value === value ? colors.surface2 : "transparent" }}>
-          <Text style={{ ...type.small, fontWeight: "600", color: o.value === value ? colors.text : colors.muted }}>{o.label}</Text>
+          <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={{ ...type.small, fontWeight: "600", color: o.value === value ? colors.text : colors.muted }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -32,6 +33,49 @@ export function Row({ title, meta, right, onPress, tone, badge }: { title: strin
       </View>
       {right}
     </Pressable>
+  );
+}
+
+const REVEAL = 88;
+
+/** A row that slides left to show one action; VoiceOver reaches the action's button as an element of its own. */
+export function SwipeRow({ actionLabel, onAction, ...row }: Parameters<typeof Row>[0] & { actionLabel: string; onAction(): void }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const open = useRef(false);
+  const settle = (to: number) => {
+    open.current = to !== 0;
+    Animated.spring(offset, { toValue: to, useNativeDriver: true }).start();
+  };
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy),
+        onPanResponderMove: (_, g) => offset.setValue(Math.max(-REVEAL, Math.min(0, g.dx + (open.current ? -REVEAL : 0)))),
+        onPanResponderRelease: (_, g) => settle(g.dx + (open.current ? -REVEAL : 0) < -REVEAL / 2 ? -REVEAL : 0),
+        onPanResponderTerminate: () => settle(open.current ? -REVEAL : 0),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `offset` is a ref's value, made once
+    [],
+  );
+  return (
+    <View>
+      <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: REVEAL, justifyContent: "center" }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${actionLabel}: ${row.title}`}
+          onPress={() => {
+            settle(0);
+            onAction();
+          }}
+          style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.down, borderRadius: radius.small }}
+        >
+          <Text style={{ ...type.small, fontWeight: "600", color: colors.onAccent }}>{actionLabel}</Text>
+        </Pressable>
+      </View>
+      <Animated.View style={{ transform: [{ translateX: offset }] }} {...responder.panHandlers}>
+        <Row {...row} />
+      </Animated.View>
+    </View>
   );
 }
 

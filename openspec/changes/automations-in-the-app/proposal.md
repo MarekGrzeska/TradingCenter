@@ -7,7 +7,8 @@ nie umie odpowiedzieć ani pokazać strony. Do tego gotowy plik HTML z dysku (an
 zapisać jako artefakt tylko wtedy, gdy model przepisze go przez swój kontekst.
 
 Operator zdecydował 8.12.2026: agent w rozmowie **sam zapisuje automatyzacje**, bez osobnego potwierdzenia. Hamulcem
-zostaje dzienny sufit biegów i zamknięty zbiór narzędzi biegu.
+zostaje dzienny sufit biegów i zamknięty zbiór narzędzi biegu. Po przeglądzie kodu tego samego dnia: agent ma też
+zmieniać i usuwać automatyzacje, ale nigdy nie nadpisze ani nie usunie wersji, której nie przeczytał.
 
 ## What Changes
 
@@ -23,10 +24,12 @@ zostaje dzienny sufit biegów i zamknięty zbiór narzędzi biegu.
 - **Agent w rozmowie dostaje narzędzia automatyzacji.** Może:
   - szukać i czytać artefakty;
   - czytać skille, automatyzacje, biegi i zbiór narzędzi dozwolonych w biegach;
-  - **zapisywać automatyzacje** i uruchamiać je.
+  - **zakładać, zmieniać i usuwać automatyzacje** i uruchamiać je. Założenie odmawia zajętej nazwy, a zmiana i
+    usunięcie wymagają wersji (`updated_at`) przeczytanej wcześniej.
 
   Narzędzia przychodzą jako funkcje w procesie, z osobnego serwera narzędzi dla rozmowy, jak w YouTube. Zespoły ich
-  nie dostają. Nie ma wśród nich narzędzia usuwającego ani zapisu skilla.
+  nie dostają. Nie usuwają artefaktów, skilli ani biegów i nie zapisują skilli. Artefakt rozmowa czyta jako słowa
+  strony, porcjami, bo strona w stylu domu to głównie CSS i SVG.
 - **Link do artefaktu w odpowiedzi agenta.** Gdy agent pokazuje artefakt, podaje `tradingcenter://artifacts/<id>`.
   Aplikacja iOS pokazuje taki link w rozmowie jako dotykalny i otwiera podgląd artefaktu. Inne linki zostają tekstem.
 - **Import pliku jako artefakt.** Skrypt `scripts/artifact_push.py <plik>` i skill przy biurku `artifact-import`.

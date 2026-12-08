@@ -1,5 +1,6 @@
-"""The two roles a caller record cannot say, because both reach the same surface: who may write a skill or an artifact
-outside a run, and who executes runs. Checked here on every call, whatever the client was configured to offer."""
+"""The roles a caller record cannot say, because they reach the same surface: who may write a skill or an artifact
+outside a run, who executes runs, and which screens may delete an artifact and run or cancel a run without being a
+writer. Checked here on every call, whatever the client was configured to offer."""
 
 from __future__ import annotations
 
@@ -16,10 +17,15 @@ from .config import Settings
 class Role(str, Enum):
     WRITER = "writer"
     RUNNER = "runner"
+    OPERATOR_ACTION = "operator-action"
 
 
 def _ids(settings: Settings, role: Role) -> frozenset[str]:
-    return settings.writer_ids if role is Role.WRITER else settings.runner_ids
+    if role is Role.WRITER:
+        return settings.writer_ids
+    if role is Role.RUNNER:
+        return settings.runner_ids
+    return settings.operator_action_ids
 
 
 def admits(settings: Settings, role: Role, application: str | None) -> bool:

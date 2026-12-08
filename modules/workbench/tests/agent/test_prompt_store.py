@@ -11,10 +11,12 @@ pytestmark = pytest.mark.db
 
 async def test_migration_seeds_the_current_text(db) -> None:
     revision = await store.latest_prompt_revision(db)
-    # `v11` names the trading tools; every revision under it is still in the table, which
+    # `v12` names the automations tools; every revision under it is still in the table, which
     # is what a transcript stamped `"v7"` or `"v8"` reads back against.
-    assert revision.version == "v11"
+    assert revision.version == "v12"
     assert revision.with_tools_body != revision.without_tools_body
+    for body in (revision.with_tools_body, revision.without_tools_body):
+        assert body.index("tradingcenter://artifacts/<id>") < body.index("You do not give investment advice")
 
 
 async def test_with_tools_does_not_claim_to_have_none(db) -> None:
@@ -99,7 +101,7 @@ async def test_create_prompt_revision_bumps_the_version(db) -> None:
     updated = await store.create_prompt_revision(
         db, with_tools_body="new with-tools text", without_tools_body="new without-tools text"
     )
-    assert updated.version == "v12"
+    assert updated.version == "v13"
     assert updated.with_tools_body == "new with-tools text"
     assert updated.without_tools_body == "new without-tools text"
 
@@ -118,7 +120,7 @@ async def test_create_prompt_revision_is_append_only(db) -> None:
 async def test_repeated_edits_keep_incrementing(db) -> None:
     await store.create_prompt_revision(db, with_tools_body="a1", without_tools_body="b1")
     second = await store.create_prompt_revision(db, with_tools_body="a2", without_tools_body="b2")
-    assert second.version == "v13"
+    assert second.version == "v14"
 
 
 async def test_both_seeded_texts_name_the_chart_tool(db) -> None:

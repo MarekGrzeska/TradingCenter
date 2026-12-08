@@ -39,9 +39,11 @@ export interface HttpOptions {
 async function refusalOf(response: Response): Promise<{ message: string; defects: FieldDefect[] }> {
   const fallback = `${response.status} ${response.statusText}`.trim();
   try {
-    const body = (await response.json()) as { detail?: unknown };
+    const body = (await response.json()) as { detail?: unknown; reasons?: unknown };
     const detail = body.detail;
-    if (typeof detail === "string") return { message: detail, defects: [] };
+    // The automations package says what was refused in `detail` and why in `reasons`.
+    const reasons = Array.isArray(body.reasons) ? body.reasons.filter((r): r is string => typeof r === "string") : [];
+    if (typeof detail === "string") return { message: reasons.length ? `${detail}: ${reasons.join("; ")}` : detail, defects: [] };
     if (detail !== null && typeof detail === "object" && "detail" in detail && typeof (detail as { detail: unknown }).detail === "string") {
       const problem = detail as { detail: string; defects?: unknown };
       const defects = Array.isArray(problem.defects) ? problem.defects.filter((d): d is FieldDefect => typeof d?.field === "string" && typeof d?.message === "string") : [];

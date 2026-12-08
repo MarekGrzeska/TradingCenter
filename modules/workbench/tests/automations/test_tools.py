@@ -6,9 +6,9 @@ from __future__ import annotations
 import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 
-from automations import artifacts, roles, runs, skills
+from automations import artifacts, automations, roles, runs, skills
 
-from .builders import principal, saved_automation
+from .builders import artifact, principal, saved_automation, skill
 
 
 async def test_no_tool_deletes_or_changes_what_exists(app) -> None:
@@ -16,7 +16,18 @@ async def test_no_tool_deletes_or_changes_what_exists(app) -> None:
 
     assert names == {
         "list_skills", "read_skill", "save_skill", "list_artifacts", "read_artifact", "save_artifact",
-        "list_automations", "save_automation", "run_automation", "list_runs", "read_run", "claim_run", "finish_run",
+        "list_automations", "list_run_tools", "save_automation", "run_automation", "list_runs", "read_run",
+        "claim_run", "finish_run",
+    }
+
+
+async def test_the_conversation_writes_no_skill_or_artifact_deletes_only_an_automation_and_is_not_the_runner(app) -> None:
+    names = {tool.name for tool in await app.state.conversation_mcp_server.list_tools()}
+
+    assert names == {
+        "list_skills", "read_skill", "list_artifacts", "read_artifact", "list_automations", "list_run_tools",
+        "create_automation", "update_automation", "delete_automation", "run_automation", "list_automation_runs",
+        "read_automation_run",
     }
 
 
@@ -115,3 +126,81 @@ async def test_a_page_from_body_html_and_figures_is_saved_whole_and_says_what_it
     async with pool.acquire() as conn:
         _, body = await artifacts.read(conn, saved["id"])
     assert body.startswith("<!DOCTYPE html>") and "<svg " in body and "25 100 call wall" in body
+
+
+@pytest.mark.db
+async def test_the_conversation_creates_and_runs_with_no_identity_under_the_same_refusals_and_ceiling(
+    app, pool, settings, monkeypatch
+) -> None:
+    app.state.pool = pool
+    app.state.settings = settings.model_copy(update={"max_runs_per_day": 1})
+    _calling_as(monkeypatch, None)
+    conversation = app.state.conversation_mcp_server
+    async with pool.acquire() as conn:
+        await skills.save(conn, skill(), "operator")
+    automation = {"skill": "psv-us100", "tools": ["WebFetch"]}
+
+    with pytest.raises(ToolError, match="place_order"):
+        await conversation.call_tool(
+            "create_automation",
+            {"name": "przeglad", "automation": {**automation, "tools": ["mcp__tc-trading__place_order"]}},
+        )
+    await conversation.call_tool("create_automation", {"name": "przeglad", "automation": automation})
+    _, started = await conversation.call_tool("run_automation", {"name": "przeglad"})
+    with pytest.raises(ToolError, match="daily ceiling"):
+        await conversation.call_tool("run_automation", {"name": "przeglad"})
+    with pytest.raises(ToolError, match="writer role"):
+        await app.state.mcp_server.call_tool("save_automation", {"name": "inna", "automation": automation})
+
+    async with pool.acquire() as conn:
+        row, _ = await runs.read(conn, started["id"])
+    assert row["source"] == "operator"
+
+
+@pytest.mark.db
+async def test_the_conversation_never_overwrites_or_deletes_a_version_it_has_not_read(app, pool, settings) -> None:
+    app.state.pool, app.state.settings = pool, settings
+    conversation = app.state.conversation_mcp_server
+    async with pool.acquire() as conn:
+        await skills.save(conn, skill(), "operator")
+    automation = {"skill": "psv-us100", "tools": ["WebFetch"]}
+    _, first = await conversation.call_tool("create_automation", {"name": "przeglad", "automation": automation})
+
+    with pytest.raises(ToolError, match="already exists"):
+        await conversation.call_tool("create_automation", {"name": "przeglad", "automation": automation})
+    _, second = await conversation.call_tool(
+        "update_automation",
+        {"name": "przeglad", "automation": {**automation, "enabled": False}, "updated_at": first["updated_at"]},
+    )
+    for stale in (
+        ("update_automation", {"name": "przeglad", "automation": automation, "updated_at": first["updated_at"]}),
+        ("delete_automation", {"name": "przeglad", "updated_at": first["updated_at"]}),
+    ):
+        with pytest.raises(ToolError, match="read it again"):
+            await conversation.call_tool(*stale)
+    async with pool.acquire() as conn:
+        assert (await automations.read(conn, "przeglad")).enabled is False
+
+    await conversation.call_tool("delete_automation", {"name": "przeglad", "updated_at": second["updated_at"]})
+    async with pool.acquire() as conn:
+        with pytest.raises(automations.AutomationNotFound):
+            await automations.read(conn, "przeglad")
+
+
+@pytest.mark.db
+async def test_the_conversation_reads_an_artifact_as_its_words_a_page_at_a_time(app, pool, settings) -> None:
+    from automations.tools import TEXT_PAGE
+
+    app.state.pool, app.state.settings = pool, settings
+    page = "<style>body{color:red}</style><h1>PSV</h1><svg><text>25 100</text></svg><p>" + "x" * TEXT_PAGE + "</p>"
+    async with pool.acquire() as conn:
+        saved = await artifacts.save(conn, artifact(body=page), "agent", max_per_run=5)
+
+    _, first = await app.state.conversation_mcp_server.call_tool("read_artifact", {"artifact_id": saved})
+    _, rest_of_it = await app.state.conversation_mcp_server.call_tool(
+        "read_artifact", {"artifact_id": saved, "offset": first["next_offset"]}
+    )
+
+    assert first["text"].startswith("PSV\n\n") and "color" not in first["text"] and "25 100" not in first["text"]
+    assert len(first["text"]) == TEXT_PAGE and first["total_chars"] == TEXT_PAGE + 5
+    assert rest_of_it["next_offset"] is None and first["text"] + rest_of_it["text"] == "PSV\n\n" + "x" * TEXT_PAGE

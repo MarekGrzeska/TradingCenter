@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import Markdown from "react-markdown";
+import Markdown, { defaultUrlTransform } from "react-markdown";
+import { Link, useInRouterContext } from "react-router";
 import remarkGfm from "remark-gfm";
 import remend from "remend";
 
@@ -79,9 +80,23 @@ function Heading({ children }: { children?: ReactNode }) {
   return <p className="mb-1 font-semibold text-ink last:mb-0">{children}</p>;
 }
 
-/** Anything that is not http(s) is shown as text, not as something to click. A model writing `javascript:`
- *  or `data:` is the one remaining way its output could act on the operator rather than inform them. */
+const ARTIFACT = /^tradingcenter:\/\/artifacts\/(\d+)$/;
+/** A bare artifact address becomes a link to itself; one already inside `[…](…)` or `<…>` is left as written. */
+const BARE_ARTIFACT = /(?<![([<\w/])tradingcenter:\/\/artifacts\/\d+(?![\w/])/g;
+
+/** The terminal's own route for an artifact the agent named; inside no router (a test), a plain link. */
+function ArtifactLink({ id, children }: { id: string; children?: ReactNode }) {
+  const routed = useInRouterContext();
+  const className = "text-secondary underline underline-offset-2 hover:text-ink";
+  const to = `/artifacts?id=${id}`;
+  return routed ? <Link to={to} className={className}>{children}</Link> : <a href={to} className={className}>{children}</a>;
+}
+
+/** Anything that is not http(s) or an artifact of this system is shown as text, not as something to click. A model
+ *  writing `javascript:` or `data:` is the one remaining way its output could act on the operator rather than inform them. */
 function SafeLink({ href, children }: { href?: string; children?: ReactNode }) {
+  const artifact = href === undefined ? null : ARTIFACT.exec(href);
+  if (artifact !== null) return <ArtifactLink id={artifact[1] ?? ""}>{children}</ArtifactLink>;
   const safe = href !== undefined && /^https?:\/\//i.test(href);
   if (!safe) return <span className="text-ink">{children}</span>;
   return (
@@ -97,9 +112,13 @@ function SafeLink({ href, children }: { href?: string; children?: ReactNode }) {
 }
 
 export function MessageBody({ text, streaming = false }: { text: string; streaming?: boolean }) {
-  const source = streaming ? remend(text, REMEND_OPTIONS) : text;
+  const source = (streaming ? remend(text, REMEND_OPTIONS) : text).replace(BARE_ARTIFACT, (url) => `[${url}](${url})`);
   return (
-    <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      components={COMPONENTS}
+      urlTransform={(url) => (ARTIFACT.test(url) ? url : defaultUrlTransform(url))}
+    >
       {source}
     </Markdown>
   );

@@ -177,12 +177,35 @@ COLUMNS = (
 )
 
 
-async def save(conn: asyncpg.Connection, draft: AutomationDraft) -> tuple[Automation, bool]:
-    """Created or replaced whole, by name; whether it was created."""
+Expect = datetime | Literal["new"] | None
+
+
+async def _expected(conn: asyncpg.Connection, name: str, expect: Expect) -> None:
+    """`new`: no automation by this name yet. A time: the automation as last read, unchanged since — so a write never lands
+    on one the caller has not seen. Read under a lock on the row, which the write then holds until it commits."""
+    if expect is None:
+        return
+    current = await conn.fetchval("SELECT updated_at FROM automations WHERE name = $1 FOR UPDATE", name)
+    if expect == "new":
+        if current is not None:
+            raise AutomationRefused([f"name: an automation {name} already exists; read it and update it instead"])
+        return
+    if current is None:
+        raise AutomationRefused([f"name: there is no automation {name}"])
+    if current != expect:
+        raise AutomationRefused(
+            [f"updated_at: {name} changed at {current.isoformat()}, after the version you read; read it again first"]
+        )
+
+
+async def save(conn: asyncpg.Connection, draft: AutomationDraft, *, expect: Expect = None) -> tuple[Automation, bool]:
+    """Created or replaced whole, by name; whether it was created. `expect` makes it create only, or replace only the
+    version the caller read."""
     reasons = check(draft)
     if reasons:
         raise AutomationRefused(reasons)
     async with conn.transaction():
+        await _expected(conn, draft.name, expect)
         if await conn.fetchval("SELECT 1 FROM skills WHERE name = $1", draft.skill) is None:
             raise AutomationRefused([f"skill: there is no skill {draft.skill}; save it first"])
         schema = json.dumps({"fields": [item.__dict__ for item in draft.inputs]})
@@ -242,9 +265,14 @@ async def read(conn: asyncpg.Connection, name: str) -> Automation:
     return from_row(row)
 
 
-async def delete(conn: asyncpg.Connection, name: str) -> None:
-    """Gone; its runs stay, by name, and the ones still waiting are cancelled with it so nothing claims them."""
+async def delete(conn: asyncpg.Connection, name: str, *, expect: datetime | None = None) -> None:
+    """Gone; its runs stay, by name, and the ones still waiting are cancelled with it so nothing claims them. `expect`:
+    only the version the caller read."""
     async with conn.transaction():
+        if expect is not None:
+            if await conn.fetchval("SELECT 1 FROM automations WHERE name = $1", name) is None:
+                raise AutomationNotFound(name)
+            await _expected(conn, name, expect)
         found = await conn.fetchval("DELETE FROM automations WHERE name = $1 RETURNING id", name)
         if found is None:
             raise AutomationNotFound(name)

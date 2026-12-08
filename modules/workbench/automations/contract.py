@@ -96,8 +96,11 @@ class ArtifactOut(BaseModel):
 
 
 class ArtifactsOut(BaseModel):
-    artifacts: list[ArtifactOut] = Field(description="newest first, no body")
-    next_before: int | None = Field(description="pass as `before` for the next page; null on the last one")
+    artifacts: list[ArtifactOut] = Field(description="in the order asked for, no body")
+    next_before: int | None = Field(description="newest first: pass as `before` for the next page; null on the last one")
+    next_after: int | None = Field(
+        default=None, description="oldest first: pass as `after` for the next page; null on the last one"
+    )
 
 
 class ArtifactBodyOut(BaseModel):
@@ -390,9 +393,13 @@ def artifact(description: artifacts.Description) -> ArtifactOut:
     )
 
 
-def artifact_page(descriptions: list[artifacts.Description], limit: int) -> ArtifactsOut:
+def artifact_page(
+    descriptions: list[artifacts.Description], limit: int, order: artifacts.Direction = "newest"
+) -> ArtifactsOut:
     full = len(descriptions) == max(1, min(limit, artifacts.MAX_PAGE))
+    cursor = descriptions[-1].id if descriptions and full else None
     return ArtifactsOut(
         artifacts=[artifact(d) for d in descriptions],
-        next_before=descriptions[-1].id if descriptions and full else None,
+        next_before=cursor if order == "newest" else None,
+        next_after=cursor if order == "oldest" else None,
     )

@@ -33,7 +33,7 @@ Motywacja w proposal.md. Stan, od którego zależy podejście:
 ### 1. Osobny serwer narzędzi dla rozmowy, a nie wyjątek w `require_in_tool`
 
 Pakiet buduje `app.state.conversation_mcp_server`, jak YouTube swój `local_mcp_server`. Rejestruje na nim podzbiór
-narzędzi z `agent-automations-tools`. Zapis i uruchomienie wołają tę samą logikę co narzędzia operatora, ale bez
+narzędzi z `agent-automations-tools`. Zapisy i uruchomienie wołają tę samą logikę co narzędzia operatora, ale bez
 sprawdzania roli. Serwer nie jest nigdzie montowany, więc nie da się do niego dojść z sieci. Montaż dodaje
 `ConversationLocalTools("automations", …)` do źródeł rozmowy tylko przy zamontowanym pakiecie i nie dodaje go do
 zespołów.
@@ -44,6 +44,10 @@ zamontowane, a nie przez nagłówek.
 
 Ciało każdego narzędzia jest wydzielone do funkcji pakietu (np. `save_automation(ctx, name, automation)`). Dwa
 rejestratory różnią się tylko listą narzędzi i sprawdzaniem roli, więc opisy i odmowy są jedne.
+
+Na serwerze rozmowy lista i szczegóły biegów nazywają się `list_automation_runs` i `read_automation_run`. Narzędzia
+zespołów już ogłaszają `list_runs` i `read_run`, a nazwę ogłoszoną przez dwa źródła rejestr rozmowy oddaje pierwszemu
+(`tests/test_tool_names.py`). Pod `/automations/mcp` nazwy zostają bez zmian, bo używa ich runner i Claude Code przy biurku.
 
 ### 2. Czwarta rola: działania operatora
 
@@ -57,15 +61,18 @@ operator nie chciał w aplikacji.
 
 ### 3. Wyszukiwanie: `ILIKE` na tytule i streszczeniu, bez indeksu
 
-`listing(conn, q=, collection=, automation=, direction=, before/after=)`. Parametr `q` przechodzi przez escapowanie
-`%`, `_` i `\` i trafia do `(a.title || ' ' || a.summary) ILIKE '%' || $q || '%'`. Automatyzacja jest filtrowana przez
+`listing(conn, q=, collection=, automation=, direction=, before/after=)`. Parametr `q` dzieli się na słowa (najwyżej
+osiem). Każde przechodzi przez escapowanie `%`, `_` i `\` i daje osobny warunek
+`(a.title || ' ' || a.summary) ILIKE '%' || $słowo || '%'`, więc „PSV 8 grudnia” znajduje „PSV US100 — 8 grudnia”.
+Jeden `ILIKE` na połączonych kolumnach zmierzono jako trzy razy szybszy od dwóch, po jednym na kolumnę. Automatyzacja jest filtrowana przez
 `runs.automation_name` w istniejącym złączeniu. Kierunek „od najstarszego” to stronicowanie kluczem `a.id > $after
 ORDER BY a.id`.
 
 Koszt: tylko na żądanie (ekran, narzędzie), nigdy na zegarze. Dziś to kilka artefaktów dziennie. Przy 50 tys. wierszy
 wyszukiwanie bez trafień przegląda tabelę opisów bez treści (treść leży w `artifact_bodies`). Klasa C3, ale na żądanie
-i z `LIMIT`. Liczby da `db-cost-check` w zadaniach. Indeks `pg_trgm` dopiero, gdy pomiar pokaże potrzebę, bo to
-rozszerzenie, którego produkcja dziś nie ma.
+i z `LIMIT`. Zmierzone 8.12.2026 na 50 tys. syntetycznych artefaktów: wyszukiwanie bez trafień ok. 210 ms, z trafieniem
+i po automatyzacji ≤ 1,5 ms. Indeks `pg_trgm` dopiero, gdy pomiar pokaże potrzebę, bo to rozszerzenie, którego
+produkcja dziś nie ma.
 
 ### 4. iOS: Face ID ze wspólnego miejsca
 
@@ -103,11 +110,31 @@ identyfikator, link albo odmowy z miejscem.
 Rozważone i odrzucone: nowe narzędzie MCP przyjmujące ścieżkę. Serwer nie widzi plików operatora, a narzędzie
 przyjmujące treść już jest (`save_artifact`). Problemem był koszt przejścia przez kontekst, nie brak narzędzia.
 
+### 8. Zapisy automatyzacji z rozmowy: trzy narzędzia i wersja
+
+Rozmowa nie dostaje `save_automation`, które tworzy albo zastępuje po nazwie. Dostaje `create_automation`, które
+odmawia zajętej nazwy, oraz `update_automation` i `delete_automation`, które biorą `updated_at` przeczytane z
+`list_automations` albo z poprzedniego zapisu. `automations.save(..., expect=)` i `automations.delete(..., expect=)`
+sprawdzają wersję pod blokadą wiersza (`FOR UPDATE`) w tej samej transakcji co zapis. Inna wersja oznacza odmowę z
+prośbą o ponowny odczyt. Pod `/automations/mcp` `save_automation` zostaje bez zmian dla Claude Code przy biurku.
+
+Rozważone i odrzucone: zakaz zmiany istniejącej automatyzacji z rozmowy. Operator chce pełnej elastyczności agenta;
+problemem było nadpisanie wersji, której agent nie widział, a nie sama zmiana.
+
+### 9. Artefakt w rozmowie to słowa strony, porcjami
+
+`read_artifact` rozmowy zwraca opis i tekst bez znaczników, stylów, skryptów i SVG (`automations/text.py`), po
+12 000 znaków od `offset`, z `next_offset` i `total_chars`. Strona w stylu domu ma 80 KB, głównie CSS i SVG; cała
+treść weszłaby do kontekstu każdej kolejnej rundy tury, a strona bliska 2 MB przepełniłaby kontekst. Narzędzie
+operatora pod `/automations/mcp` dalej zwraca całą treść.
+
 ## Risks / Trade-offs
 
-- **Agent zakłada automatyzacje, o które operator nie prosił wprost** → prompt każe pisać tylko na prośbę i mówić, co
-  zapisano. Każdy bieg ma limit czasu, dzienny sufit i zamknięty profil narzędzi. Automatyzację widać w terminalu i
-  iOS i można ją wyłączyć. Decyzja operatora z 8.12 to zapis bez potwierdzenia.
+- **Agent zakłada, zmienia albo usuwa automatyzacje, o które operator nie prosił wprost** → prompt każe pisać tylko na
+  prośbę i mówić, co zapisano albo usunięto. Zmiana i usunięcie trafiają tylko w wersję, którą agent przeczytał.
+  Każdy bieg ma limit czasu, dzienny sufit i zamknięty profil narzędzi. Automatyzację widać w terminalu i iOS i można
+  ją wyłączyć. Usunięcie automatyzacji nie usuwa jej biegów ani artefaktów. Decyzja operatora z 8.12 to zapis bez
+  potwierdzenia.
 - **Usunięcie z telefonu jest nieodwracalne** → Face ID przed każdym usunięciem, jedna akcja na wiersz. Kopia nocna
   bazy zostaje drogą powrotu.
 - **Wyszukiwanie przegląda tabelę opisów** → na żądanie i z `LIMIT`; `pg_trgm`, gdy pomiar pokaże potrzebę.

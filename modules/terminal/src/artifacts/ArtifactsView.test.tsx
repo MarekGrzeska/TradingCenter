@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -29,6 +29,7 @@ function api(overrides: Partial<ArtifactsApi> = {}): ArtifactsApi {
   return {
     list: vi.fn(async () => ({ present: true, items: [item()], nextBefore: null })),
     collections: vi.fn(async () => [{ collection: "psv-us100", artifacts: 1 }]),
+    automations: vi.fn(async () => ["PSV rano"]),
     read: vi.fn(async () => ({ item: item(), body: "<h1>Analiza</h1><script>alert(1)</script>" })),
     remove: vi.fn(async () => undefined),
     ...overrides,
@@ -55,6 +56,18 @@ describe("ArtifactsView", () => {
     expect(sandbox).not.toContain("allow-scripts");
     expect(sandbox).not.toContain("allow-same-origin");
     expect(frame.getAttribute("srcdoc")).toContain("default-src 'none'");
+  });
+
+  it("asks the package for the words and the automation rather than filtering the page", async () => {
+    const client = api();
+    at("/artifacts", client);
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Automation" }), "PSV rano");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search titles and summaries" }), "FOMC{Enter}");
+
+    await waitFor(() =>
+      expect(client.list).toHaveBeenLastCalledWith({ q: "FOMC", collection: null, automation: "PSV rano", before: null }, expect.anything()),
+    );
   });
 
   it("deletes after the operator confirms", async () => {

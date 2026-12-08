@@ -106,4 +106,16 @@ describe("MessageBody", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toContain("the chart");
   });
+
+  it("links an artifact of this system to the terminal's own tab, and leaves another scheme as text", () => {
+    const { container } = render(
+      <MessageBody text={"Analiza: [PSV](tradingcenter://artifacts/42), też tradingcenter://artifacts/7 i [x](javascript:alert(1))"} />,
+    );
+
+    const links = [...container.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(links).toEqual([
+      ["PSV", "/artifacts?id=42"],
+      ["tradingcenter://artifacts/7", "/artifacts?id=7"],
+    ]);
+  });
 });

@@ -86,28 +86,38 @@ def _result(response) -> dict[str, Any]:
     return response.json()
 
 
-def save(url: str, headers: dict[str, str], arguments: dict[str, Any]) -> dict[str, Any]:
+def call_tool(url: str, headers: dict[str, str], tool: str, arguments: dict[str, Any], what: str) -> dict[str, Any]:
+    """One tool call over the MCP HTTP transport; a refusal is raised whole, with every reason the tool gave."""
     import httpx
 
     base = {**headers, "Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
     with httpx.Client(timeout=60) as client:
         opened = client.post(url, headers=base, json={
             "jsonrpc": "2.0", "id": 1, "method": "initialize",
-            "params": {"protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "skill_push", "version": "1"}},
+            "params": {"protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "tc-push", "version": "1"}},
         })
         opened.raise_for_status()
         session = {**base, **({"mcp-session-id": opened.headers["mcp-session-id"]} if "mcp-session-id" in opened.headers else {})}
         client.post(url, headers=session, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
         called = client.post(url, headers=session, json={
-            "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "save_skill", "arguments": arguments},
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": tool, "arguments": arguments},
         })
         called.raise_for_status()
     answer = _result(called)
     result = answer.get("result") or {}
     if "error" in answer or result.get("isError"):
         text = "\n".join(part.get("text", "") for part in result.get("content", [])) or json.dumps(answer.get("error"))
-        raise Refused(f"the store refused the skill:\n{text}")
+        raise Refused(f"the store refused {what}:\n{text}")
     return result.get("structuredContent") or json.loads(result["content"][0]["text"])
+
+
+def save(url: str, headers: dict[str, str], arguments: dict[str, Any]) -> dict[str, Any]:
+    return call_tool(url, headers, "save_skill", arguments, "the skill")
+
+
+def token_headers(helper: str) -> dict[str, str]:
+    """What the registration's headersHelper prints: the operator's token, fetched the way Claude Code fetches it."""
+    return json.loads(subprocess.run(shlex.split(helper), capture_output=True, text=True, check=True).stdout)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -119,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
         skill_md, files, skipped = collect(args.directory)
         meta = front_matter(skill_md)
         url, helper = registration(args.server)
-        headers = json.loads(subprocess.run(shlex.split(helper), capture_output=True, text=True, check=True).stdout)
+        headers = token_headers(helper)
         saved = save(url, headers, {
             "name": meta["name"], "description": " ".join(str(meta["description"]).split()), "skill_md": skill_md,
             "files": files,

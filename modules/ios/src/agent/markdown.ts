@@ -1,14 +1,26 @@
-// The little Markdown the agent writes — headings, lists, fenced code, bold, italic, inline code — as data the screen lays
-// out. Anything else is plain text: a table or a link stays readable as written, and nothing is ever executed or fetched.
+// The little Markdown the agent writes, as data the screen lays out. The one link is to an artifact: any other address stays
+// text, because the conversation reads strangers' words (spec ios-artifacts).
 
-export type Inline = { text: string; style?: "bold" | "italic" | "code" };
+export type Inline = { text: string; style?: "bold" | "italic" | "code" } | { text: string; style: "link"; href: string };
 export type Block =
   | { kind: "paragraph"; inline: Inline[] }
   | { kind: "heading"; level: number; inline: Inline[] }
   | { kind: "item"; marker: string; inline: Inline[] }
   | { kind: "code"; text: string };
 
-const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_)/g;
+const ARTIFACT = "tradingcenter://artifacts/\\d+";
+const INLINE = new RegExp(
+  `(\\[[^\\]\\n]+\\]\\(${ARTIFACT}\\)|${ARTIFACT}(?![\\w/])|\\*\\*[^*\\n]+\\*\\*|\`[^\`\\n]+\`|\\*[^*\\n]+\\*|_[^_\\n]+_)`,
+  "g",
+);
+const TITLED = new RegExp(`^\\[([^\\]\\n]+)\\]\\((${ARTIFACT})\\)$`);
+const BARE = new RegExp(`^${ARTIFACT}$`);
+
+/** Bold or italic around an artifact link keeps the link tappable; the words beside it keep the style. */
+function styled(inner: string, style: "bold" | "italic"): Inline[] {
+  if (!inner.includes("tradingcenter://artifacts/")) return [{ text: inner, style }];
+  return parseInline(inner).map((run) => (run.style === undefined ? { text: run.text, style } : run));
+}
 
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
@@ -16,9 +28,13 @@ export function parseInline(text: string): Inline[] {
   for (const match of text.matchAll(INLINE)) {
     const token = match[0];
     if (match.index > last) out.push({ text: text.slice(last, match.index) });
-    if (token.startsWith("**")) out.push({ text: token.slice(2, -2), style: "bold" });
+    const titled = TITLED.exec(token);
+    if (titled !== null) out.push({ text: titled[1] ?? "", style: "link", href: titled[2] ?? "" });
+    else if (token.startsWith("tradingcenter://")) out.push({ text: token, style: "link", href: token });
+    else if (token.startsWith("**")) out.push(...styled(token.slice(2, -2), "bold"));
+    else if (token.startsWith("`") && BARE.test(token.slice(1, -1))) out.push({ text: token.slice(1, -1), style: "link", href: token.slice(1, -1) });
     else if (token.startsWith("`")) out.push({ text: token.slice(1, -1), style: "code" });
-    else out.push({ text: token.slice(1, -1), style: "italic" });
+    else out.push(...styled(token.slice(1, -1), "italic"));
     last = match.index + token.length;
   }
   if (last < text.length) out.push({ text: text.slice(last) });

@@ -184,23 +184,75 @@ def _description(row: asyncpg.Record) -> Description:
     )
 
 
-async def listing(
-    conn: asyncpg.Connection, *, collection: str | None = None, before: int | None = None, limit: int = 50
-) -> list[Description]:
-    """Newest first, a page at a time: `before` is the last id of the page already read. On demand only, never on a
-    timer: a rare collection walks the primary key back (9 ms at 50,000 artifacts, measured 8.12.2026)."""
+Direction = Literal["newest", "oldest"]
+MAX_QUERY = 200
+
+
+def like_pattern(text: str) -> str:
+    """`text` as a substring pattern for ILIKE ... ESCAPE '\\': the operator's `%` or `_` is a character, not a wildcard."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+MAX_WORDS = 8
+
+
+def search_words(q: str | None) -> list[str]:
+    """The words of a search, at most `MAX_WORDS`, each found on its own: "PSV 8 grudnia" finds "PSV US100 — 8 grudnia"."""
+    return (q or "").split()[:MAX_WORDS]
+
+
+def listing_query(
+    *,
+    q: str | None = None,
+    collection: str | None = None,
+    automation: str | None = None,
+    direction: Direction = "newest",
+    cursor: int | None = None,
+    limit: int = 50,
+) -> tuple[str, list[object]]:
+    """The statement and its arguments. `cursor` is the last id of the page already read, in either direction. The
+    search reads the title and the summary, never the body, which lives in another table."""
+    conditions: list[str] = []
+    args: list[object] = []
+
+    def arg(value: object) -> str:
+        args.append(value)
+        return f"${len(args)}"
+
+    if collection is not None:
+        conditions.append(f"a.collection = {arg(collection)}")
+    if automation is not None:
+        conditions.append(f"r.automation_name = {arg(automation)}")
+    # Every word, anywhere in either: one ILIKE per word over the two joined, which measured three times faster than one
+    # per column at 50,000.
+    for word in search_words(q):
+        conditions.append(f"(a.title || ' ' || a.summary) ILIKE {arg(like_pattern(word))} ESCAPE '\\'")
+    if cursor is not None:
+        conditions.append(f"a.id {'<' if direction == 'newest' else '>'} {arg(cursor)}")
+    where = f"WHERE {' AND '.join(conditions)} " if conditions else ""
+    order = "DESC" if direction == "newest" else "ASC"
     page = max(1, min(limit, MAX_PAGE))
-    after = before if before is not None else 2**63 - 1
-    if collection is None:
-        rows = await conn.fetch(f"SELECT {_DESCRIPTION} WHERE a.id < $1 ORDER BY a.id DESC LIMIT $2", after, page)
-    else:
-        rows = await conn.fetch(
-            f"SELECT {_DESCRIPTION} WHERE a.collection = $1 AND a.id < $2 ORDER BY a.id DESC LIMIT $3",
-            collection,
-            after,
-            page,
-        )
-    return [_description(row) for row in rows]
+    return f"SELECT {_DESCRIPTION} {where}ORDER BY a.id {order} LIMIT {arg(page)}", args
+
+
+async def listing(
+    conn: asyncpg.Connection,
+    *,
+    q: str | None = None,
+    collection: str | None = None,
+    automation: str | None = None,
+    direction: Direction = "newest",
+    cursor: int | None = None,
+    limit: int = 50,
+) -> list[Description]:
+    """A page at a time, newest or oldest first. On demand only, never on a timer: a rare collection walks the primary
+    key back (9 ms at 50,000 artifacts, measured 8.12.2026), and a search with no hit reads every description (about
+    210 ms at 50,000, the same day): no index until a measurement says otherwise."""
+    sql, args = listing_query(
+        q=q, collection=collection, automation=automation, direction=direction, cursor=cursor, limit=limit
+    )
+    return [_description(row) for row in await conn.fetch(sql, *args)]
 
 
 async def collections(conn: asyncpg.Connection) -> list[asyncpg.Record]:

@@ -26,8 +26,8 @@ artefakt. Usunięcie biegu albo automatyzacji MUST NOT usuwać artefaktów.
 
 ### Requirement: Listę artefaktów da się przeszukać i zawęzić
 
-Lista artefaktów — w kontrakcie REST i w narzędziach — MUST przyjmować: tekst szukany w tytule i streszczeniu bez
-względu na wielkość liter, kolekcję, nazwę automatyzacji, z której pochodzi artefakt, oraz kierunek (od najnowszego
+Lista artefaktów — w kontrakcie REST i w narzędziach — MUST przyjmować: słowa szukane w tytule i streszczeniu bez
+względu na wielkość liter, z których każde MUST wystąpić, choć niekoniecznie obok siebie, kolekcję, nazwę automatyzacji, z której pochodzi artefakt, oraz kierunek (od najnowszego
 albo od najstarszego). Stronicowanie MUST działać w obu kierunkach. Lista MUST NOT przeszukiwać treści artefaktów.
 
 #### Scenario: Najstarsze najpierw
@@ -35,6 +35,11 @@ albo od najstarszego). Stronicowanie MUST działać w obu kierunkach. Lista MUST
 - **WHEN** klient prosi o artefakty automatyzacji `psv-us100` od najstarszego
 - **THEN** lista MUST zaczynać się od pierwszego artefaktu tej automatyzacji, a następna strona MUST ciągnąć dalej bez
   powtórzeń
+
+#### Scenario: Kilka słów
+
+- **WHEN** klient szuka „PSV 8 grudnia”, a tytuł artefaktu to „PSV US100 — 8 grudnia”
+- **THEN** artefakt MUST znaleźć się na liście
 
 #### Scenario: Słowo tylko w treści
 

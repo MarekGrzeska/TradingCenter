@@ -172,6 +172,7 @@ services:
       # Skills and artifacts: both screens read; the terminal and Claude Code at the desk write; the agent on this server
       # executes runs and is never a writer — a skill it changed after reading a stranger's text would change every run.
       AUTOMATIONS_REST_CALLER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}
+      AUTOMATIONS_OPERATOR_ACTION_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${IOS_APPLICATION_ID:-00000000-0000-0000-0000-000000000000}
       AUTOMATIONS_WRITER_APPLICATION_IDS: ${TERMINAL_APPLICATION_ID:?},${CLAUDE_CODE_APPLICATION_ID:?}
       AUTOMATIONS_RUNNER_APPLICATION_IDS: ${AGENT_APPLICATION_ID:?}
 

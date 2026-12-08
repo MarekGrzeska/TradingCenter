@@ -2,10 +2,13 @@
 
 The iPhone app: **Rynek** (live candles, indicators, the agent's drawings), **Konto** (demo and live account, read-only
 beside two Face-ID-guarded writes), **Agent** (the conversation), **Sygnały** (alerts — written, changed and removed here too, push or Telegram or both — strategies, teams) and **Archiwa**
-(Polymarket, news, social, and the artifacts runs saved — read in a WebView with JavaScript off). A consumer like `modules/terminal` and `modules/pocket`: it publishes nothing and reads the
+(Polymarket, news, social, the artifacts runs saved — searched by the package, read in a WebView with JavaScript off,
+deleted by swiping after Face ID — and the automations, with their runs; run and cancel after Face ID, never edited). An
+agent reply's `tradingcenter://artifacts/<id>` is a tappable link to that preview; every other address stays text. A consumer like `modules/terminal` and `modules/pocket`: it publishes nothing and reads the
 workbench and the gateways through their published contracts, with its own Entra registration `app-tradingcenter-ios`.
 Specified by `openspec/changes/ios-app` (`ios-app`, `ios-identity`, `ios-chart`, `ios-accounts`, `alerts-push`) and
-`openspec/changes/ios-alert-rules` (`ios-alerts`).
+`openspec/changes/ios-alert-rules` (`ios-alerts`) and `openspec/changes/automations-in-the-app` (`ios-artifacts`,
+`ios-automations`). Every write goes through `src/access/guard.ts`: Face ID first, nothing sent on a refusal.
 
 Expo SDK 58 / React Native 0.88, `expo-router`, a development build (not Expo Go), the same stack as AgenticEnglish's
 `apps/mobile`. **The phone never places an order.**

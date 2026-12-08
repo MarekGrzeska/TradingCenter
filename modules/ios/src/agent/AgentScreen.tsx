@@ -1,7 +1,7 @@
 // Agent: the conversation with the workbench's agent — the turn as it streams, the tools it called, earlier conversations, the
 // model or Claude Code on the server — and "show on chart" on a reply that set the chart.
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
 import { useApp } from "../app-context.tsx";
@@ -9,6 +9,7 @@ import { Sheet } from "../chart/Sheets.tsx";
 import { Button, Loading, Page } from "../components/ui.tsx";
 import { colors, radius, space, type } from "../theme.ts";
 import { createAgentApi, type AgentMessage } from "./api.ts";
+import { openAddress } from "../push/open.ts";
 import { Markdown } from "./Markdown.tsx";
 import type { AgentToolCall } from "./toolCall.ts";
 import { useConversation } from "./useConversation.ts";
@@ -30,12 +31,12 @@ function ToolCallChip({ call }: { call: AgentToolCall }) {
   );
 }
 
-function Bubble({ message, onShow }: { message: AgentMessage; onShow(): void }) {
+function Bubble({ message, onShow, onLink }: { message: AgentMessage; onShow(): void; onLink(href: string): void }) {
   const mine = message.role === "operator";
   return (
     <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "92%", gap: space.s }}>
       <View style={{ backgroundColor: mine ? colors.accent : colors.surface, borderRadius: radius.card, padding: space.m }}>
-        <Markdown text={message.content} color={mine ? colors.onAccent : colors.text} />
+        <Markdown text={message.content} color={mine ? colors.onAccent : colors.text} onLink={mine ? undefined : onLink} />
         {message.stopped ? <Text style={{ ...type.small, color: colors.muted }}>zatrzymana</Text> : message.incomplete ? <Text style={{ ...type.small, color: colors.warn }}>nie dokończona</Text> : null}
       </View>
       {message.toolCalls.map((call) => <ToolCallChip key={`${call.roundIndex}-${call.position}`} call={call} />)}
@@ -50,6 +51,7 @@ export function AgentScreen() {
   const chat = useConversation(api);
   const voice = useVoiceMessage(api.transcribe, chat.send);
   const router = useRouter();
+  const openFromReply = useCallback((href: string) => openAddress(href, (path) => router.navigate(path)), [router]);
   const [draft, setDraft] = useState("");
   const [view, setView] = useState<"list" | "chat">("list");
   const [sheet, setSheet] = useState<"models" | null>(null);
@@ -125,7 +127,7 @@ export function AgentScreen() {
         contentContainerStyle={{ padding: space.l, gap: space.m }}
         data={chat.messages}
         keyExtractor={(m) => String(m.id)}
-        renderItem={({ item }) => <Bubble message={item} onShow={() => router.navigate("/market")} />}
+        renderItem={({ item }) => <Bubble message={item} onShow={() => router.navigate("/market")} onLink={openFromReply} />}
         ListFooterComponent={
           chat.streaming === null ? undefined : (
             <View style={{ alignSelf: "flex-start", maxWidth: "92%", gap: space.s }}>
@@ -133,7 +135,7 @@ export function AgentScreen() {
               {chat.engine === "claude_code" && chat.streaming.text === "" ? <Text style={{ ...type.small, color: colors.muted }}>Claude Code pracuje…</Text> : null}
               {chat.streaming.text === "" ? null : (
                 <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, padding: space.m }}>
-                  <Markdown text={chat.streaming.text} />
+                  <Markdown text={chat.streaming.text} onLink={openFromReply} />
                 </View>
               )}
               {chat.streaming.toolCalls.map((call) => <ToolCallChip key={`${call.roundIndex}-${call.position}`} call={call} />)}
