@@ -32,7 +32,7 @@ vi.mock("@azure/msal-browser", async () => {
   };
 });
 
-const { createEntraIdentities } = await import("./entra");
+const { createEntraIdentities, isAuthResponseInFrame } = await import("./entra");
 
 const config: EntraConfig = {
   clientId: "a-client-id",
@@ -176,5 +176,21 @@ describe("createEntraIdentities", () => {
     expect(acquireTokenSilent).toHaveBeenCalledWith(
       expect.objectContaining({ scopes: [config.scopes.polymarket], forceRefresh: true }),
     );
+  });
+});
+
+describe("a silent renewal's answer", () => {
+  const top = { location: { hash: "#code=c&state=s", search: "" } } as unknown as Window;
+  (top as { parent: Window }).parent = top;
+  const frame = (hash: string, search = "") =>
+    ({ parent: top, location: { hash, search } }) as unknown as Window;
+
+  it.each([
+    ["a code in the hash", frame("#code=c&state=s"), true],
+    ["an error in the query", frame("", "?error=login_required&state=s"), true],
+    ["an iframe with no answer", frame("#tab=chart"), false],
+    ["the top window, which the redirect flow owns", top, false],
+  ])("is recognised for %s", (_, win, expected) => {
+    expect(isAuthResponseInFrame(win)).toBe(expected);
   });
 });
