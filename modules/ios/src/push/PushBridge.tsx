@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { openRule } from "../alerts/ruleTarget.ts";
 import { useApp } from "../app-context.tsx";
+import { openArtifact } from "../artifacts/artifactTarget.ts";
 import { showOnChart } from "../market/chartTarget.ts";
 import { parsePushLink, type PushLink } from "./links.ts";
 import { registerDevice } from "./register.ts";
@@ -34,6 +35,9 @@ export function PushBridge({ environment = "sandbox" }: { environment?: "sandbox
       if (link.kind === "chart") {
         showOnChart({ symbol: link.symbol, resolution: link.resolution });
         router.navigate("/market");
+      } else if (link.kind === "artifact") {
+        openArtifact(link.artifactId);
+        router.navigate("/archives");
       } else {
         if (link.kind === "rule") openRule(link.ruleId);
         router.navigate("/signals");

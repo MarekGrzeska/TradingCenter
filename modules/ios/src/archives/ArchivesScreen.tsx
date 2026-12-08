@@ -1,11 +1,13 @@
-// Archiwa: what the three archives hold, for reading — Polymarket's tracked events and their prices, the news headlines, the
-// posts of the accounts followed. A viewer may read all three; only an admin is offered writes: managing the Polymarket observations (as the pocket does) and keeping a headline.
+// Archiwa: what the four archives hold, for reading — Polymarket's tracked events and their prices, the news headlines, the
+// posts of the accounts followed, and the artifacts runs saved. A viewer may read all three; only an admin is offered writes: managing the Polymarket observations (as the pocket does) and keeping a headline.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Linking, Text } from "react-native";
 import { useApp } from "../app-context.tsx";
 import type { Http } from "../api/http.ts";
 import { canWrite } from "../access/roles.ts";
+import { useArtifactTarget } from "../artifacts/artifactTarget.ts";
+import { ArtifactsPane } from "../artifacts/ArtifactsPane.tsx";
 import { Reading, Row, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
 import { Page } from "../components/ui.tsx";
 import { PolymarketPane } from "../polymarket/PolymarketPane.tsx";
@@ -62,13 +64,23 @@ function SocialPane({ http }: { http: Http }) {
   );
 }
 
+type Pane = "polymarket" | "news" | "social" | "artifacts";
+
 export function ArchivesScreen() {
   const { workbench, me } = useApp();
-  const [pane, setPane] = useState<"polymarket" | "news" | "social">("polymarket");
+  const [pane, setPane] = useState<Pane>("polymarket");
+  const [wanted, setWanted] = useState<number | null>(null);
+  useArtifactTarget(
+    useCallback((artifactId: number | null) => {
+      setPane("artifacts");
+      setWanted(artifactId);
+    }, []),
+  );
+  const opened = useCallback(() => setWanted(null), []);
   return (
     <Page style={{ padding: 0, gap: 0 }}>
-      <Segmented<"polymarket" | "news" | "social"> value={pane} onChange={setPane} options={[{ value: "polymarket", label: "Polymarket" }, { value: "news", label: "News" }, { value: "social", label: "Social" }]} />
-      {pane === "polymarket" ? <PolymarketPane http={workbench} writable={canWrite(me.roles)} /> : pane === "news" ? <NewsPane http={workbench} writable={canWrite(me.roles)} /> : <SocialPane http={workbench} />}
+      <Segmented<Pane> value={pane} onChange={setPane} options={[{ value: "polymarket", label: "Polymarket" }, { value: "news", label: "News" }, { value: "social", label: "Social" }, { value: "artifacts", label: "Artefakty" }]} />
+      {pane === "polymarket" ? <PolymarketPane http={workbench} writable={canWrite(me.roles)} /> : pane === "news" ? <NewsPane http={workbench} writable={canWrite(me.roles)} /> : pane === "social" ? <SocialPane http={workbench} /> : <ArtifactsPane http={workbench} wanted={wanted} onOpened={opened} />}
     </Page>
   );
 }

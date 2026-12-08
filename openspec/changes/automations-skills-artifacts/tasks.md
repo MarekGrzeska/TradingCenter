@@ -32,10 +32,10 @@ powstanie kod, od którego zależy.
 
 ## 4. Etap A — terminal i iOS: artefakty
 
-- [ ] 4.1 `contract-sync`: nowy wygenerowany kontrakt automatyzacji dla terminala i iOS; pakiet w `contract:check`
-- [ ] 4.2 Terminal: zakładka „Artifacts” (grupa Data) — lista, filtr, podgląd w ramce `sandbox` z `srcdoc` i polityką treści, adres z identyfikatorem, usunięcie; trzy testy widoku plus test, że ramka nie ma `allow-scripts` ani `allow-same-origin`
-- [ ] 4.3 iOS: segment „Artefakty” w „Archiwach”, podgląd `WebView` (JavaScript wyłączony, bez plików, odnośniki do Safari), Markdown istniejącym komponentem
-- [ ] 4.4 iOS: obsługa `tradingcenter://artifacts/<id>`; test trasowania linku
+- [x] 4.1 `contract-sync`: nowy wygenerowany kontrakt automatyzacji dla terminala i iOS; pakiet w `contract:check`
+- [x] 4.2 Terminal: zakładka „Artifacts” (grupa Data) — lista, filtr, podgląd w ramce `sandbox` z `srcdoc` i polityką treści, adres z identyfikatorem, usunięcie; trzy testy widoku plus test, że ramka nie ma `allow-scripts` ani `allow-same-origin`
+- [x] 4.3 iOS: segment „Artefakty” w „Archiwach”, podgląd `WebView` (JavaScript wyłączony, bez plików, odnośniki do Safari), Markdown istniejącym komponentem
+- [x] 4.4 iOS: obsługa `tradingcenter://artifacts/<id>`; test trasowania linku
 - [ ] 4.5 Wdrożenie etapu A; `deploy-watch`; z biurka zapisać jeden artefakt narzędziem i otworzyć go w terminalu i w aplikacji (build Release)
 
 ## 5. Etap B — automatyzacje i biegi w workbenchu
