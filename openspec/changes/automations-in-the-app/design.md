@@ -80,8 +80,10 @@ produkcja dziś nie ma.
 idzie przed `fetch`; odmowa kończy się bez sieci. Usunięcie artefaktu jest gestem przesunięcia z jedną akcją „Usuń”.
 Uruchomienie ma formularz z pól `inputs` automatyzacji (typ `string`/`number`/`integer`/`boolean`, wymagane, domyślne).
 
-Segment „Automatyzacje” stoi w „Archiwach” obok „Artefaktów”, a nie w nowej zakładce. To ten sam pakiet i ten sam
-podgląd artefaktu, a pasek zakładek jest pełny.
+Segment „Automatyzacje” stoi w zakładce „Automatyka” (dawniej „Sygnały”) obok alertów, strategii i zespołów, a nie w
+nowej zakładce: pasek jest pełny, a to wszystko działa w imieniu operatora. Trasa zostaje `signals`, bo na nią
+wskazują linki z powiadomień. Podgląd artefaktu otwiera się w szczegółach automatyzacji, tym samym komponentem co w
+„Archiwach”.
 
 ### 5. Link w rozmowie: jeden rodzaj, parsowany jak push
 

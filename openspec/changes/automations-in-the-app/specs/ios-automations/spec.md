@@ -7,7 +7,7 @@ uruchomienie i anulowanie biegu — bez edycji automatyzacji i skilli.
 
 ### Requirement: Lista automatyzacji z ostatnim biegiem
 
-Ekran „Archiwa” MUST mieć segment „Automatyzacje” z listą automatyzacji: nazwa, skill, czy jest włączona, pory
+Zakładka „Automatyka” (dawniej „Sygnały”) MUST mieć segment „Automatyzacje” z listą automatyzacji: nazwa, skill, czy jest włączona, pory
 harmonogramu oraz stan, czas i powód ostatniego biegu. Lista MUST dać się odświeżyć pociągnięciem. Gdy pakiet
 automatyzacji nie jest zamontowany, segment MUST to powiedzieć zamiast pokazywać pustą listę.
 

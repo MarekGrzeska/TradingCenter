@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { ApiError } from "../api/http.ts";
-import { ArchivesScreen } from "../archives/ArchivesScreen.tsx";
+import { SignalsScreen } from "../signals/SignalsScreen.tsx";
 import { fakeHttp, renderScreen } from "../../test/render.tsx";
 import { prepareInput, scheduleText } from "./form.ts";
 
@@ -17,7 +17,7 @@ const ARTIFACTS = "/automations/artifacts?automation=psv-us100&limit=100";
 
 async function openAutomation(http: ReturnType<typeof fakeHttp>, confirmed = true) {
   const authenticate = jest.fn(async () => confirmed);
-  await renderScreen(<ArchivesScreen authenticate={authenticate} />, { workbench: http });
+  await renderScreen(<SignalsScreen authenticate={authenticate} />, { workbench: http });
   await fireEvent.press(await screen.findByRole("tab", { name: "Automatyzacje" }));
   await fireEvent.press(await screen.findByRole("button", { name: "psv-us100" }));
   return authenticate;
@@ -26,7 +26,7 @@ async function openAutomation(http: ReturnType<typeof fakeHttp>, confirmed = tru
 describe("Automatyzacje", () => {
   it("shows a failed last run with its reason, and the runs with the artifacts they saved", async () => {
     const http = fakeHttp({ ...base, [RUNS]: { runs: [FAILED], next_before: null }, [ARTIFACTS]: { artifacts: [], next_before: null } });
-    await renderScreen(<ArchivesScreen />, { workbench: http });
+    await renderScreen(<SignalsScreen />, { workbench: http });
     await fireEvent.press(await screen.findByRole("tab", { name: "Automatyzacje" }));
 
     expect(await screen.findByText(/ostatni bieg: nieudany, .* — the run exceeded its time limit/)).toBeTruthy();
@@ -43,7 +43,7 @@ describe("Automatyzacje", () => {
   });
 
   it("says the package is not mounted instead of an empty list", async () => {
-    await renderScreen(<ArchivesScreen />, { workbench: fakeHttp({ ...base, "/automations/automations": new ApiError(404, "Not Found") }) });
+    await renderScreen(<SignalsScreen />, { workbench: fakeHttp({ ...base, "/automations/automations": new ApiError(404, "Not Found") }) });
     await fireEvent.press(await screen.findByRole("tab", { name: "Automatyzacje" }));
 
     expect(await screen.findByText(/Pakiet automatyzacji nie jest zamontowany/)).toBeTruthy();

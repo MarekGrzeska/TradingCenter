@@ -1,5 +1,5 @@
 // Archiwa: what the archives hold, for reading. A viewer may read them all; only an admin is offered the writes, and the
-// three of the automations package only after Face ID.
+// delete of an artifact only after Face ID.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Linking, Text } from "react-native";
@@ -9,7 +9,6 @@ import type { Authenticate } from "../access/guard.ts";
 import { canWrite } from "../access/roles.ts";
 import { useArtifactTarget } from "../artifacts/artifactTarget.ts";
 import { ArtifactsPane } from "../artifacts/ArtifactsPane.tsx";
-import { AutomationsPane } from "../automations/AutomationsPane.tsx";
 import { Reading, Row, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
 import { Page } from "../components/ui.tsx";
 import { PolymarketPane } from "../polymarket/PolymarketPane.tsx";
@@ -66,7 +65,7 @@ function SocialPane({ http }: { http: Http }) {
   );
 }
 
-type Pane = "polymarket" | "news" | "social" | "artifacts" | "automations";
+type Pane = "polymarket" | "news" | "social" | "artifacts";
 
 export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate } = {}) {
   const { workbench, me } = useApp();
@@ -83,7 +82,6 @@ export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate }
   return (
     <Page style={{ padding: 0, gap: 0 }}>
       <Segmented<Pane>
-        fit
         value={pane}
         onChange={setPane}
         options={[
@@ -91,7 +89,6 @@ export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate }
           { value: "news", label: "News" },
           { value: "social", label: "Social" },
           { value: "artifacts", label: "Artefakty" },
-          { value: "automations", label: "Automatyzacje" },
         ]}
       />
       {pane === "polymarket" ? (
@@ -100,10 +97,8 @@ export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate }
         <NewsPane http={workbench} writable={writable} />
       ) : pane === "social" ? (
         <SocialPane http={workbench} />
-      ) : pane === "artifacts" ? (
-        <ArtifactsPane http={workbench} wanted={wanted} onOpened={opened} writable={writable} authenticate={authenticate} />
       ) : (
-        <AutomationsPane http={workbench} writable={writable} authenticate={authenticate} />
+        <ArtifactsPane http={workbench} wanted={wanted} onOpened={opened} writable={writable} authenticate={authenticate} />
       )}
     </Page>
   );

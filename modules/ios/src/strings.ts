@@ -1,6 +1,6 @@
 // The interface's words, in Polish like the terminal's. One place, so a screen never carries a literal a test cannot find.
 export const t = {
-  tabs: { market: "Rynek", account: "Konto", agent: "Agent", signals: "Sygnały", archives: "Archiwa" },
+  tabs: { market: "Rynek", account: "Konto", agent: "Agent", signals: "Automatyka", archives: "Archiwa" },
   signIn: { title: "TradingCenter", body: "Zaloguj się kontem Microsoft, żeby zobaczyć rynek i konta.", button: "Zaloguj", failed: "Logowanie się nie udało. Spróbuj jeszcze raz." },
   noAccess: { title: "Brak dostępu", body: "To konto nie ma roli w TradingCenter. Poproś administratora o dostęp.", out: "Wyloguj" },
   unconfigured: { title: "Aplikacja bez konfiguracji", body: "Ten build nie zna adresów usług i rejestracji Entra. Brakuje:" },
