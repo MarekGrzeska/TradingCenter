@@ -121,6 +121,9 @@ class ArtifactSavedOut(BaseModel):
     id: int
     title: str
     size_bytes: int
+    skipped: list[str] = Field(
+        default_factory=list, description="marks left off a figure, as `FIGn: caption`, because they lie outside its prices"
+    )
 
 
 InputValue = str | int | float | bool

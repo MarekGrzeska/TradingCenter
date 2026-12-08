@@ -91,3 +91,27 @@ async def test_the_runner_claims_saves_the_runs_artifact_and_finishes_it(app, po
         row, saved = await runs.read(conn, run_id)
         [description] = await artifacts.listing(conn)
     assert (row["status"], [a["title"] for a in saved], description.author) == ("completed", ["PSV"], "run")
+
+
+@pytest.mark.db
+async def test_a_page_from_body_html_and_figures_is_saved_whole_and_says_what_it_left_off(
+    app, pool, settings, monkeypatch
+) -> None:
+    from .test_compose import FakeCandles
+
+    app.state.pool, app.state.settings, app.state.candles = pool, settings, FakeCandles()
+    _calling_as(monkeypatch, "desk")
+    figure = {
+        "id": "FIG1", "symbol": "US100", "from": "2026-12-01T00:00:00Z", "aria": "US100 H1",
+        "marks": [{"kind": "level", "price": 25100, "label": "call wall"}, {"kind": "level", "price": 40000, "label": "far"}],
+    }
+
+    _, saved = await app.state.mcp_server.call_tool(
+        "save_artifact",
+        {"title": "PSV", "kind": "html", "collection": "psv-us100", "body_html": "<main>@@FIG1@@</main>", "figures": [figure]},
+    )
+
+    assert saved["skipped"] == ["FIG1: far"]
+    async with pool.acquire() as conn:
+        _, body = await artifacts.read(conn, saved["id"])
+    assert body.startswith("<!DOCTYPE html>") and "<svg " in body and "25 100 call wall" in body
