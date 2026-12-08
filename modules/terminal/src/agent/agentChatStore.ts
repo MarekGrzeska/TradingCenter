@@ -147,6 +147,12 @@ export function engineOf(state: Pick<AgentChatState, "models" | "selectedModelId
   return state.models.find((model) => model.id === state.selectedModelId)?.engine ?? "api";
 }
 
+/** A conversation that exists keeps its engine: the two agents do not share what was said, so a switch would leave
+ *  each answering a conversation it only half saw. Only an unsaved, new conversation chooses. */
+export function engineLocked(state: Pick<AgentChatState, "activeSessionId">): boolean {
+  return state.activeSessionId !== null;
+}
+
 export interface AgentChatStore {
   subscribe(listener: () => void): () => void;
   getSnapshot(): AgentChatState;
@@ -176,9 +182,9 @@ export interface AgentChatStore {
   /** Picks the model for the active conversation, or for the one `send` will create if
    *  none is open yet. */
   setModel(modelId: string): void;
-  /** Switches the conversation between a model of the API and Claude Code on the server. Back to the API it is the
-   *  model picked before the switch, or the catalogue's first. Reads the catalogue again: whether Claude Code is
-   *  connected is the one fact in it that changes. */
+  /** Chooses between a model of the API and Claude Code on the server for the new conversation; a no-op once it
+   *  exists (`engineLocked`). Back to the API it is the model picked before the switch, or the catalogue's first.
+   *  Reads the catalogue again: whether Claude Code is connected is the one fact in it that changes. */
   setEngine(engine: AgentEngine): void;
   /** Blank input is ignored rather than rejected — an accidental Enter is not an error
    *  worth a message about. */
@@ -625,6 +631,7 @@ export function createAgentChatStore(
   }
 
   function setEngine(engine: AgentEngine): void {
+    if (engineLocked(state)) return;
     const current = state.models.find((model) => model.id === state.selectedModelId);
     if (current?.engine === "api") lastApiModelId = current.id;
     const target =

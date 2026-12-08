@@ -546,6 +546,11 @@ export interface components {
             created_at: string;
             /** Current Model Id */
             current_model_id: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "api" | "claude_code";
             /** Id */
             id: number;
             /**

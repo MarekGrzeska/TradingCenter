@@ -150,6 +150,22 @@ def test_changing_the_model_is_reflected_on_the_session() -> None:
     assert response.json()["current_model_id"] == "gpt-6-luna"
 
 
+@pytest.mark.parametrize(
+    ("started_on", "switched_to", "engine"),
+    [("gpt-6-luna", "claude-code", "api"), ("claude-code", "gpt-6-luna", "claude_code")],
+)
+def test_a_conversation_keeps_the_engine_it_was_started_on(started_on: str, switched_to: str, engine: str) -> None:
+    # specs/agent-claude-code, "Rozmowa zostaje w trybie, w którym się zaczęła"
+    with TestClient(app) as client:
+        session_id = client.post("/sessions", json={"model_id": started_on}).json()["id"]
+        response = client.patch(f"/sessions/{session_id}", json={"model_id": switched_to})
+        session = client.get(f"/sessions/{session_id}").json()
+
+    assert response.status_code == 409
+    assert "start a new conversation" in response.json()["detail"]
+    assert (session["current_model_id"], session["engine"]) == (started_on, engine)
+
+
 def test_changing_to_an_unknown_model_is_refused() -> None:
     with TestClient(app) as client:
         session_id = client.post("/sessions", json={}).json()["id"]

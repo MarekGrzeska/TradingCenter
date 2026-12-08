@@ -101,6 +101,10 @@ and on the same SSE stream a turn of the API uses. A message nobody took within 
 each is handed over at most once. The database says what was delivered; the in-process `Relay` only wakes whoever waits,
 which holds because this process runs one worker. Nothing is priced: the subscription has no rate per token.
 
+**A conversation keeps the engine it was started on.** `SessionOut.engine` is read off the session's model, and
+`PATCH /sessions/{id}` answers 409 to a model of the other engine: the two agents share no context, so a conversation
+held by turns is one neither of them has seen whole. Changing between models of the API works as before.
+
 ## A team's memory
 
 A team keeps notes between runs — `team_memories`, keyed by the **team** rather than by a

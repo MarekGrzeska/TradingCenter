@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { AgentApi, AgentMessage, AgentStreamEvent } from "./api.ts";
+import type { AgentApi, AgentMessage, AgentModel, AgentStreamEvent } from "./api.ts";
 import { useConversation } from "./useConversation.ts";
 
-const session = { id: 1, title: "Rozmowa", currentModelId: "m", lastActiveAt: new Date(0) };
+const session = { id: 1, title: "Rozmowa", currentModelId: "m", engine: "api" as const, lastActiveAt: new Date(0) };
 const message = (id: number, role: "operator" | "agent", content: string): AgentMessage => ({ id, role, content, incomplete: false, stopped: false, createdAt: new Date(0), toolCalls: [] });
 
 function fakeApi(over: Partial<AgentApi> & { turn?: AgentStreamEvent[]; transcripts?: AgentMessage[][] }): AgentApi {
@@ -65,27 +65,39 @@ describe("useConversation", () => {
     await waitFor(() => expect(result.current.error).toMatch(/nie dotarła/), { timeout: 20000 });
   }, 30000);
 
-  it("switches the conversation to Claude Code and back to the model of the API picked before", async () => {
-    const chosen: string[] = [];
-    const api = fakeApi({
-      listModels: async () => [
-        { id: "m", displayName: "Model", costRank: 1, engine: "api", available: true },
-        { id: "sol", displayName: "Sol", costRank: 2, engine: "api", available: true },
-        { id: "claude-code", displayName: "Claude Code · serwer", costRank: 3, engine: "claude_code", available: true },
-      ],
-      setModel: async (_id, modelId) => (chosen.push(modelId), { ...session, currentModelId: modelId }),
-    });
+  const threeModels = async (): Promise<AgentModel[]> => [
+    { id: "m", displayName: "Model", costRank: 1, engine: "api", available: true },
+    { id: "sol", displayName: "Sol", costRank: 2, engine: "api", available: true },
+    { id: "claude-code", displayName: "Claude Code · serwer", costRank: 3, engine: "claude_code", available: true },
+  ];
+
+  it("chooses Claude Code for a new conversation, and back on the API returns to the model picked before", async () => {
+    const api = fakeApi({ listModels: threeModels });
     const { result } = await renderHook(() => useConversation(api, now));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    await act(async () => result.current.open(1));
+    await act(async () => result.current.startNew());
     await act(async () => result.current.chooseModel("sol"));
 
     await act(async () => result.current.chooseEngine("claude_code"));
-    expect(result.current.engine).toBe("claude_code");
+    expect(result.current.modelId).toBe("claude-code");
     await act(async () => result.current.chooseEngine("api"));
 
-    expect(chosen).toEqual(["sol", "claude-code", "sol"]);
+    expect(result.current.modelId).toBe("sol");
+    expect(result.current.engineLocked).toBe(false);
+  });
+
+  it("keeps an existing conversation in the mode it was started in", async () => {
+    const setModel = jest.fn(async (_id: number, modelId: string) => ({ ...session, currentModelId: modelId }));
+    const api = fakeApi({ listModels: threeModels, setModel });
+    const { result } = await renderHook(() => useConversation(api, now));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => result.current.open(1));
+
+    await act(async () => result.current.chooseEngine("claude_code"));
+
+    expect(result.current.engineLocked).toBe(true);
     expect(result.current.engine).toBe("api");
+    expect(setModel).not.toHaveBeenCalled();
   });
 
   it("starts a conversation only when the first message is written", async () => {

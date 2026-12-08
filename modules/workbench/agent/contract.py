@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
-from .claude_code import CLAUDE_CODE_DISPLAY_NAME, CLAUDE_CODE_MODEL_ID
+from .claude_code import CLAUDE_CODE_DISPLAY_NAME, CLAUDE_CODE_MODEL_ID, Engine, engine_of
 from .models import (
     ChartCommand,
     ChartDrawing,
@@ -50,7 +50,7 @@ class ModelOut(BaseModel):
     output_rate_per_1m: str
     # Who answers: a model of the API this process calls and pays for, or Claude Code on the server, reached through
     # its channel on the operator's subscription (`agent-claude-code`).
-    engine: Literal["api", "claude_code"] = "api"
+    engine: Engine = "api"
     # Whether it can answer right now. Always true for a model of the API; for Claude Code, whether its channel asked
     # for messages lately.
     available: bool = True
@@ -82,6 +82,8 @@ class SessionOut(BaseModel):
     id: int
     title: str | None
     current_model_id: str
+    # Fixed when the conversation starts: a model change within the same engine is allowed, across engines refused.
+    engine: Engine
     created_at: datetime
     last_active_at: datetime
 
@@ -91,6 +93,7 @@ class SessionOut(BaseModel):
             id=session.id,
             title=session.title,
             current_model_id=session.current_model_id,
+            engine=engine_of(session.current_model_id),
             created_at=session.created_at,
             last_active_at=session.last_active_at,
         )

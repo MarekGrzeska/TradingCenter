@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AgentChat } from "./AgentChat";
@@ -102,6 +102,7 @@ function createFakeApi(): FakeApi {
         id: api.nextId++,
         title,
         currentModelId: modelId,
+        engine: modelId === "claude-code" ? "claude_code" : "api",
         createdAt: 0,
         lastActiveAt: 0,
       };
@@ -126,6 +127,7 @@ function createFakeApi(): FakeApi {
         id: api.nextId++,
         title: null,
         currentModelId: modelId ?? MODELS[0].id,
+        engine: modelId === "claude-code" ? "claude_code" : "api",
         createdAt: 0,
         lastActiveAt: 0,
       };
@@ -401,6 +403,23 @@ describe("AgentChat", () => {
 
     await screen.findByText("hello from before");
     expect(screen.getByRole("textbox", { name: /message the agent/i })).toBeInTheDocument();
+  });
+
+  it("marks each past conversation with its mode, and reopened it cannot be switched to the other", async () => {
+    const api = createFakeApi();
+    api.listModels = async () => [...MODELS, CLAUDE_CODE];
+    api.seed("plan na US100", "claude-code");
+    api.seed("older chat", "luna");
+    const { user } = await openPanel(api);
+    await screen.findByLabelText("Model");
+
+    await user.click(screen.getByRole("button", { name: /^conversations$/i }));
+    const row = (await screen.findByRole("button", { name: /^plan na US100$/i })).closest("li")!;
+    expect(within(row).getByText("Claude Code")).toBeInTheDocument();
+    await user.click(within(row).getByRole("button", { name: /^plan na US100$/i }));
+
+    expect(await screen.findByRole("radio", { name: "API" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Claude Code" })).toBeChecked();
   });
 
   it("tells a refusal, an unreachable server and a successful call apart, behind one click", async () => {

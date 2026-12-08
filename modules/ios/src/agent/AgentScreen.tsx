@@ -99,7 +99,11 @@ export function AgentScreen() {
               style={{ backgroundColor: colors.surface, borderRadius: radius.card, padding: space.l, minHeight: 44, gap: space.xs }}
             >
               <Text style={{ ...type.heading, color: colors.text }} numberOfLines={1}>{item.title ?? `Rozmowa ${item.id}`}</Text>
-              <Text style={{ ...type.small, color: colors.muted }}>{item.lastActiveAt.toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}</Text>
+              <Text style={{ ...type.small, color: colors.muted }}>
+                <Text style={{ color: item.engine === "claude_code" ? colors.accent : colors.muted }}>{item.engine === "claude_code" ? "Claude Code" : "API"}</Text>
+                {" · "}
+                {item.lastActiveAt.toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
+              </Text>
             </Pressable>
           )}
         />
@@ -151,16 +155,19 @@ export function AgentScreen() {
                 key={engine}
                 accessibilityRole="radio"
                 accessibilityLabel={engine === "api" ? "API" : "Claude Code"}
-                accessibilityState={{ checked: chat.engine === engine, disabled: running }}
-                disabled={running}
+                accessibilityState={{ checked: chat.engine === engine, disabled: running || (chat.engineLocked && chat.engine !== engine) }}
+                disabled={running || (chat.engineLocked && chat.engine !== engine)}
                 onPress={() => chat.engine !== engine && chat.chooseEngine(engine)}
                 style={{ flex: 1, minHeight: 32, justifyContent: "center", alignItems: "center", borderRadius: radius.small, backgroundColor: chat.engine === engine ? colors.accent : "transparent" }}
               >
-                <Text style={{ ...type.small, color: chat.engine === engine ? colors.onAccent : colors.text }}>{engine === "api" ? "API" : "Claude Code"}</Text>
+                <Text style={{ ...type.small, color: chat.engine === engine ? colors.onAccent : chat.engineLocked ? colors.muted : colors.text }}>{engine === "api" ? "API" : "Claude Code"}</Text>
               </Pressable>
             ))}
           </View>
         )}
+        {claudeCode !== undefined && chat.engineLocked ? (
+          <Text style={{ ...type.small, color: colors.muted, paddingHorizontal: space.l, paddingTop: space.s }}>Ta rozmowa zostaje w swoim trybie — zacznij nową, żeby przełączyć.</Text>
+        ) : null}
         {chat.engine === "claude_code" && claudeCode !== undefined ? (
           <Text accessibilityRole="text" style={{ ...type.small, color: claudeCode.available ? colors.muted : colors.down, paddingHorizontal: space.l, paddingTop: space.s }}>
             {claudeCode.available ? "Claude Code na serwerze · połączony · jedna sesja, wspólna z Telegramem" : "Claude Code na serwerze nie jest połączony"}

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { AgentEngine, AgentToolCall } from "./agentApi";
-import { engineOf, type AgentChatState, type ChatMessage } from "./agentChatStore";
+import { engineLocked, engineOf, type AgentChatState, type ChatMessage } from "./agentChatStore";
 import { MessageBody } from "./MessageBody";
 import { ToolCallEntry } from "./ToolCallEntry";
 import { canRecord, MAX_RECORDING_SECONDS, startRecording, type Recording } from "./voiceRecorder";
@@ -72,12 +72,13 @@ export function EngineSwitch({
   const claudeCode = state.models.find((model) => model.engine === "claude_code");
   if (claudeCode === undefined) return null;
   const engine = engineOf(state);
+  const locked = engineLocked(state);
   const option = (value: AgentEngine, label: string) => (
     <button
       type="button"
       role="radio"
       aria-checked={engine === value}
-      disabled={disabled}
+      disabled={disabled || (locked && engine !== value)}
       onClick={() => engine !== value && onChange(value)}
       className={`flex-1 cursor-pointer rounded px-2 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
         engine === value ? "bg-primary-strong text-ink-inverse" : "text-ink-secondary hover:bg-primary-soft"
@@ -92,6 +93,9 @@ export function EngineSwitch({
         {option("api", "API")}
         {option("claude_code", "Claude Code")}
       </div>
+      {locked && (
+        <p className="text-[11px] text-ink-muted">This conversation stays in its mode — start a new one to switch.</p>
+      )}
       {engine === "claude_code" && (
         <p role="status" className={`text-[11px] ${claudeCode.available ? "text-ink-muted" : "text-critical"}`}>
           {claudeCode.available

@@ -58,12 +58,25 @@ describe("AgentScreen", () => {
 
   it("in Claude Code mode trades the model picker for whether the agent on the server is connected", async () => {
     await renderScreen(<AgentScreen />, { workbench: workbench([], [claudeCode]) });
-    await enter();
+    await fireEvent.press(await screen.findByRole("button", { name: "Nowa rozmowa" }));
 
     await fireEvent.press(await screen.findByRole("radio", { name: "Claude Code" }));
 
     expect(await screen.findByText("Claude Code na serwerze nie jest połączony")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Model" })).toBeNull();
+  });
+
+  it("marks a past conversation with its mode, and entered it cannot be switched to the other", async () => {
+    const http = workbench([], [claudeCode]);
+    await renderScreen(<AgentScreen />, { workbench: http });
+    expect(await screen.findByText("API")).toBeTruthy();
+
+    await enter();
+    await fireEvent.press(await screen.findByRole("radio", { name: "Claude Code" }));
+
+    expect(screen.getByRole("radio", { name: "Claude Code" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Model" })).toBeTruthy();
+    expect(http.calls.some((c) => c.method === "PATCH")).toBe(false);
   });
 
   it("offers the microphone, not Send, for an empty message", async () => {

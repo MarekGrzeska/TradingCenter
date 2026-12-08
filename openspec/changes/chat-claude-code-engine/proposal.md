@@ -10,7 +10,8 @@ zrobi agent z siecią i skillami. Chce jednego czatu, w którym przełącza tryb
 
 - Katalog modeli rozmowy (`GET /models`) dostaje pozycję `claude-code` z polem `engine` = `claude_code` (modele API
   mają `engine` = `api`) i polem `available` mówiącym, czy kanał agenta na serwerze jest teraz połączony. Sesję
-  tworzy się na nim i przełącza na niego tą samą trasą co na każdy model; w obie strony, w trakcie rozmowy.
+  tworzy się na nim tą samą trasą co na każdy model. Tryb jest stały dla rozmowy: sesja niesie `engine`, a zmiana
+  modelu, która przeniosłaby ją do drugiego trybu, jest odrzucana (dopisane 8.12.2026, po pierwszym tygodniu użycia).
 - Wiadomość operatora w sesji na `claude-code` nie idzie do OpenAI: trafia do transkryptu oznaczona do doręczenia,
   a strumień SSE tej samej trasy czeka na odpowiedzi agenta i oddaje je zdarzeniami `fragment`, kończąc `complete`
   po odpowiedzi końcowej. Nic nie jest liczone w kosztach — subskrypcja nie ma ceny za token.
@@ -25,7 +26,8 @@ zrobi agent z siecią i skillami. Chce jednego czatu, w którym przełącza tryb
   powierzchnię przez Caddy z tokenem agenta i wpycha wiadomości do sesji jako
   `<channel source="tc-chat" session_id=… message_id=…>`. Sesja jest jedna, wspólna z Telegramem.
 - Terminal i aplikacja iOS: przełącznik „API · Claude Code” przy polu wiadomości; w trybie Claude Code bez wyboru
-  modelu, ze stanem połączenia.
+  modelu, ze stanem połączenia. Przełącznik wybiera tryb nowej rozmowy; w istniejącej jest zablokowany, a lista
+  rozmów oznacza tryb każdej.
 
 ## Capabilities
 

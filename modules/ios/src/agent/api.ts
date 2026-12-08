@@ -27,6 +27,8 @@ export interface AgentSession {
   id: number;
   title: string | null;
   currentModelId: string;
+  /** The engine the conversation was started on; the workbench refuses a change to the other one. */
+  engine: AgentEngine;
   lastActiveAt: Date;
 }
 
@@ -50,7 +52,13 @@ export const mapModel = (raw: Wire["ModelOut"]): AgentModel => ({
   available: raw.available ?? true,
 });
 
-export const mapSession = (raw: Wire["SessionOut"]): AgentSession => ({ id: raw.id, title: raw.title, currentModelId: raw.current_model_id, lastActiveAt: new Date(raw.last_active_at) });
+export const mapSession = (raw: Wire["SessionOut"]): AgentSession => ({
+  id: raw.id,
+  title: raw.title,
+  currentModelId: raw.current_model_id,
+  engine: raw.engine === "claude_code" ? "claude_code" : "api",
+  lastActiveAt: new Date(raw.last_active_at),
+});
 
 export const mapMessage = (raw: Wire["MessageOut"]): AgentMessage => ({
   id: raw.id,
