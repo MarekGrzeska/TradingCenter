@@ -93,7 +93,7 @@ function Services({ name, onSignOut }: { name: string | null; onSignOut(): void 
   return (
     <AppProvider value={services}>
       {/* Without the entitlement the token request fails: a build with no push asks for no permission it cannot use. */}
-      {Constants.expoConfig?.extra?.["push"] === "off" ? null : <PushBridge />}
+      {Constants.expoConfig?.extra?.["push"] === "off" ? null : <PushBridge environment={Constants.expoConfig?.extra?.["apns"] === "production" ? "production" : "sandbox"} />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
     </AppProvider>
   );

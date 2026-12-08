@@ -18,7 +18,7 @@ export function linkOf(response: Notifications.NotificationResponse | null): Pus
   return parsePushLink(trigger?.payload?.link ?? data?.link);
 }
 
-export function PushBridge({ environment = __DEV__ ? "sandbox" : "production" }: { environment?: "sandbox" | "production" }) {
+export function PushBridge({ environment = "sandbox" }: { environment?: "sandbox" | "production" }) {
   const { workbench, me, appVersion } = useApp();
   const router = useRouter();
   const admin = me.roles.includes("admin");
