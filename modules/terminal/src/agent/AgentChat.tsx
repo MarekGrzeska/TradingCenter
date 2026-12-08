@@ -303,6 +303,20 @@ function ConversationList({
   );
 }
 
+/** Which agent a past conversation was held with, so the operator knows what reopening it will talk to. */
+function EngineBadge({ engine }: { engine: AgentChatState["sessions"][number]["engine"] }) {
+  const claudeCode = engine === "claude_code";
+  return (
+    <span
+      className={`shrink-0 rounded border px-1 py-px text-[10px] ${
+        claudeCode ? "border-primary-line bg-primary-soft text-ink-secondary" : "border-border text-ink-faint"
+      }`}
+    >
+      {claudeCode ? "Claude Code" : "API"}
+    </span>
+  );
+}
+
 function ConversationRow({
   session,
   active,
@@ -384,6 +398,7 @@ function ConversationRow({
       >
         {session.title}
       </button>
+      <EngineBadge engine={session.engine} />
       <button
         type="button"
         onClick={() => {

@@ -104,7 +104,7 @@ function fakeAgent() {
     listModels: vi.fn(async () => []),
     listSessions: vi.fn(async () => sessions),
     createSession: vi.fn(async () => {
-      const session = { id: 42, title: null, currentModelId: "luna", createdAt: 0, lastActiveAt: 0 };
+      const session = { id: 42, title: null, currentModelId: "luna", engine: "api" as const, createdAt: 0, lastActiveAt: 0 };
       sessions.push(session);
       return session;
     }),

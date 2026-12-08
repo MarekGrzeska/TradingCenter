@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import Literal
 
 import asyncpg
 from pydantic import BaseModel
@@ -30,8 +31,16 @@ CONTEXT_MAX_CHARS = 2_000
 REPLY_MAX_CHARS = 100_000
 
 
+Engine = Literal["api", "claude_code"]
+
+
 def is_claude_code(model_id: str | None) -> bool:
     return model_id == CLAUDE_CODE_MODEL_ID
+
+
+def engine_of(model_id: str | None) -> Engine:
+    """A conversation keeps the engine it was started on: the two agents do not share a transcript's context."""
+    return "claude_code" if is_claude_code(model_id) else "api"
 
 
 @dataclass(frozen=True)

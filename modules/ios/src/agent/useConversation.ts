@@ -31,7 +31,9 @@ export interface Conversation {
   chooseModel(modelId: string): void;
   /** Which agent the conversation is held with, read off the model it is on. */
   engine: AgentEngine;
-  /** Switches between the API and Claude Code on the server; back to the API it is the model picked before the switch. */
+  /** A conversation that exists keeps its engine: the two agents do not share what was said. Only a new one chooses. */
+  engineLocked: boolean;
+  /** Chooses the engine of the new conversation; a no-op once it exists. Back to the API it is the model picked before. */
   chooseEngine(engine: AgentEngine): void;
   dismissError(): void;
 }
@@ -248,8 +250,9 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
 
   const chooseEngine = useCallback(
     (next: AgentEngine) => {
-      const current = models.find((m) => m.id === modelId);
-      if (current?.engine === "api") lastApiModel.current = current.id;
+      if (current.current !== null) return;
+      const picked = models.find((m) => m.id === modelId);
+      if (picked?.engine === "api") lastApiModel.current = picked.id;
       const target =
         next === "claude_code"
           ? models.find((m) => m.engine === "claude_code")
@@ -268,5 +271,5 @@ export function useConversation(api: AgentApi, pause: (ms: number) => Promise<vo
     };
   }, []);
 
-  return { messages, streaming, catchingUp, models, modelId, sessions, sessionId, loading, error, send, stop, open, startNew, refresh, chooseModel, engine, chooseEngine, dismissError: () => setError(null) };
+  return { messages, streaming, catchingUp, models, modelId, sessions, sessionId, loading, error, send, stop, open, startNew, refresh, chooseModel, engine, engineLocked: sessionId !== null, chooseEngine, dismissError: () => setError(null) };
 }

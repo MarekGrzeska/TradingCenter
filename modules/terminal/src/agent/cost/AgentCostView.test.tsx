@@ -139,7 +139,7 @@ describe("AgentCostView", () => {
     const chatStore = createAgentChatStore(null, {
       ...fakeApi(),
       listSessions: async () => [
-        { id: 7, title: "why is BTC flat", currentModelId: "luna", createdAt: 0, lastActiveAt: 0 },
+        { id: 7, title: "why is BTC flat", currentModelId: "luna", engine: "api" as const, createdAt: 0, lastActiveAt: 0 },
       ],
     });
     const user = userEvent.setup();

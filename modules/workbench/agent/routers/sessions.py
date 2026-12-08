@@ -16,6 +16,7 @@ from ..claude_code import (
     PICKUP_TIMEOUT,
     REPLY_TIMEOUT_SECONDS,
     Relay,
+    engine_of,
     is_claude_code,
 )
 from ..contract import (
@@ -104,6 +105,12 @@ async def get_unclaimed_tool_calls(
     return [ToolCallOut.from_tool_call(call) for call in calls]
 
 
+_ENGINE_FIXED = {
+    "api": "this conversation is held with a model of the API; start a new conversation for Claude Code",
+    "claude_code": "this conversation is held with Claude Code; start a new conversation for a model of the API",
+}
+
+
 @router.patch("/sessions/{session_id}")
 async def patch_session(
     session_id: int, body: PatchSessionIn, request: Request, owner: str = Depends(current_principal)
@@ -118,6 +125,8 @@ async def patch_session(
         session = await store.get_session(conn, session_id=session_id, owner_principal=owner)
         if session is None:
             raise HTTPException(404, detail="no such session")
+        if body.model_id is not None and engine_of(body.model_id) != engine_of(session.current_model_id):
+            raise HTTPException(409, detail=_ENGINE_FIXED[engine_of(session.current_model_id)])
         # Both edits go through their own statement rather than one built by hand from whichever fields
         # arrived: a query assembled from a request body is the shape SQL injection arrives in.
         if body.model_id is not None:

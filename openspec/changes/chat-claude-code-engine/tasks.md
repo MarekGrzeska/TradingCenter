@@ -25,3 +25,11 @@
 
 - [x] 4.1 `openspec validate chat-claude-code-engine --strict`
 - [x] 4.2 Dokumentacja: README workbencha, README agenta, `CLAUDE.md`
+
+## 5. Stały tryb rozmowy (dopisane 8.12.2026)
+
+- [x] 5.1 `SessionOut.engine` wyprowadzany z modelu sesji; `PATCH /sessions/{id}` odrzuca zmianę między trybami (409); test obu kierunków
+- [x] 5.2 `contract-sync`: terminal, pocket, iOS
+- [x] 5.3 Terminal: przełącznik tylko dla nowej rozmowy, znaczek trybu na liście rozmów, testy
+- [x] 5.4 iOS: to samo w aplikacji, testy
+- [x] 5.5 README workbencha; `openspec validate chat-claude-code-engine --strict`

@@ -79,6 +79,7 @@ describe("agentApi.createSession", () => {
             id: 7,
             title: null,
             current_model_id: "gpt-6-luna",
+            engine: "api",
             created_at: "2026-08-11T10:00:00Z",
             last_active_at: "2026-08-11T10:00:00Z",
           },
@@ -93,6 +94,7 @@ describe("agentApi.createSession", () => {
       id: 7,
       title: null,
       currentModelId: "gpt-6-luna",
+      engine: "api",
       createdAt: 1786442400,
       lastActiveAt: 1786442400,
     });
@@ -121,6 +123,7 @@ describe("agentApi.setSessionModel", () => {
           id: 7,
           title: "why is BTC flat",
           current_model_id: "gpt-6.1-sol",
+          engine: "api",
           created_at: "2026-08-11T10:00:00Z",
           last_active_at: "2026-08-11T10:05:00Z",
         });

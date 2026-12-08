@@ -43,6 +43,13 @@ jedna, wspólna z Telegramem); pocket.
    dialog, gdy wybrana jest opcja „local development”; zgoda serwera z `.mcp.json` jest już wpisywana w
    `enabledMcpjsonServers`.
 
+8. **Tryb jest stały dla rozmowy (8.12.2026).** Pierwsza wersja pozwalała przełączać w trakcie; w użyciu rozmowy
+   prowadzone na zmianę okazały się mylące — żaden z agentów nie zna całości, a kontekst z decyzji 6 to tylko dziesięć
+   uciętych wiadomości w jedną stronę. `engine` sesji jest wyprowadzany z `current_model_id` (bez kolumny i migracji,
+   jak w decyzji 1), a `PATCH /sessions/{id}` odpowiada 409, gdy nowy model należy do drugiego trybu. Blokada jest w
+   workbenchu, nie tylko w przełączniku: klient sprzed zmiany też jej nie obejdzie. Rozmowy przełączone wcześniej
+   zostają w trybie, w którym są dziś; decyzja 6 obsługuje już tylko je.
+
 ## Risks / Trade-offs
 
 - Dialog Claude Code zmieni treść w nowej wersji → potwierdzenie nie zadziała, kanał nie wstanie, a terminal pokaże

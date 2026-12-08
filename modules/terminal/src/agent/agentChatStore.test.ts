@@ -130,6 +130,7 @@ function createFakeApi(): FakeApi {
         id: api.nextId++,
         title,
         currentModelId: modelId,
+        engine: modelId === "claude-code" ? "claude_code" : "api",
         createdAt: 0,
         lastActiveAt: 0,
       };
@@ -158,6 +159,7 @@ function createFakeApi(): FakeApi {
         id: api.nextId++,
         title: null,
         currentModelId: modelId ?? MODELS[0].id,
+        engine: modelId === "claude-code" ? "claude_code" : "api",
         createdAt: 0,
         lastActiveAt: 0,
       };
@@ -525,7 +527,23 @@ describe("createAgentChatStore", () => {
     await waitFor(() => expect(failing.getSnapshot().selectedModelId).toBe("sol"));
   });
 
-  it("switches the conversation to Claude Code and back to the model of the API picked before", async () => {
+  it("starts a new conversation on Claude Code, and back on the API returns to the model picked before", async () => {
+    const api = createFakeApi();
+    api.listModels = async () => [...MODELS, CLAUDE_CODE];
+    const store = createAgentChatStore(null, api);
+    store.setExpanded(true);
+    await waitFor(() => expect(store.getSnapshot().modelsStatus).toBe("ready"));
+    store.setModel("sol");
+
+    store.setEngine("claude_code");
+    expect(store.getSnapshot().selectedModelId).toBe("claude-code");
+    store.setEngine("api");
+
+    expect(store.getSnapshot().selectedModelId).toBe("sol");
+  });
+
+  it("keeps an existing conversation in the mode it was started in", async () => {
+    // specs/agent-claude-code, "Rozmowa zostaje w trybie, w którym się zaczęła"
     const api = createFakeApi();
     api.listModels = async () => [...MODELS, CLAUDE_CODE];
     const older = api.seed("older chat", "sol");
@@ -536,11 +554,9 @@ describe("createAgentChatStore", () => {
     await waitFor(() => expect(store.getSnapshot().selectedModelId).toBe("sol"));
 
     store.setEngine("claude_code");
-    await waitFor(() => expect(api.sessions[0].currentModelId).toBe("claude-code"));
-    store.setEngine("api");
 
-    await waitFor(() => expect(api.sessions[0].currentModelId).toBe("sol"));
     expect(store.getSnapshot().selectedModelId).toBe("sol");
+    expect(api.sessions[0].currentModelId).toBe("sol");
   });
 
   it("ignores a blank send rather than posting an empty turn", async () => {

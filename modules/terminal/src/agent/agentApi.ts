@@ -41,6 +41,8 @@ export interface AgentSession {
   id: number;
   title: string | null;
   currentModelId: string;
+  /** The engine the conversation was started on; the workbench refuses a change to the other one. */
+  engine: AgentEngine;
   createdAt: number;
   lastActiveAt: number;
 }
@@ -363,6 +365,7 @@ function mapSession(raw: RawSession): AgentSession {
     id: raw.id,
     title: raw.title,
     currentModelId: raw.current_model_id,
+    engine: raw.engine === "claude_code" ? "claude_code" : "api",
     createdAt: parseIsoToEpochSeconds(raw.created_at),
     lastActiveAt: parseIsoToEpochSeconds(raw.last_active_at),
   };
