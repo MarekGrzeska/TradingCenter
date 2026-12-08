@@ -31,7 +31,7 @@ def test_only_the_two_trading_mcps_are_registered_for_the_gateways_api(tmp_path:
     apis = {name: config["headersHelper"].rsplit("--api ", 1)[1] for name, config in registered.items()}
     assert apis.pop("tc-trading") == "gateway"
     assert apis.pop("tc-trading-live") == "gateway"
-    assert len(apis) == 9 and set(apis.values()) == {"workbench"}
+    assert len(apis) == 10 and set(apis.values()) == {"workbench"}
     assert registered["tc-trading"]["url"] == "https://api.example/trading/mcp"
 
 

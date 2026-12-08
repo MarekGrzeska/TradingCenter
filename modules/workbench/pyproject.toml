@@ -87,7 +87,7 @@ line-length = 100
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [tool.pyright]
-include = ["workbench", "agent", "teams", "teams_tools", "polymarket_data", "social_data", "market_data", "youtube_data", "alerts", "strategies", "migrations"]
+include = ["workbench", "agent", "teams", "teams_tools", "polymarket_data", "social_data", "market_data", "youtube_data", "alerts", "strategies", "automations", "migrations"]
 typeCheckingMode = "basic"
 
 [tool.pytest.ini_options]

@@ -28,6 +28,7 @@ def test_no_two_chains_in_this_process_share_a_lock_key() -> None:
         for module in (
             "agent.runtime", "teams.runtime", "polymarket_data.runtime", "social_data.runtime", "market_data.db",
             "telegram_gateway.runtime", "youtube_data.runtime", "alerts.runtime", "strategies.runtime",
+            "automations.runtime",
         )
     }
 

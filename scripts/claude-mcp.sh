@@ -9,7 +9,7 @@
 #   uv run --script scripts/mcp_token.py login --tenant <tenant-id> --client-id <client-id>
 set -euo pipefail
 
-# name:path on the API host:the API its tokens are for. YouTube, alerts and strategies answer only where the server
+# name:path on the API host:the API its tokens are for. YouTube, alerts, strategies and automations answer only where the server
 # mounts them; trading-mcp alone checks tokens for the gateway's API.
 SURFACES=(
   "tc-market:/market/mcp:workbench"
@@ -19,6 +19,7 @@ SURFACES=(
   "tc-youtube:/youtube/mcp:workbench"
   "tc-alerts:/alerts/mcp:workbench"
   "tc-strategies:/strategies/mcp:workbench"
+  "tc-automations:/automations/mcp:workbench"
   "tc-team-tools:/team-tools/mcp:workbench"
   "tc-chart-tools:/chart-tools/mcp:workbench"
   "tc-trading:/trading/mcp:gateway"

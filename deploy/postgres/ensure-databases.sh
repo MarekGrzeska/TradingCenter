@@ -48,6 +48,7 @@ ensure telegram     "${TELEGRAM_DB_PASSWORD:-}"
 ensure youtube      "${YOUTUBE_DB_PASSWORD:-}"
 ensure alerts       "${ALERTS_DB_PASSWORD:-}"
 ensure strategies   "${STRATEGIES_DB_PASSWORD:-}"
+ensure automations  "${AUTOMATIONS_DB_PASSWORD:-}"
 
 retire strategy
 

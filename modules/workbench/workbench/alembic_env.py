@@ -166,3 +166,11 @@ def strategies_settings() -> object:
     from workbench.config import Settings
 
     return Settings().for_strategies()  # type: ignore[call-arg]
+
+
+def automations_settings() -> object:
+    """The automations package's chain — optional like the strategies': absent from a process whose
+    `AUTOMATIONS_DATABASE_URL` is not set."""
+    from workbench.config import Settings
+
+    return Settings().for_automations()  # type: ignore[call-arg]

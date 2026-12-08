@@ -34,6 +34,7 @@ MODULES = {
     "workbench:youtube_data": "workbench/youtube_data",
     "workbench:alerts": "workbench/alerts",
     "workbench:strategies": "workbench/strategies",
+    "workbench:automations": "workbench/automations",
     "workbench": "workbench/workbench",
 }
 
