@@ -64,11 +64,11 @@ def test_the_web_is_open_and_files_are_written_only_to_out(writes: bool) -> None
 ENV = {"API_HOST": "api.example", "ENTRA_TENANT_ID": "t", "AGENT_ENTRA_CLIENT_ID": "c"}
 
 
-def test_the_servers_are_the_ten_surfaces_with_their_api() -> None:
+def test_the_servers_are_the_eleven_surfaces_with_their_api() -> None:
     servers = render.mcp_servers(ENV)["mcpServers"]
     assert render.settings(IMAGE, writes=False)["enabledMcpjsonServers"] == list(servers)
     del servers[render.CHAT_CHANNEL]
-    assert len(servers) == 10
+    assert len(servers) == 11
     assert servers["tc-trading"]["url"] == "https://api.example/trading/mcp"
     apis = {name: s["headersHelper"].rsplit("--api ", 1)[1] for name, s in servers.items()}
     assert apis.pop("tc-trading") == "gateway"
@@ -103,3 +103,12 @@ def test_on_opens_the_live_account_writes_alone() -> None:
     rendered = render.settings(IMAGE, writes=False, live_writes=True)
     assert set(render.LIVE_ACCOUNT_WRITES) <= set(rendered["permissions"]["allow"])
     assert set(render.ACCOUNT_WRITES) <= set(rendered["permissions"]["deny"])
+
+
+def test_the_session_reads_automations_and_never_claims_a_run_or_saves() -> None:
+    # claude-agent-automations: the runner executes runs, the session only reads what they left.
+    permissions = render.settings(IMAGE, writes=True)["permissions"]
+    assert "mcp__tc-automations" in permissions["allow"]
+    assert {f"mcp__tc-automations__{tool}" for tool in ("claim_run", "finish_run", "save_artifact", "save_skill")} <= set(
+        permissions["deny"]
+    )

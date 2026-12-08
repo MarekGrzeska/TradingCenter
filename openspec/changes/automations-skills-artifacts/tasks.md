@@ -40,26 +40,26 @@ powstanie kod, od którego zależy.
 
 ## 5. Etap B — automatyzacje i biegi w workbenchu
 
-- [ ] 5.1 Automatyzacja: zapis z walidacją (skill istnieje, narzędzia z zamkniętego zbioru, schemat wejścia, harmonogram); katalog `GET /catalog`
-- [ ] 5.2 Biegi: utworzenie z kluczem źródła (jeden bieg na klucz), sufit dzienny, anulowanie; stany jako funkcja czysta z tabelą przejść
-- [ ] 5.3 Odbiór najwyżej raz (`FOR UPDATE SKIP LOCKED` w instrukcji, która oznacza `running`) i zakończenie; test `db` dwóch odbiorów naraz
-- [ ] 5.4 Zegar pakietu: harmonogram (pora najwyżej raz, odrabianie do 60 min), wygaszanie `queued`, wymiatanie `running` → `lost`; `db-cost-check` zegara
-- [ ] 5.5 Narzędzia `list_automations`, `save_automation`, `run_automation`, `list_runs`, `read_run`, `claim_run`, `finish_run`; `save_artifact` z biegiem (tylko runner, bieg `running`)
-- [ ] 5.6 Trasa stanu: ostatni odbiór, kolejka, sufit, podłączenia
+- [x] 5.1 Automatyzacja: zapis z walidacją (skill istnieje, narzędzia z zamkniętego zbioru, schemat wejścia, harmonogram); katalog `GET /catalog`
+- [x] 5.2 Biegi: utworzenie z kluczem źródła (jeden bieg na klucz), sufit dzienny, anulowanie; stany jako funkcja czysta z tabelą przejść
+- [x] 5.3 Odbiór najwyżej raz (`FOR UPDATE SKIP LOCKED` w instrukcji, która oznacza `running`) i zakończenie; test `db` dwóch odbiorów naraz
+- [x] 5.4 Zegar pakietu: harmonogram (pora najwyżej raz, odrabianie do 60 min), wygaszanie `queued`, wymiatanie `running` → `lost`; `db-cost-check` zegara
+- [x] 5.5 Narzędzia `list_automations`, `save_automation`, `run_automation`, `list_runs`, `read_run`, `claim_run`, `finish_run`; `save_artifact` z biegiem (tylko runner, bieg `running`)
+- [x] 5.6 Trasa stanu: ostatni odbiór, kolejka, sufit, podłączenia
 
 ## 6. Etap B — runner w `modules/claude-agent`
 
-- [ ] 6.1 `claude_agent/runner.py`: decyzje jako funkcje czyste (odbierać czy nie, wynik procesu → zgłoszenie, zaległe zgłoszenie przed nowym odbiorem), CLI `tick`; blokada pliku
-- [ ] 6.2 Katalog biegu: rozłożenie rewizji skilla, `CLAUDE.md` biegu z obrazu, `settings.json` i `.mcp.json` wyrenderowane z profilu (`render.py`), w tym `tc-automations` i `tc-chart-tools`
-- [ ] 6.3 Zamknięty zbiór zakazów niezależny od profilu; test, że przełączniki `AGENT_ACCOUNT_WRITES` nie zmieniają profilu biegu
-- [ ] 6.4 Uruchomienie `claude -p`, limit czasu, `zero_api`, odczyt wyniku JSON, rozpoznanie błędu logowania
-- [ ] 6.5 Wpis w crontabie (`checkin.crontab`), sprzątanie katalogów biegów po tygodniu, Dockerfile; testy entrypointu
-- [ ] 6.6 `agent/CLAUDE.md` stałej sesji: wzmianka o automatyzacjach i narzędziach odczytu `tc-automations`; README modułu
+- [x] 6.1 `claude_agent/runner.py`: decyzje jako funkcje czyste (odbierać czy nie, wynik procesu → zgłoszenie, zaległe zgłoszenie przed nowym odbiorem), CLI `tick`; blokada pliku
+- [x] 6.2 Katalog biegu: rozłożenie rewizji skilla, `CLAUDE.md` biegu z obrazu, `settings.json` i `.mcp.json` wyrenderowane z profilu (`render.py`), w tym `tc-automations` i `tc-chart-tools`
+- [x] 6.3 Zamknięty zbiór zakazów niezależny od profilu; test, że przełączniki `AGENT_ACCOUNT_WRITES` nie zmieniają profilu biegu
+- [x] 6.4 Uruchomienie `claude -p`, limit czasu, `zero_api`, odczyt wyniku JSON, rozpoznanie błędu logowania
+- [x] 6.5 Wpis w crontabie (`checkin.crontab`), sprzątanie katalogów biegów po tygodniu, Dockerfile; testy entrypointu
+- [x] 6.6 `agent/CLAUDE.md` stałej sesji: wzmianka o automatyzacjach i narzędziach odczytu `tc-automations`; README modułu
 
 ## 7. Etap B — terminal: automatyzacje
 
-- [ ] 7.1 Zakładka „Automations” (grupa Trading): automatyzacje, skille z rewizjami i edytorem tekstu, biegi, stan runnera
-- [ ] 7.2 Formularz automatyzacji i „Uruchom teraz” z wejściem ze schematu; odmowy przy polach
+- [x] 7.1 Zakładka „Automations” (grupa Trading): automatyzacje, skille z rewizjami i edytorem tekstu, biegi, stan runnera
+- [x] 7.2 Formularz automatyzacji i „Uruchom teraz” z wejściem ze schematu; odmowy przy polach
 - [ ] 7.3 Wdrożenie etapu B; skill próbny „zapisz artefakt z bieżącą ceną US100” uruchomiony ręcznie i z harmonogramu na serwerze
 
 ## 8. Etap C — alerty uruchamiają i słuchają

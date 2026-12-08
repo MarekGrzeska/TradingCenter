@@ -19,6 +19,7 @@
       "mcp__tc-alerts",
       "mcp__tc-strategies",
       "mcp__tc-team-tools",
+      "mcp__tc-automations",
       "mcp__tc-trading",
       "mcp__tc-trading-live",
       "mcp__tc-telegram__telegram_destinations",
@@ -39,7 +40,13 @@
       "Read(~/.claude/**)",
       "Read(/home/agent/.claude/**)",
       "Read(/opt/**)",
-      "Read(/proc/**)"
+      "Read(/proc/**)",
+      "mcp__tc-automations__save_skill",
+      "mcp__tc-automations__save_automation",
+      "mcp__tc-automations__run_automation",
+      "mcp__tc-automations__save_artifact",
+      "mcp__tc-automations__claim_run",
+      "mcp__tc-automations__finish_run"
     ]
   },
   "hooks": {

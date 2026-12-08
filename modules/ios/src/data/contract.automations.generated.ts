@@ -91,6 +91,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Automations */
+        get: operations["list_automations_automations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Automation */
+        get: operations["read_automation_automations__name__get"];
+        /**
+         * Save Automation
+         * @description Created or replaced whole. Every reason it is refused names its field.
+         */
+        put: operations["save_automation_automations__name__put"];
+        post?: never;
+        /**
+         * Delete Automation
+         * @description Gone; its runs stay, and those still waiting are cancelled.
+         */
+        delete: operations["delete_automation_automations__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/{name}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Automation
+         * @description "Run now": a queued run by the operator, under the same daily ceiling as every other.
+         */
+        post: operations["run_automation_automations__name__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Catalog
+         * @description What an automation can be made of: the skills, the tools a run may be given, the artifact styles.
+         */
+        get: operations["read_catalog_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -125,6 +207,63 @@ export interface paths {
         get: operations["ping_ping_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Newest first; one automation's when it is named.
+         */
+        get: operations["list_runs_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Run */
+        get: operations["read_run_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Run
+         * @description A waiting run never starts; a running one is marked cancelled, though its process on the agent is not stopped.
+         */
+        post: operations["cancel_run_runs__run_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -210,6 +349,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Status
+         * @description On demand only — four counts over the waiting runs and today's, never on a timer.
+         */
+        get: operations["read_status_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -276,6 +435,102 @@ export interface components {
              */
             next_before: number | null;
         };
+        /** AutomationIn */
+        AutomationIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Inputs */
+            inputs?: components["schemas"]["InputFieldIO"][];
+            /**
+             * Max Delay Minutes
+             * @description how long a run may wait for the runner before it expires
+             * @default 120
+             */
+            max_delay_minutes: number;
+            schedule?: components["schemas"]["ScheduleIO"] | null;
+            /** Skill */
+            skill: string;
+            /**
+             * Timeout Minutes
+             * @default 20
+             */
+            timeout_minutes: number;
+            /**
+             * Tools
+             * @description names from the catalogue's tools, and none other
+             */
+            tools?: string[];
+        };
+        /** AutomationOut */
+        AutomationOut: {
+            /** Description */
+            description: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Inputs */
+            inputs: components["schemas"]["InputFieldIO"][];
+            last_run: components["schemas"]["RunLineOut"] | null;
+            /** Max Delay Minutes */
+            max_delay_minutes: number;
+            /** Name */
+            name: string;
+            schedule: components["schemas"]["ScheduleIO"] | null;
+            /** Skill */
+            skill: string;
+            /** Timeout Minutes */
+            timeout_minutes: number;
+            /** Tools */
+            tools: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AutomationSavedOut */
+        AutomationSavedOut: {
+            /** Created */
+            created: boolean;
+            /** Name */
+            name: string;
+        };
+        /** AutomationsOut */
+        AutomationsOut: {
+            /** Automations */
+            automations: components["schemas"]["AutomationOut"][];
+        };
+        /** CatalogOut */
+        CatalogOut: {
+            /** Skills */
+            skills: string[];
+            /**
+             * Styles
+             * @description the artifact styles the store can set a page in
+             */
+            styles: string[];
+            /**
+             * Tools
+             * @description every tool a run may be given; an automation names only these
+             */
+            tools: components["schemas"]["CatalogToolOut"][];
+        };
+        /** CatalogToolOut */
+        CatalogToolOut: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Surface */
+            surface: string;
+        };
         /** ChartDrawingsOut */
         ChartDrawingsOut: {
             /**
@@ -316,6 +571,32 @@ export interface components {
              */
             database: "reachable";
         };
+        /** InputFieldIO */
+        InputFieldIO: {
+            /** Default */
+            default?: string | number | boolean | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Name
+             * @description a lower-case identifier; the skill reads the input by it
+             */
+            name: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Type
+             * @default string
+             * @enum {string}
+             */
+            type: "string" | "number" | "integer" | "boolean";
+        };
         /** RefusalOut */
         RefusalOut: {
             /** Detail */
@@ -325,6 +606,157 @@ export interface components {
              * @description every reason, each naming the field or the file it is about
              */
             reasons: string[];
+        };
+        /** RunArtifactOut */
+        RunArtifactOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
+        /** RunIn */
+        RunIn: {
+            /** Input */
+            input?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        /** RunLineOut */
+        RunLineOut: {
+            /** Automation */
+            automation: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Queued At
+             * Format: date-time
+             */
+            queued_at: string;
+            /**
+             * Reason
+             * @description why it ended as it did, when it did not simply complete
+             */
+            reason: string | null;
+            /**
+             * Skill Name
+             * @description the skill it ran with, once claimed
+             */
+            skill_name: string | null;
+            /** Skill Revision */
+            skill_revision: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "operator" | "schedule" | "alert";
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "failed" | "cancelled" | "expired";
+            /** Summary */
+            summary: string | null;
+        };
+        /** RunOut */
+        RunOut: {
+            /** Artifacts */
+            artifacts: components["schemas"]["RunArtifactOut"][];
+            /** Automation */
+            automation: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Input */
+            input: {
+                [key: string]: string | number | boolean;
+            };
+            /**
+             * Queued At
+             * Format: date-time
+             */
+            queued_at: string;
+            /**
+             * Reason
+             * @description why it ended as it did, when it did not simply complete
+             */
+            reason: string | null;
+            /**
+             * Result
+             * @description what the runner reported of the process: turns, duration, error
+             */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Skill Name
+             * @description the skill it ran with, once claimed
+             */
+            skill_name: string | null;
+            /** Skill Revision */
+            skill_revision: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "operator" | "schedule" | "alert";
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "failed" | "cancelled" | "expired";
+            /** Summary */
+            summary: string | null;
+        };
+        /** RunStartedOut */
+        RunStartedOut: {
+            /**
+             * Created
+             * @description false when the same source had already made this run
+             */
+            created: boolean;
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+        };
+        /** RunsOut */
+        RunsOut: {
+            /** Next Before */
+            next_before: number | null;
+            /**
+             * Runs
+             * @description newest first
+             */
+            runs: components["schemas"]["RunLineOut"][];
+        };
+        /** ScheduleIO */
+        ScheduleIO: {
+            /**
+             * Days
+             * @description ISO weekdays, 1 Monday … 7 Sunday
+             * @default [
+             *       1,
+             *       2,
+             *       3,
+             *       4,
+             *       5,
+             *       6,
+             *       7
+             *     ]
+             */
+            days: number[];
+            /**
+             * Times
+             * @description times of day, HH:MM in Europe/Warsaw
+             */
+            times: string[];
         };
         /** SkillFileOut */
         SkillFileOut: {
@@ -454,6 +886,31 @@ export interface components {
         SkillsOut: {
             /** Skills */
             skills: components["schemas"]["SkillItemOut"][];
+        };
+        /** StatusOut */
+        StatusOut: {
+            /** Alerts Connected */
+            alerts_connected: boolean;
+            /** Candles Connected */
+            candles_connected: boolean;
+            /** Last Claim At */
+            last_claim_at: string | null;
+            /** Max Runs Per Day */
+            max_runs_per_day: number;
+            /** Queued */
+            queued: number;
+            /**
+             * Runner Connected
+             * @description the runner asked for work within three of its periods
+             */
+            runner_connected: boolean;
+            /** Running */
+            running: number;
+            /**
+             * Today
+             * @description runs created since midnight in Warsaw
+             */
+            today: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -644,6 +1101,240 @@ export interface operations {
             };
         };
     };
+    list_automations_automations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationsOut"];
+                };
+            };
+        };
+    };
+    read_automation_automations__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    save_automation_automations__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationSavedOut"];
+                };
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    delete_automation_automations__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    run_automation_automations__name__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    read_catalog_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogOut"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -682,6 +1373,142 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    list_runs_runs_get: {
+        parameters: {
+            query?: {
+                automation?: string | null;
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_run_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    cancel_run_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description the caller is not one of this package's writers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
                 };
             };
         };
@@ -949,6 +1776,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    read_status_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
                 };
             };
         };

@@ -6,15 +6,18 @@ from __future__ import annotations
 import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 
-from automations import roles, skills
+from automations import artifacts, roles, runs, skills
 
-from .builders import principal
+from .builders import principal, saved_automation
 
 
 async def test_no_tool_deletes_or_changes_what_exists(app) -> None:
     names = {tool.name for tool in await app.state.mcp_server.list_tools()}
 
-    assert names == {"list_skills", "read_skill", "save_skill", "list_artifacts", "read_artifact", "save_artifact"}
+    assert names == {
+        "list_skills", "read_skill", "save_skill", "list_artifacts", "read_artifact", "save_artifact",
+        "list_automations", "save_automation", "run_automation", "list_runs", "read_run", "claim_run", "finish_run",
+    }
 
 
 def _calling_as(monkeypatch, application: str | None) -> None:
@@ -45,3 +48,46 @@ async def test_claude_code_at_the_desk_saves_as_the_agent_and_anybody_reads(app,
 
     async with pool.acquire() as conn:
         assert (await skills.read(conn, "psv")).author == "agent"
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("caller", ["desk", "terminal", None])
+async def test_only_the_runner_claims_and_the_queue_is_left_as_it_was(app, pool, settings, monkeypatch, caller) -> None:
+    app.state.pool, app.state.settings = pool, settings
+    async with pool.acquire() as conn:
+        await saved_automation(conn)
+    _calling_as(monkeypatch, "desk")
+    await app.state.mcp_server.call_tool("run_automation", {"name": "psv-us100", "input": {"url": "https://x"}})
+
+    _calling_as(monkeypatch, caller)
+    with pytest.raises(ToolError, match="runner role"):
+        await app.state.mcp_server.call_tool("claim_run", {})
+
+    async with pool.acquire() as conn:
+        assert await conn.fetchval("SELECT status FROM runs") == "queued"
+
+
+@pytest.mark.db
+async def test_the_runner_claims_saves_the_runs_artifact_and_finishes_it(app, pool, settings, monkeypatch) -> None:
+    app.state.pool, app.state.settings = pool, settings
+    async with pool.acquire() as conn:
+        await saved_automation(conn)
+    _calling_as(monkeypatch, "desk")
+    await app.state.mcp_server.call_tool("run_automation", {"name": "psv-us100", "input": {"url": "https://x"}})
+
+    _calling_as(monkeypatch, "agent")
+    _, claimed = await app.state.mcp_server.call_tool("claim_run", {})
+    run_id = claimed["run"]["id"]
+    await app.state.mcp_server.call_tool(
+        "save_artifact", {"title": "PSV", "kind": "markdown", "collection": "psv-us100", "body": "# x", "run_id": run_id}
+    )
+    with pytest.raises(ToolError, match="writer role"):
+        await app.state.mcp_server.call_tool(
+            "save_artifact", {"title": "PSV", "kind": "markdown", "collection": "psv-us100", "body": "# x"}
+        )
+    await app.state.mcp_server.call_tool("finish_run", {"run_id": run_id, "status": "completed", "summary": "ok"})
+
+    async with pool.acquire() as conn:
+        row, saved = await runs.read(conn, run_id)
+        [description] = await artifacts.listing(conn)
+    assert (row["status"], [a["title"] for a in saved], description.author) == ("completed", ["PSV"], "run")

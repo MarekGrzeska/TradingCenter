@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import artifacts, skills
+from . import artifacts, automations, catalogue, runs, skills
 
 
 class RefusalOut(BaseModel):
@@ -121,6 +121,217 @@ class ArtifactSavedOut(BaseModel):
     id: int
     title: str
     size_bytes: int
+
+
+InputValue = str | int | float | bool
+
+
+class InputFieldIO(BaseModel):
+    name: str = Field(description="a lower-case identifier; the skill reads the input by it")
+    type: Literal["string", "number", "integer", "boolean"] = "string"
+    description: str = ""
+    required: bool = False
+    default: InputValue | None = None
+
+
+class ScheduleIO(BaseModel):
+    times: list[str] = Field(description="times of day, HH:MM in Europe/Warsaw")
+    days: list[int] = Field(default=[1, 2, 3, 4, 5, 6, 7], description="ISO weekdays, 1 Monday … 7 Sunday")
+
+
+class AutomationIn(BaseModel):
+    skill: str
+    description: str = ""
+    inputs: list[InputFieldIO] = Field(default_factory=list)
+    tools: list[str] = Field(default_factory=list, description="names from the catalogue's tools, and none other")
+    timeout_minutes: int = 20
+    max_delay_minutes: int = Field(default=120, description="how long a run may wait for the runner before it expires")
+    schedule: ScheduleIO | None = None
+    enabled: bool = True
+
+
+class RunLineOut(BaseModel):
+    id: int
+    automation: str
+    status: Literal["queued", "running", "completed", "failed", "cancelled", "expired"]
+    source: Literal["operator", "schedule", "alert"]
+    reason: str | None = Field(description="why it ended as it did, when it did not simply complete")
+    summary: str | None
+    skill_name: str | None = Field(description="the skill it ran with, once claimed")
+    skill_revision: int | None
+    queued_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class AutomationOut(BaseModel):
+    name: str
+    skill: str
+    description: str
+    inputs: list[InputFieldIO]
+    tools: list[str]
+    timeout_minutes: int
+    max_delay_minutes: int
+    schedule: ScheduleIO | None
+    enabled: bool
+    updated_at: datetime
+    last_run: RunLineOut | None
+
+
+class AutomationsOut(BaseModel):
+    automations: list[AutomationOut]
+
+
+class AutomationSavedOut(BaseModel):
+    name: str
+    created: bool
+
+
+class CatalogToolOut(BaseModel):
+    name: str
+    surface: str
+    description: str
+
+
+class CatalogOut(BaseModel):
+    skills: list[str]
+    tools: list[CatalogToolOut] = Field(description="every tool a run may be given; an automation names only these")
+    styles: list[str] = Field(description="the artifact styles the store can set a page in")
+
+
+class RunIn(BaseModel):
+    input: dict[str, InputValue] = Field(default_factory=dict)
+
+
+class RunStartedOut(BaseModel):
+    id: int
+    status: str
+    created: bool = Field(description="false when the same source had already made this run")
+
+
+class RunArtifactOut(BaseModel):
+    id: int
+    title: str
+
+
+class RunOut(RunLineOut):
+    input: dict[str, InputValue]
+    result: dict | None = Field(description="what the runner reported of the process: turns, duration, error")
+    artifacts: list[RunArtifactOut]
+
+
+class RunsOut(BaseModel):
+    runs: list[RunLineOut] = Field(description="newest first")
+    next_before: int | None
+
+
+class StatusOut(BaseModel):
+    runner_connected: bool = Field(description="the runner asked for work within three of its periods")
+    last_claim_at: datetime | None
+    queued: int
+    running: int
+    today: int = Field(description="runs created since midnight in Warsaw")
+    max_runs_per_day: int
+    alerts_connected: bool
+    candles_connected: bool
+
+
+class ClaimedRunOut(BaseModel):
+    id: int
+    automation: str
+    input: dict[str, InputValue]
+    tools: list[str]
+    timeout_minutes: int
+    skill: SkillRevisionOut
+
+
+class ClaimOut(BaseModel):
+    run: ClaimedRunOut | None = Field(description="null when nothing waits")
+
+
+def run_line(row) -> RunLineOut:
+    return RunLineOut(
+        id=row["id"],
+        automation=row["automation_name"],
+        status=row["status"],
+        source=row["source"],
+        reason=row["reason"],
+        summary=row["summary"],
+        skill_name=row["skill_name"],
+        skill_revision=row["skill_revision"],
+        queued_at=row["queued_at"],
+        started_at=row["started_at"],
+        finished_at=row["finished_at"],
+    )
+
+
+def _json(raw):
+    import json
+
+    return json.loads(raw) if isinstance(raw, str) else raw
+
+
+def run_detail(row, saved) -> RunOut:
+    return RunOut(
+        **run_line(row).model_dump(),
+        input=_json(row["input"]) or {},
+        result=_json(row["result"]),
+        artifacts=[RunArtifactOut(id=a["id"], title=a["title"]) for a in saved],
+    )
+
+
+def run_page(rows, limit: int) -> RunsOut:
+    full = len(rows) == max(1, min(limit, runs.MAX_PAGE))
+    return RunsOut(runs=[run_line(r) for r in rows], next_before=rows[-1]["id"] if rows and full else None)
+
+
+def automation_out(found: automations.Automation, last) -> AutomationOut:
+    return AutomationOut(
+        name=found.name,
+        skill=found.skill,
+        description=found.description,
+        inputs=[InputFieldIO(**item.__dict__) for item in found.inputs],
+        tools=found.tools,
+        timeout_minutes=found.timeout_minutes,
+        max_delay_minutes=found.max_delay_minutes,
+        schedule=None if found.schedule is None else ScheduleIO(times=found.schedule.times, days=found.schedule.days),
+        enabled=found.enabled,
+        updated_at=found.updated_at,
+        last_run=None if last is None else run_line(last),
+    )
+
+
+def automation_draft(name: str, body: AutomationIn) -> automations.AutomationDraft:
+    return automations.AutomationDraft(
+        name=name,
+        skill=body.skill,
+        description=body.description,
+        inputs=[automations.InputField(**item.model_dump()) for item in body.inputs],
+        tools=body.tools,
+        timeout_minutes=body.timeout_minutes,
+        max_delay_minutes=body.max_delay_minutes,
+        schedule=None if body.schedule is None else automations.Schedule(times=body.schedule.times, days=body.schedule.days),
+        enabled=body.enabled,
+    )
+
+
+def catalog(skill_names: list[str]) -> CatalogOut:
+    return CatalogOut(
+        skills=skill_names,
+        tools=[CatalogToolOut(name=t.name, surface=t.surface, description=t.description) for t in catalogue.RUN_TOOLS],
+        styles=[],
+    )
+
+
+def claimed(run: runs.Claimed) -> ClaimedRunOut:
+    return ClaimedRunOut(
+        id=run.id,
+        automation=run.automation,
+        input=run.input,
+        tools=run.tools,
+        timeout_minutes=run.timeout_minutes,
+        skill=skill_revision(run.skill),
+    )
 
 
 def skill_item(row) -> SkillItemOut:
