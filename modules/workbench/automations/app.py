@@ -1,0 +1,89 @@
+"""The published surface: FastAPI over skills and artifacts. Only assembly lives here.
+
+A package of the workbench process: the host mounts `create_app()` under `/automations` — when its database is
+configured, and not otherwise — and enters `serving` from its own lifespan, because a mounted application's lifespan is
+never run.
+"""
+
+from __future__ import annotations
+
+import logging
+from contextlib import AsyncExitStack, asynccontextmanager
+
+from fastapi import FastAPI
+from tc_runtime import migrate, schema_version
+from tc_runtime.db import advisory_lock
+from tc_runtime.db import pool as make_pool
+
+from . import mcp_app
+from .caller_access import RECORD, CallerAccess
+from .config import Settings
+from .routers import artifacts, meta, skills
+from .runtime import MIGRATION_LOCK_KEY, MIGRATIONS
+
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def serving(app: FastAPI, settings: Settings):
+    """Everything this package needs running, on `app.state`, for as long as the block is open."""
+    app.state.settings = settings
+    async with AsyncExitStack() as stack:
+        try:
+            pool = await stack.enter_async_context(
+                make_pool(
+                    settings.database_url,
+                    user=settings.database_user,
+                    client_id=settings.azure_client_id,
+                    client_secret=settings.azure_client_secret,
+                    tenant_id=settings.azure_tenant_id,
+                    max_size=settings.database_pool_size,
+                )
+            )
+            # One connection held for the whole of it: the advisory lock is session scoped.
+            async with pool.acquire() as conn:
+                async with advisory_lock(conn, MIGRATION_LOCK_KEY, wait=settings.migration_lock_wait_seconds):
+                    await migrate.run(MIGRATIONS)
+                await schema_version.verify(conn, MIGRATIONS)
+        except Exception as err:
+            # Named, because the first thing in the log is otherwise a socket error that says nothing of whose database.
+            raise RuntimeError(
+                f"the automations database could not be opened or migrated: {type(err).__name__}: {err}"
+            ) from err
+
+        app.state.pool = pool
+        # A mounted application's lifespan is never run, so the tool surface's task group is started here.
+        async with mcp_app.tool_surface_session(app):
+            log.info("automations is serving")
+            yield
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Standalone: the settings read from this process's environment, then `serving`."""
+    settings = Settings()  # type: ignore[call-arg]
+    async with serving(app, settings):
+        yield
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="automations",
+        version="0.1.0",
+        summary="Skills as immutable revisions, and the artifacts the agent's work left behind.",
+        lifespan=lifespan,
+    )
+    app.include_router(meta.router)
+    app.include_router(skills.router)
+    app.include_router(artifacts.router)
+    server, tool_app = mcp_app.build_mcp_app(app)
+    app.state.mcp_server = server
+    app.mount(mcp_app.MOUNT_PATH, tool_app)
+
+    # The address fix runs before routing, and the caller record before that.
+    app.add_middleware(mcp_app.ToolSurfaceAddress)
+    app.add_middleware(CallerAccess, state=app.state, record=RECORD)
+    return app
+
+
+app = create_app()

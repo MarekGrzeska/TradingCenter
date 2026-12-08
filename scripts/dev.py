@@ -202,10 +202,12 @@ YOUTUBE_CHAIN: tuple[str, str] = ("workbench", "alembic-youtube.ini")
 ALERTS_CHAIN: tuple[str, str] = ("workbench", "alembic-alerts.ini")
 # And the strategy engine's, reading `STRATEGIES_DATABASE_URL`.
 STRATEGIES_CHAIN: tuple[str, str] = ("workbench", "alembic-strategies.ini")
+# And the automations package's, reading `AUTOMATIONS_DATABASE_URL`.
+AUTOMATIONS_CHAIN: tuple[str, str] = ("workbench", "alembic-automations.ini")
 
 # Created here if missing rather than through docker-entrypoint-initdb.d, which only runs against
 # an empty volume and would never fire for a container from before these modules existed.
-LOGICAL_DATABASES = ("agent", "teams", "polymarket", "social", "telegram", "youtube", "alerts", "strategies")
+LOGICAL_DATABASES = ("agent", "teams", "polymarket", "social", "telegram", "youtube", "alerts", "strategies", "automations")
 
 
 
@@ -777,8 +779,8 @@ def ensure_databases(names: Iterable[str] = LOGICAL_DATABASES) -> bool:
 
 
 def migration_chains(env: Environment) -> tuple[tuple[str, str | None], ...]:
-    """Every chain this checkout runs: the seven every workbench has, and the YouTube archive's, the alerts package's
-    and the strategy engine's only when the workbench's `.env` names their database."""
+    """Every chain this checkout runs: the seven every workbench has, and the YouTube archive's, the alerts package's,
+    the strategy engine's and the automations package's only when the workbench's `.env` names their database."""
     workbench_env = env.read_env("workbench") or ""
     optional = [
         chain
@@ -786,6 +788,7 @@ def migration_chains(env: Environment) -> tuple[tuple[str, str | None], ...]:
             ("YOUTUBE_DATABASE_URL", YOUTUBE_CHAIN),
             ("ALERTS_DATABASE_URL", ALERTS_CHAIN),
             ("STRATEGIES_DATABASE_URL", STRATEGIES_CHAIN),
+            ("AUTOMATIONS_DATABASE_URL", AUTOMATIONS_CHAIN),
         )
         if env_value(workbench_env, variable)
     ]

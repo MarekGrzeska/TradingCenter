@@ -20,8 +20,9 @@ PACKAGES = [
     "youtube",
     "alerts",
     "strategies",
+    "automations",
 ]
-DATABASES = ["agent", "teams", "polymarket", "social", "market", "telegram", "youtube", "alerts", "strategies"]
+DATABASES = ["agent", "teams", "polymarket", "social", "market", "telegram", "youtube", "alerts", "strategies", "automations"]
 
 
 def _url(name: str, host: str, credential: str = f"{{name}}:{PASSWORD}") -> str:

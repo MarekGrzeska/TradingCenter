@@ -10,25 +10,25 @@ powstanie kod, od którego zależy.
 
 ## 1. Etap A — pakiet `automations`: szkielet
 
-- [ ] 1.1 Pakiet `modules/workbench/automations/` (config, app, runtime, caller_access, contract, openapi), wpis w `tests/test_layering.py`, test kolizji tras
-- [ ] 1.2 `alembic-automations.ini`, `migrations/automations/0001`: `skills`, `skill_revisions`, `skill_files`, `automations`, `runs`, `artifacts`, `artifact_bodies`; klucz blokady 8140 w `lifespan`
-- [ ] 1.3 Ustawienia `AUTOMATIONS_*` w `workbench/config.py` i `.env.example`; montaż warunkowy w `workbench/assembly.py`; log startu nazywa brak pakietu
-- [ ] 1.4 Trzy role wołających (`REST`, `WRITER`, `RUNNER`) sprawdzane w pakiecie; test, że aplikacja agenta nie zapisze skilla, a aplikacja spoza runnera nie odbierze biegu
-- [ ] 1.5 `scripts/dev.py`: baza i rola `automations` lokalnie; `deploy/postgres/ensure-databases.sh`, `deploy/env.required`, `assemble_env.py`, `fill-github-environment.sh`
+- [x] 1.1 Pakiet `modules/workbench/automations/` (config, app, runtime, caller_access, contract, openapi), wpis w `tests/test_layering.py`, test kolizji tras
+- [x] 1.2 `alembic-automations.ini`, `migrations/automations/0001`: `skills`, `skill_revisions`, `skill_files`, `automations`, `runs`, `artifacts`, `artifact_bodies`; klucz blokady 8140 w `lifespan`
+- [x] 1.3 Ustawienia `AUTOMATIONS_*` w `workbench/config.py` i `.env.example`; montaż warunkowy w `workbench/assembly.py`; log startu nazywa brak pakietu
+- [x] 1.4 Trzy role wołających (`REST`, `WRITER`, `RUNNER`) sprawdzane w pakiecie; test, że aplikacja agenta nie zapisze skilla, a aplikacja spoza runnera nie odbierze biegu
+- [x] 1.5 `scripts/dev.py`: baza i rola `automations` lokalnie; `deploy/postgres/ensure-databases.sh`, `deploy/env.required`, `assemble_env.py`, `fill-github-environment.sh`
 
 ## 2. Etap A — skille
 
-- [ ] 2.1 Magazyn: rewizje dopisywane, zapis bez zmiany nie tworzy rewizji, granice plików (UTF-8, 256 kB, 2 MB, ścieżka w katalogu) — testy jednostkowe walidacji, jeden test `db` zapisu
-- [ ] 2.2 REST: lista, odczyt rewizji, zapis, usunięcie z odmową przy używającej automatyzacji
-- [ ] 2.3 Narzędzia `list_skills`, `read_skill`, `save_skill` na `/automations/mcp`; autor `agent` z narzędzia, `operator` z REST
-- [ ] 2.4 `scripts/skill_push.py <katalog>`: wgrywa katalog skilla przez `save_skill` tokenem z `mcp_token.py`; pomija pliki nietekstowe z ostrzeżeniem
+- [x] 2.1 Magazyn: rewizje dopisywane, zapis bez zmiany nie tworzy rewizji, granice plików (UTF-8, 256 kB, 2 MB, ścieżka w katalogu) — testy jednostkowe walidacji, jeden test `db` zapisu
+- [x] 2.2 REST: lista, odczyt rewizji, zapis, usunięcie z odmową przy używającej automatyzacji
+- [x] 2.3 Narzędzia `list_skills`, `read_skill`, `save_skill` na `/automations/mcp`; autor `agent` z narzędzia, `operator` z REST
+- [x] 2.4 `scripts/skill_push.py <katalog>`: wgrywa katalog skilla przez `save_skill` tokenem z `mcp_token.py`; pomija pliki nietekstowe z ostrzeżeniem
 
 ## 3. Etap A — artefakty
 
-- [ ] 3.1 Magazyn: zapis dopisujący, lista bez treści (osobna tabela), limit 2 MB, sufit artefaktów na bieg, pole `chart_drawings` (symbol, identyfikatory) w opisie
-- [ ] 3.2 Kontrola samowystarczalności HTML (skrypt, atrybuty zdarzeń, `javascript:`, ramka, formularz, zasoby z sieci) — parser, nie wyrażenia regularne; tabela przypadków jako test jednostkowy
-- [ ] 3.3 REST: lista z filtrem kolekcji i stronicowaniem, treść jako dane, usunięcie; narzędzia `list_artifacts`, `read_artifact`, `save_artifact` (bez biegu: tylko piszący)
-- [ ] 3.4 Skill `db-cost-check` dla listy artefaktów i biegów (indeksy pod sortowanie po czasie i filtr kolekcji)
+- [x] 3.1 Magazyn: zapis dopisujący, lista bez treści (osobna tabela), limit 2 MB, sufit artefaktów na bieg, pole `chart_drawings` (symbol, identyfikatory) w opisie
+- [x] 3.2 Kontrola samowystarczalności HTML (skrypt, atrybuty zdarzeń, `javascript:`, ramka, formularz, zasoby z sieci) — parser, nie wyrażenia regularne; tabela przypadków jako test jednostkowy
+- [x] 3.3 REST: lista z filtrem kolekcji i stronicowaniem, treść jako dane, usunięcie; narzędzia `list_artifacts`, `read_artifact`, `save_artifact` (bez biegu: tylko piszący)
+- [x] 3.4 Skill `db-cost-check` dla listy artefaktów i biegów (indeksy pod sortowanie po czasie i filtr kolekcji)
 
 ## 4. Etap A — terminal i iOS: artefakty
 

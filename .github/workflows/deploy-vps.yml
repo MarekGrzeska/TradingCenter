@@ -260,6 +260,7 @@ jobs:
           YOUTUBE_DB_PASSWORD: ${{ secrets.YOUTUBE_DB_PASSWORD }}
           ALERTS_DB_PASSWORD: ${{ secrets.ALERTS_DB_PASSWORD }}
           STRATEGIES_DB_PASSWORD: ${{ secrets.STRATEGIES_DB_PASSWORD }}
+          AUTOMATIONS_DB_PASSWORD: ${{ secrets.AUTOMATIONS_DB_PASSWORD }}
           GATEWAY_API_KEY: ${{ secrets.GATEWAY_API_KEY }}
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}

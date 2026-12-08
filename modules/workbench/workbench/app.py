@@ -34,6 +34,7 @@ from tc_runtime.openapi import require_response_fields
 
 import agent.surface
 import alerts.app
+import automations.app
 import market_data.app
 import polymarket_data.app
 import social_data.app
@@ -62,7 +63,13 @@ from teams.tools import ToolServerRegistry as TeamsToolServerRegistry
 from . import chart_tools, claude_code_tools, model_successors
 from .alert_tools import AlertTools
 from .assembly import mount_package
-from .config import Settings, alerts_enabled, strategies_enabled, youtube_enabled
+from .config import (
+    Settings,
+    alerts_enabled,
+    automations_enabled,
+    strategies_enabled,
+    youtube_enabled,
+)
 from .edge import edge_config, edge_provider
 from .local_tools import ConversationLocalTools, TeamsLocalTools
 from .root_access import RootCallers
@@ -102,6 +109,7 @@ async def lifespan(app: FastAPI):
     youtube_settings = settings.for_youtube() if YOUTUBE_MOUNTED else None
     alerts_settings = settings.for_alerts() if ALERTS_MOUNTED else None
     strategies_settings = settings.for_strategies() if STRATEGIES_MOUNTED else None
+    automations_settings = settings.for_automations() if AUTOMATIONS_MOUNTED else None
     # Each package's tools, called as functions: the server its own `/mcp` mounts, minus the transport. The
     # archive's eleven were the first tools this process ever called, over the network; they are the last to move in.
     polymarket_tools = ConversationLocalTools("polymarket-data", polymarket_app.state.mcp_server)
@@ -222,6 +230,11 @@ async def lifespan(app: FastAPI):
         (
             strategies.app.serving(strategies_app, strategies_settings, market=strategies_market)
             if strategies_app is not None and strategies_settings is not None
+            else nullcontext()
+        ),
+        (
+            automations.app.serving(automations_app, automations_settings)
+            if automations_app is not None and automations_settings is not None
             else nullcontext()
         ),
         team_tools_serving(team_tools_app, team_tools, settings),
@@ -473,6 +486,14 @@ if strategies_app is not None:
     mount_package(app, "/strategies", strategies_app)
 else:
     log.info("the strategy engine is not part of this process: STRATEGIES_DATABASE_URL is not set")
+
+# The automations package — skills and artifacts — whole, and only when its database is configured.
+AUTOMATIONS_MOUNTED = automations_enabled()
+automations_app = automations.app.create_app() if AUTOMATIONS_MOUNTED else None
+if automations_app is not None:
+    mount_package(app, "/automations", automations_app)
+else:
+    log.info("the automations package is not part of this process: AUTOMATIONS_DATABASE_URL is not set")
 
 # The team tools for the operator's own MCP client (`operator-mcp-access`): the conversation calls them as functions and
 # never passes this door, which has a caller record of its own like every package's.

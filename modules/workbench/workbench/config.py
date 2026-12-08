@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from agent.config import ModelCatalogueEntry as AgentModelCatalogueEntry
 from agent.config import Settings as AgentSettings
 from alerts.config import Settings as AlertsSettings
+from automations.config import Settings as AutomationsSettings
 from market_data.config import Settings as MarketSettings
 from polymarket_data.config import Settings as PolymarketSettings
 from social_data.config import Settings as SocialSettings
@@ -130,11 +131,15 @@ class Settings(BaseSettings):
     # The strategy engine, optional for the same reason: unset, the process runs without it. Research only — nothing in it
     # reaches an account, so nothing else in the process depends on it being here.
     strategies_database_url: str | None = Field(default=None, repr=False)
+    # The automations package, optional for the same reason: unset, the process runs without skills or artifacts.
+    automations_database_url: str | None = Field(default=None, repr=False)
     telegram_api_id: int | None = None
     telegram_api_hash: str | None = None
     telegram_session_key: str | None = Field(default=None, repr=False)
 
-    @field_validator("youtube_database_url", "alerts_database_url", "strategies_database_url")
+    @field_validator(
+        "youtube_database_url", "alerts_database_url", "strategies_database_url", "automations_database_url"
+    )
     @classmethod
     def _blank_optional_database_means_absent(cls, value: str | None) -> str | None:
         # `YOUTUBE_DATABASE_URL=` left in a .env is the line not being there, not a database named "".
@@ -420,6 +425,28 @@ class Settings(BaseSettings):
             # Read as STRATEGIES_REST_CALLER_APPLICATION_IDS.
         )
 
+    def for_automations(self) -> AutomationsSettings:
+        """The automations package's own settings, asked for only when `automations_enabled()` said yes."""
+        if self.automations_database_url is None:
+            raise ValueError(
+                "AUTOMATIONS_DATABASE_URL is not set, so the automations package is not part of this process — "
+                "there is no settings object to build for it."
+            )
+        return AutomationsSettings(
+            _env_prefix="AUTOMATIONS_",  # pyright: ignore[reportCallIssue]
+            _env_file=self.model_config.get("env_file"),  # pyright: ignore[reportCallIssue]
+            database_url=self.automations_database_url,
+            database_user=self.database_user,
+            private_hosts=self.private_hosts,
+            azure_client_id=self.azure_client_id,
+            azure_client_secret=self.azure_client_secret,
+            azure_tenant_id=self.azure_tenant_id,
+            migration_lock_wait_seconds=self.migration_lock_wait_seconds,
+            require_authenticated_principal=self.require_authenticated_principal,
+            tool_caller_application_ids=self.tool_caller_application_ids,
+            # Its REST, writer and runner lists are its own: AUTOMATIONS_REST_CALLER_APPLICATION_IDS, …_WRITER_…, …_RUNNER_….
+        )
+
 
 class _YoutubeSwitch(BaseSettings):
     """The one setting the assembly reads at import time, alone: whether to mount the YouTube archive is decided before
@@ -461,4 +488,18 @@ class _StrategiesSwitch(BaseSettings):
 def strategies_enabled() -> bool:
     """Whether this process serves the strategy engine: its database is configured, and nothing else decides it."""
     configured = _StrategiesSwitch().strategies_database_url
+    return configured is not None and bool(configured.strip())
+
+
+class _AutomationsSwitch(BaseSettings):
+    """The same one setting for the automations package, read alone and at import time."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    automations_database_url: str | None = None
+
+
+def automations_enabled() -> bool:
+    """Whether this process serves the automations package: its database is configured, and nothing else decides it."""
+    configured = _AutomationsSwitch().automations_database_url
     return configured is not None and bool(configured.strip())
