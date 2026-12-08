@@ -1,0 +1,241 @@
+<!-- The glossary of the options terms the PSV articles use (docs/strategie/psv-pojecia-opcyjne.html). -->
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Ściąga · Opcje · do analiz PSV</span>
+    <h1>Opcje po ludzku</h1>
+    <p class="lede">Gamma, vanna, charm, IV, implied move, dark pool — pojęcia, na których stoi każda analiza „Strategia PSV”, wytłumaczone <b>od zera, na przykładach z artykułu z 23.11.2026</b>. Bez wzorów, za to z jednym bohaterem: <b>dealerem, który nie chce zgadywać kierunku</b>.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>23 listopada 2026</span>
+      <span>do: <a href="#" style="color:var(--yellow)">US100: odbicie pod kluczem D1</a></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">delta</div><div class="l">ile opcja „waży” w akcjach — tyle dealer musi kupić lub sprzedać, żeby nie ryzykować</div></div>
+      <div class="cell"><div class="v">gamma</div><div class="l">jak szybko delta się zmienia, gdy rusza cena — czyli jak nerwowo dealer musi handlować</div></div>
+      <div class="cell"><div class="v">vanna</div><div class="l">jak delta zmienia się, gdy rośnie lub spada IV — strach</div></div>
+      <div class="cell"><div class="v">charm</div><div class="l">jak delta zmienia się z upływem czasu — tykanie zegara do wygaśnięcia</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">00 · Mapa</div>
+      <h2>O czym jest ta ściąga</h2>
+      <p class="intro">Autor PSV czyta rynek opcji na <strong>QQQ</strong> (fundusz ETF naśladujący Nasdaq 100), a potem przekłada poziomy na kontrakt <strong>NQ</strong>. Cała ta część analizy sprowadza się do jednego pytania: <span class="hl">czy duzi gracze, którzy sprzedali opcje, będą musieli kupować, czy sprzedawać — i przy jakiej cenie</span>.</p>
+      <ol class="toc">
+        <li>Opcja, call, put, strike, premia</li>
+        <li>Dealer i hedging — bohater całej historii</li>
+        <li>Delta i DEX</li>
+        <li>Gamma, GEX, krótka gamma</li>
+        <li>Skupiska gammy na strike'ach</li>
+        <li>Zmienność: IV, IV30, IV rank, skew</li>
+        <li>Vanna</li>
+        <li>Charm i pin zone</li>
+        <li>Implied move</li>
+        <li>Premia w putach i callach</li>
+        <li>OPEX — wygaśnięcie</li>
+        <li>Dark pool</li>
+        <li>Spoza opcji: CVD, NQ↔QQQ↔CFD, M5 vs D1</li>
+        <li>Ściąga w tabeli i sprawdzian</li>
+      </ol>
+    </section>
+
+    <section>
+      <div class="eyebrow">01 · Podstawy</div>
+      <h2>Opcja to polisa ubezpieczeniowa</h2>
+      <p>Opcja to umowa, która daje <strong>prawo</strong> (nie obowiązek) kupić albo sprzedać coś po ustalonej cenie do ustalonego dnia.</p>
+      <div class="fails">
+        <div class="fail ok"><h3>Call <span class="tag ok">zakład na wzrost</span></h3><p>Prawo <b>kupić</b> po ustalonej cenie. Jak bilet na koncert kupiony po starej cenie — jeśli bilety podrożeją, twój jest wart więcej.</p></div>
+        <div class="fail stop"><h3>Put <span class="tag stop">ubezpieczenie od spadku</span></h3><p>Prawo <b>sprzedać</b> po ustalonej cenie. Jak polisa na samochód: płacisz składkę, a jeśli „wypadek” (krach) nastąpi, polisa wypłaca.</p></div>
+        <div class="fail"><h3>Strike <span class="tag att">cena wykonania</span></h3><p>Ta ustalona cena. „Strike 640 na QQQ” to opcje, których próg leży przy QQQ = 640, co autor przelicza na ok. 26 400 pkt NQ.</p></div>
+        <div class="fail"><h3>Premia <span class="tag att">cena opcji</span></h3><p>To, ile kosztuje sama opcja — składka za polisę. Im większy strach, tym droższe polisy.</p></div>
+      </div>
+      <div class="box"><span class="t">Przykład szkolny</span><p>QQQ kosztuje 630 USD. Kupujesz puta ze strike'em 620 za 5 USD. Jeśli do wygaśnięcia QQQ spadnie do 600, możesz sprzedać po 620 — zarabiasz 20 − 5 = 15 USD na akcji. Jeśli QQQ zostanie nad 620, tracisz tylko 5 USD składki. Polisa nie była potrzebna — ale spałeś spokojnie.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Bohater</div>
+      <h2>Dealer nie gra na kierunek</h2>
+      <p>Po drugiej stronie twojej opcji zwykle stoi <strong>dealer</strong> (market maker) — firma, która wystawia opcje każdemu, kto chce kupić. Dealer zarabia na różnicy między ceną kupna a sprzedaży, <span class="hl">nie na tym, czy rynek pójdzie w górę czy w dół</span>. Dlatego każde ryzyko kierunku natychmiast <strong>zabezpiecza</strong> (hedguje): kupuje albo sprzedaje akcje, ETF lub kontrakty.</p>
+      <p>To jest klucz do całej analizy opcyjnej: <strong>dealerzy muszą handlować mechanicznie</strong>, niezależnie od swoich poglądów. Jeśli wiemy, jakie opcje mają w portfelu, możemy przewidzieć, kiedy będą musieli kupować, a kiedy sprzedawać.</p>
+      <div class="art"><span class="t">Ważne założenie</span><p>Serwisy z danymi (w artykule „UW” — najpewniej Unusual Whales) <b>szacują</b> pozycje dealerów, zakładając typowy układ: klienci kupują puty (ubezpieczenie) i sprzedają calle, więc dealer jest po przeciwnej stronie. To estymacja, nie wyciąg z ich kont.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Delta i DEX</div>
+      <h2>Delta: ile opcja „waży” w akcjach</h2>
+      <p><strong>Delta</strong> mówi, o ile zmieni się cena opcji, gdy instrument podrożeje o 1 USD. Delta 0,30 oznacza: opcja zachowuje się jak 30% akcji. Kontrakt opcyjny na QQQ obejmuje 100 akcji, więc delta 0,30 = „30 akcji ryzyka”.</p>
+      <p>Dealer, który sprzedał komuś puta z deltą −0,30, ma po swojej stronie ryzyko jak <b>+30 akcji</b> (zarabia, gdy rynek rośnie). Żeby być neutralnym, <b>sprzedaje 30 akcji</b> QQQ. To jest hedging delta.</p>
+      <div class="box"><span class="t">DEX — suma delty dealerów</span><p><strong>DEX</strong> (delta exposure) to suma tej delty u wszystkich dealerów, w dolarach. W analizie z 20.11 DEX zmalał z −154 do −87 mln USD: mniej sprzedaży „wiszącej” na rynku, dealerzy przestali dociskać spadki. Autor zaznaczył przy tym, że to wskazówka do obserwacji, a nie samodzielny sygnał.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Gamma</div>
+      <h2>Gamma: amortyzator albo pedał gazu</h2>
+      <p>Delta nie jest stała. Gdy cena zbliża się do strike'u, opcja „waży” coraz więcej. <strong>Gamma</strong> mówi, <span class="hl">jak szybko zmienia się delta</span>. Jeśli delta to prędkość, gamma to przyspieszenie. Najwyższa jest przy strike'u i tuż przed wygaśnięciem.</p>
+      <p>Każda zmiana delty zmusza dealera do ponownego zabezpieczenia. I tu jest najważniejsza rzecz w całej ściądze — kierunek tego handlu zależy od tego, czy dealer ma gammę <strong>dodatnią</strong> czy <strong>ujemną</strong>:</p>
+      <figure>
+        <div class="scroll">
+          
+        </div>
+        <figcaption><b>Rys. 1</b> · Ten sam początkowy impuls na rynku. Gdy dealerzy mają <b>długą (dodatnią) gammę</b>, kupują spadki i sprzedają wzrosty — wahania gasną. Gdy mają <b>krótką (ujemną) gammę</b>, sprzedają w spadek i kupują we wzrost — wahania rosną. Rysunek poglądowy, nie dane.</figcaption>
+      </figure>
+      <div class="fails" style="margin-top:18px">
+        <div class="fail ok"><h3>Długa gamma dealerów <span class="tag ok">amortyzator</span></h3><p>Cena spada → dealer musi <b>kupić</b>. Cena rośnie → musi <b>sprzedać</b>. Handluje przeciw ruchowi, więc rynek się uspokaja i „chodzi w kanale”.</p></div>
+        <div class="fail stop"><h3>Krótka gamma dealerów <span class="tag stop">pedał gazu</span></h3><p>Cena spada → dealer musi <b>sprzedać</b>. Cena rośnie → musi <b>kupić</b>. Handluje z ruchem, więc ruchy są większe i gwałtowniejsze — w obie strony.</p></div>
+      </div>
+      <div class="box"><span class="t">Przykład krok po kroku</span><p>Dealer sprzedał puta 640 z deltą −0,30, więc trzyma short 30 akcji jako zabezpieczenie. QQQ spada w stronę 640, delta puta rośnie do −0,50. Teraz dealer potrzebuje shortu 50 akcji — <b>musi dosprzedać 20 akcji w spadającym rynku</b>. To właśnie krótka gamma: sprzedający puty dealer dokłada do spadków.</p></div>
+      <div class="art"><span class="t">W artykule z 23.11</span><p><b>Net GEX</b> (gamma exposure — suma gammy dealerów) spadł do <b>−1,67 mln</b> z −434 tys. Minus = krótka gamma, większa liczba = mocniej. Wniosek autora: „dealerzy mogą wzmacniać ruchy cenowe w obu kierunkach”. Autor nie podaje jednostki — liczy się znak i skala zmiany.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Strike'i</div>
+      <h2>Skupisko gammy działa jak magnes</h2>
+      <p>Gamma nie rozkłada się równo — gromadzi się na strike'ach, na których otwarto najwięcej opcji (<strong>open interest</strong>). Taki strike to poziom, przy którym hedging dealerów jest najbardziej intensywny.</p>
+      <div class="chain">
+        <span class="step up">cena rośnie w stronę 640</span><span class="arr">→</span>
+        <span class="step">delta opcji przy 640 szybko się zmienia</span><span class="arr">→</span>
+        <span class="step">dealerzy z krótką gammą muszą dokupić</span><span class="arr">→</span>
+        <span class="step up">ich kupno pcha cenę dalej</span>
+      </div>
+      <div class="art"><span class="t">W artykule z 23.11</span><p>Największe skupisko: <b>strike 640, gamma −224 tys.</b> ≈ 26 400 NQ (na CFD 26 335). Autor: zbliżanie się do tego strike'u „może wymuszać na dealerach podążanie za ruchem wzrostowym” — stąd jego cel odbicia 26 450. Kolejne skupiska: <b>630</b> ≈ 25 990 NQ (tam stała cena) i <b>650</b> ≈ 26 810 NQ.</p></div>
+      <div class="box"><span class="t">Ściana putów</span><p>Strike, na którym otwarto najwięcej putów. Kto je wystawił (zwykle dealer), broni tego poziomu hedgingiem, a kupujący puty traktują go jako „podłogę” swojej ochrony — dlatego cena często się tam zatrzymuje. Gdy jednak ściana pęknie, ten sam hedging zaczyna spadek przyspieszać. 24.11: <b>ściana putów na 640</b> ≈ 26 375 NQ (CFD 26 300), razem z krótką gammą −77 tys. i dołem dziennego implied move.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Zmienność</div>
+      <h2>IV, czyli cena strachu</h2>
+      <div class="fails">
+        <div class="fail"><h3>IV — zmienność implikowana <span class="tag att">oczekiwana</span></h3><p>Jak bardzo rynek <b>spodziewa się</b> wahań w przyszłości, wyczytane z cen opcji. Drogie opcje = wysoka IV = dużo strachu. To jak cena polisy przeciwpowodziowej w trakcie ulewy.</p></div>
+        <div class="fail"><h3>IV30 <span class="tag att">na 30 dni</span></h3><p>IV opcji wygasających za ok. 30 dni, w skali roku. 23.11: <b>IV30 +9,2 pkt do 41,8%</b> — nowy roczny szczyt. Polisy są najdroższe od roku.</p></div>
+        <div class="fail"><h3>IV rank <span class="tag att">gdzie na tle roku</span></h3><p>Gdzie leży dzisiejsza IV między rocznym minimum (0) a maksimum (100). Na 20.11 było 93 — prawie najdrożej w roku.</p></div>
+        <div class="fail"><h3>Skew <span class="tag att">puty droższe od calli</span></h3><p>O ile ubezpieczenie od spadku jest droższe niż zakład na wzrost przy tej samej odległości od ceny. 23.11: skew po stronie putów <b>+14,0 pkt</b> — rynek płaci ekstra za ochronę.</p></div>
+        <div class="fail"><h3>Struktura terminowa <span class="tag att">krótko vs długo</span></h3><p>Normalnie dalsze opcje mają wyższą IV (więcej czasu = więcej niepewności). Gdy IV30 jest nad IV90 (20.11), struktura jest <b>odwrócona</b> — strach jest „tu i teraz”.</p></div>
+        <div class="fail"><h3>Zmienność zrealizowana <span class="tag att">faktyczna</span></h3><p>Jak mocno cena <b>naprawdę</b> się ruszała w ostatnich dniach, policzone z samych notowań, w tej samej skali co IV. IV to prognoza pogody, zmienność zrealizowana to deszcz, który już spadł. Gdy zrealizowana jest wyraźnie nad IV, opcje są „za tanie” na to, co dzieje się na rynku. 25.11: <b>47,2% wobec IV30 32,6%</b> — rynek rusza się o 14,6 pkt mocniej, niż wyceniają opcje.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Vanna</div>
+      <h2>Vanna: gdy strach maleje, dealerzy kupują</h2>
+      <p><strong>Vanna</strong> mówi, jak zmienia się delta, gdy zmienia się IV. Puty poniżej ceny przy wysokiej IV „ważą” więcej (rynek uważa krach za bardziej prawdopodobny). Gdy IV spada, te same puty ważą mniej — i dealer ma nagle za dużo zabezpieczenia.</p>
+      <div class="chain">
+        <span class="step up">IV spada (strach maleje)</span><span class="arr">→</span>
+        <span class="step">delta putów maleje</span><span class="arr">→</span>
+        <span class="step">dealer ma za duży short zabezpieczający</span><span class="arr">→</span>
+        <span class="step up">odkupuje → kupno na rynku</span>
+      </div>
+      <div class="chain">
+        <span class="step down">IV rośnie (strach rośnie)</span><span class="arr">→</span>
+        <span class="step">delta putów rośnie</span><span class="arr">→</span>
+        <span class="step">dealer ma za mały short</span><span class="arr">→</span>
+        <span class="step down">dosprzedaje → presja podaży</span>
+      </div>
+      <div class="art"><span class="t">W artykule z 23.11</span><p>Vanna jest „silnie procykliczna i bardzo duża”: <b>każdy punkt IV to ok. 36 mln USD</b> handlu dealerów — spadek IV o 1 pkt ≈ 36 mln zakupów, wzrost ≈ 36 mln sprzedaży. Po skoku IV do rocznego szczytu jest dużo miejsca na spadek, więc autor widzi w tym paliwo odbicia. Ale ostrzega: jeśli IV znów wzrośnie, ten sam mechanizm da równie mocną sprzedaż.</p></div>
+      <div class="box"><span class="t">Dlaczego 20.11 było „odwrotnie”</span><p>W analizie z 20.11 vanna miała inny znak: wzrost IV oznaczał kupno (ok. 3,4 mln USD na punkt). Znak zależy od tego, jakie opcje dealerzy akurat trzymają — po piątkowym wygaśnięciu portfel się zmienił, więc zmieniła się i vanna. Dlatego tych liczb nie przenosi się z dnia na dzień.</p></div>
+      <div class="box"><span class="t">24.11: paliwo zużyte</span><p>Mechanizm zadziałał jak w podręczniku: IV30 spadła o 10 pkt do 31,8%, a przy 36 mln USD na punkt dało to potężne zakupy dealerów — Nasdaq 100 zyskał prawie 7%. Ale po takim spadku IV vanna jest już <b>krótka i mała: 0,25 mln USD na punkt</b>. Bak jest pusty — dalszy wzrost musi przyjść od prawdziwych kupujących, nie od hedgingu.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Charm</div>
+      <h2>Charm: zegar też przesuwa rynek</h2>
+      <p><strong>Charm</strong> mówi, jak zmienia się delta z <b>upływem czasu</b>, nawet gdy cena stoi w miejscu. Opcja daleko od ceny z każdym dniem traci szansę, że „wejdzie w grę”, więc jej delta maleje — dealer stopniowo zdejmuje zabezpieczenie. Ten przepływ jest najsilniejszy w ostatnich godzinach sesji i przed wygaśnięciem.</p>
+      <div class="box"><span class="t">Pin zone</span><p>Gdy przy jednym strike'u jest dużo opcji tuż przed wygaśnięciem, hedging dealerów ma tendencję do „przyklejania” ceny do tego strike'u — rynek kręci się wokół niego. To <b>pin zone</b>. 23.11 autor wskazuje <b>strike 625</b> (≈ 25 780–25 840 NQ) jako pin zone charmu według UW — i tam szuka pierwszego podparcia przy cofnięciu.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · Implied move</div>
+      <h2>Implied move: wyceniony zasięg dnia</h2>
+      <p>Z cen opcji da się policzyć, jak duży ruch rynek „wycenia” na dany dzień. Mówiąc szkolnie: to granice, w których cena powinna zostać w ok. 2 przypadkach na 3 (jedno odchylenie standardowe).</p>
+      <figure>
+        <div class="scroll">
+          
+        </div>
+        <figcaption><b>Rys. 2</b> · Implied move 23.11: QQQ ±3,1%, górna granica ≈ 25 876 NQ (na CFD 25 811). W pre-markecie QQQ był już nad nią — odbicie większe, niż zakładał rynek opcji. Krzywa poglądowa.</figcaption>
+      </figure>
+      <div class="box"><span class="t">Policz sam: z IV30 na zasięg dnia</span><p>IV jest podawana w skali roku, a rok giełdowy ma ok. 252 sesje. Zasięg jednego dnia to IV podzielona przez pierwiastek z 252 (≈ 15,9). 25.11: 32,6% ÷ 15,9 ≈ <b>2,05%</b>, a 2,05% z 25 750 NQ to <b>ok. ±530 pkt</b> — stąd przedział autora 25 220–26 280. Gdy zmienność zrealizowana jest nad IV (patrz sekcja 06), autor traktuje taki przedział raczej jako minimum ruchu niż jego granicę.</p></div>
+      <p style="margin-top:16px">Wyjście poza implied move nie jest sygnałem samym w sobie. Mówi tylko, że dzieje się coś, czego rynek opcji rano nie przewidział — a dealerzy z krótką gammą mogą ten ruch dalej wzmacniać.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">10 · Premia</div>
+      <h2>Ile zapłacono za polisy</h2>
+      <p>Suma pieniędzy wydanych na puty i na calle w danym dniu pokazuje, czego ludzie się boją. 23.11 (za piątek): <b>puty 5,63 mld USD wobec 2,32 mld w callach</b> — ponad dwa razy więcej na ochronę niż na zakłady na wzrost.</p>
+      <p>Paradoks, który wykorzystuje autor: <span class="hl">dużo kupionych polis to dużo „paliwa” do odbicia</span>. Gdy panika mija, ochrona jest zdejmowana, IV spada, a vanna zamienia to na zakupy dealerów.</p>
+      <div class="box"><span class="t">Przepływ netto i open interest</span><p><b>Przepływ netto</b> w callach to pieniądze wydane na kupno calli minus te z ich sprzedaży — dodatni znaczy, że ktoś aktywnie stawia na wzrost. <b>Open interest (OI)</b> to liczba opcji, które wciąż są otwarte; jego przyrost na jednym strike'u pokazuje, gdzie budują się nowe pozycje. 24.11: <b>calle +114 mln USD netto</b>, największy zakup na 660 (+25 mln), a w grudniowej serii <b>OI +47 tys. kontraktów na 680</b>.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">11 · OPEX</div>
+      <h2>Wygaśnięcie zeruje układ</h2>
+      <p><strong>OPEX</strong> (options expiration) to dzień wygaśnięcia serii opcji — w USA miesięczna seria wygasa w trzeci piątek miesiąca. Wygasłe opcje znikają z portfeli dealerów razem z całą ich gammą, vanną i charmem. Układ sił buduje się od nowa.</p>
+      <div class="art"><span class="t">Na przykładzie</span><p>20.11 wygasło <b>2,34 mln kontraktów i 44% gammy</b>. Autor nie przywiązywał się wtedy do odczytów przed poniedziałkiem. I rzeczywiście: 23.11 Net GEX z −434 tys. skoczył do −1,67 mln, a vanna zmieniła znak.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">12 · Dark pool</div>
+      <h2>Dark pool: gdzie handlowali najwięksi</h2>
+      <p><strong>Dark pool</strong> to platformy poza giełdą, na których instytucje kupują i sprzedają duże pakiety, nie pokazując zleceń publicznie. Transakcje są raportowane z opóźnieniem, więc widać, <b>przy jakich cenach</b> przeszedł duży wolumen.</p>
+      <p>Tam, gdzie duzi gracze dużo kupili lub sprzedali, mają swoje pozycje — i często ich bronią albo na nich wychodzą „na zero”. Dlatego skupiska wolumenu działają jak wsparcie lub opór.</p>
+      <div class="art"><span class="t">W artykule z 23.11</span><p>Nad ceną do strike'u 645 w dark poolu prawie nie handlowano. Większe skupiska zaczynają się w <b>645–657</b> ≈ 26 600–27 100 NQ i pokrywają się z kluczowym dla autora 26 550 — to ściana podaży nad odbiciem.</p></div>
+    </section>
+
+    <section>
+      <div class="eyebrow">13 · Spoza opcji</div>
+      <h2>Cztery pojęcia, które padają obok</h2>
+      <div class="fails">
+        <div class="fail"><h3>CVD <span class="tag att">cumulative volume delta</span></h3><p>Narastająca różnica między wolumenem kupna „po rynku” a sprzedaży „po rynku”. Rosnące CVD = kupujący są agresywni, sami podnoszą ofertę. 23.11 na M5: CVD rośnie od otwarcia, więc według autora za odbiciem stoi realny popyt, „a nie wyłącznie chwilowy brak podaży”.</p></div>
+        <div class="fail"><h3>Absorpcja <span class="tag att">CVD w dół, cena stoi</span></h3><p>Sprzedający walą „po rynku”, CVD mocno spada, a cena prawie się nie rusza — bo ktoś cierpliwie stoi z dużymi zleceniami kupna i wszystko „wchłania”. Jak gąbka: leje się woda, a podłoga sucha. 24.11 na M5: CVD z ok. +5 000 do −6 000 przy cenie wciąż wysoko — autor czyta to jako absorpcję po stronie kupujących.</p></div>
+        <div class="fail"><h3>QQQ → NQ → US100 CFD <span class="tag att">trzy instrumenty</span></h3><p>Opcje są na QQQ (ETF), autor gra NQ (kontrakt terminowy), terminal pokazuje CFD US100 (śledzi indeks kasowy). QQQ × ok. 41,2 ≈ NQ. NQ − basis ≈ CFD — basis to premia kontraktu terminowego, maleje do zera przy jego wygaśnięciu, ale z dnia na dzień potrafi skoczyć (23.11: 65 pkt, 24.11: 75 pkt), więc mierzy się go za każdym razem.</p></div>
+        <div class="fail"><h3>M1–M5 vs H4–D1 <span class="tag att">dwa światy</span></h3><p>Na wykresach minutowych gra się krótki setup na kilkadziesiąt punktów, na godzinowych i dziennych — kierunek na dni i tygodnie. 23.11 jedno nie przeczy drugiemu: odbicie na M5 jest okazją, a D1 pod 26 550 nadal faworyzuje shorty.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">14 · Ściąga</div>
+      <h2>Wszystko na jednej stronie</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pojęcie</th><th>Jednym zdaniem</th><th>Na co patrzeć</th><th>23.11</th></tr></thead>
+          <tbody>
+            <tr><td><b>Delta / DEX</b></td><td>ile opcje dealerów „ważą” w akcjach</td><td>maleje = mniej mechanicznej sprzedaży</td><td>—</td></tr>
+            <tr><td><b>Gamma / GEX</b></td><td>jak szybko trzeba przehedgować przy ruchu ceny</td><td>minus = ruchy wzmacniane, plus = tłumione</td><td>−1,67 mln (z −434 tys.)</td></tr>
+            <tr><td><b>Skupisko gammy</b></td><td>strike z największym hedgingiem</td><td>magnes / przyspieszenie przy zbliżaniu</td><td>640 (−224 tys.) ≈ 26 400 NQ</td></tr>
+            <tr><td><b>IV / IV30</b></td><td>cena strachu</td><td>wysoka i spada = paliwo dla wzrostów</td><td>41,8%, roczny szczyt</td></tr>
+            <tr><td><b>Skew</b></td><td>o ile puty droższe od calli</td><td>wysoki = rynek mocno się zabezpiecza</td><td>+14,0 pkt</td></tr>
+            <tr><td><b>Vanna</b></td><td>handel dealerów przy zmianie IV</td><td>kierunek IV</td><td>±36 mln USD / pkt IV</td></tr>
+            <tr><td><b>Charm / pin</b></td><td>handel dealerów z upływem czasu</td><td>końcówka sesji, strike z dużym OI</td><td>pin zone 625 ≈ 25 780–25 840 NQ</td></tr>
+            <tr><td><b>Implied move</b></td><td>wyceniony zasięg dnia</td><td>wyjście poza = ruch ponad oczekiwania</td><td>±3,1%, góra ≈ 25 876 NQ — przekroczona</td></tr>
+            <tr><td><b>Premia put/call</b></td><td>ile wydano na ochronę vs wzrost</td><td>dużo putów = paliwo po zdjęciu ochrony</td><td>5,63 vs 2,32 mld USD</td></tr>
+            <tr><td><b>OPEX</b></td><td>wygaśnięcie serii</td><td>po nim odczyty od nowa</td><td>20.11: 44% gammy</td></tr>
+            <tr><td><b>Dark pool</b></td><td>gdzie przeszły duże pakiety</td><td>skupiska = wsparcie / opór</td><td>645–657 ≈ 26 600–27 100 NQ</td></tr>
+            <tr><td><b>Zmienność zrealizowana</b></td><td>jak mocno cena faktycznie się rusza</td><td>nad IV = opcje nie doceniają ruchu</td><td>25.11: 47,2% vs IV30 32,6%</td></tr>
+            <tr><td><b>Ściana putów</b></td><td>strike z największą liczbą putów</td><td>podłoga, dopóki nie pęknie</td><td>24.11: 640 ≈ 26 375 NQ</td></tr>
+            <tr><td><b>Absorpcja</b></td><td>agresywna sprzedaż bez spadku ceny</td><td>CVD w dół, cena stoi = ktoś duży kupuje</td><td>24.11: CVD +5 000 → −6 000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">15 · Sprawdzian</div>
+      <h2>Pięć pytań</h2>
+      <details><summary>1. Dealerzy mają krótką gammę, a cena gwałtownie spada. Co robią?</summary><p><b>Sprzedają</b> — muszą dosprzedawać zabezpieczenie, więc dokładają do spadku. Krótka gamma = pedał gazu w obie strony.</p></details>
+      <details><summary>2. IV spada z rocznego szczytu. Dlaczego może to pomóc kupującym?</summary><p>Puty „ważą” mniej, dealerzy mają za duży short zabezpieczający i go <b>odkupują</b> (vanna). 23.11 to ok. 36 mln USD na każdy punkt spadku IV.</p></details>
+      <details><summary>3. Dlaczego autor celuje akurat w 26 450 NQ?</summary><p>Bo przy strike'u 640 (≈ 26 400 NQ) jest największe skupisko krótkiej gammy (−224 tys.) — zbliżanie się do niego może zmusić dealerów do kupowania za ceną.</p></details>
+      <details><summary>4. Czemu poniedziałkowe odczyty opcji tak różnią się od piątkowych?</summary><p>Bo w piątek był OPEX — wygasło 44% gammy. Portfele dealerów zbudowały się od nowa, razem ze znakiem vanny.</p></details>
+      <details><summary>5. QQQ w pre-markecie jest nad górną granicą implied move. To sygnał kupna?</summary><p><b>Nie sam w sobie.</b> To informacja, że ruch jest większy niż wyceniał rynek opcji. Autor i tak traktuje odbicie tylko jako setup na M1–M5, dopóki NQ jest pod 26 550.</p></details>
+      <p class="note" style="margin-top:22px">Przykłady liczbowe: M. Bączkowski, „Strategia PSV: Wall Street zaliczyła potężną przecenę. Teraz NQ rusza w górę”, Comparic.pl, 23.11.2026 (<a href="https://comparic.pl/strategia-psv-wall-street-zaliczyla-potezna-przecene-teraz-nq-rusza-w-gore/">artykuł</a>), oraz „Strategia PSV” z 20.11.2026 (DEX, IV rank, struktura terminowa, OPEX). Autor odsyła też do własnego <a href="https://comparic.pl/faq-dla-traderow-pojecia-efekty-i-techniki-w-praktyce-z-psv-oraz-gold-flow/">FAQ pojęć PSV</a>. Analiza poziomów na CFD: <a href="#">23.11.2026</a>. Materiał edukacyjny, nie rekomendacja inwestycyjna.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter / strategie · Opcje po ludzku</span>
+    <span>23 listopada 2026 · ściąga do analiz PSV</span>
+  </div>
+</footer>
