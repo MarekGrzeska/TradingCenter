@@ -4,6 +4,7 @@ import {
   PublicClientApplication,
   type AccountInfo,
 } from "@azure/msal-browser";
+import { broadcastResponseToMainFrame } from "@azure/msal-browser/redirect-bridge";
 import type { EntraConfig } from "../data/config";
 import { SIGN_IN_ATTEMPTED_KEY } from "./autoSignIn";
 import {
@@ -28,6 +29,25 @@ export interface EntraIdentities {
   /** The shared sign-in state, for the shell. Any module's identity would answer the
    *  same; this one is named so nothing has to pick a module to ask. */
   shared: Identity;
+}
+
+/**
+ * msal-browser v5 no longer reads a silent renewal's answer out of its hidden iframe: the page Entra sends the iframe
+ * back to has to post it, or every renewal past the refresh token's 24 hours ends in `timed_out`.
+ */
+export function isAuthResponseInFrame(win: Window): boolean {
+  if (win.parent === win) return false;
+  const fields = new URLSearchParams(`${win.location.hash.slice(1)}&${win.location.search.slice(1)}`);
+  return fields.has("state") && (fields.has("code") || fields.has("error"));
+}
+
+/** Called before anything else on the page: in the iframe the app must not mount, only answer. */
+export async function answerSilentRenewal(win: Window = window): Promise<boolean> {
+  if (!isAuthResponseInFrame(win)) return false;
+  await broadcastResponseToMainFrame().catch((cause: unknown) => {
+    console.error("could not hand the renewal back to the page", cause);
+  });
+  return true;
 }
 
 const PICK_ACCOUNT_KEY = "tc.terminal.pick-account";

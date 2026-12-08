@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./App";
-import { createEntraIdentities } from "./auth/entra";
+import { answerSilentRenewal, createEntraIdentities } from "./auth/entra";
 import { noIdentity, type Identity } from "./auth/identity";
 import { entraConfig } from "./data/config";
 
@@ -16,6 +16,8 @@ if (!container) {
  * it, while a token asked for mid-redirect belongs to nobody. Locally there is no session to resolve.
  */
 async function start(): Promise<void> {
+  if (await answerSilentRenewal()) return;
+
   const config = entraConfig();
   let archive: Identity = noIdentity;
   let workbench: Identity = noIdentity;
