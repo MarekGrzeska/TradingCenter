@@ -193,7 +193,8 @@ class Deliverer:
             return await self._settle_push(row, "undeliverable", NOT_CONFIGURED)
         instrument, interval = _subject(row)
         link = link_of(instrument=instrument, interval=interval, fire_id=row["id"], artifact_id=_artifact(row))
-        landed, wait, last = await self._to_devices(title=row["rule_name"], body=body_of(row["text"]), link=link)
+        alarm_fire = row["id"] if row["alarm"] else None
+        landed, wait, last = await self._to_devices(title=row["rule_name"], body=body_of(row["text"]), link=link, alarm_fire=alarm_fire)
         if landed is None:
             return await self._settle_push(row, "undeliverable", "no device is registered")
         if wait is not None and landed == 0:
@@ -204,9 +205,11 @@ class Deliverer:
             return await self._settle_push(row, "delivered", None)
         return await self._settle_push(row, "failed", last or "every device was refused")
 
-    async def _to_devices(self, *, title: str, body: str, link: str) -> tuple[int | None, str | None, str | None]:
+    async def _to_devices(
+        self, *, title: str, body: str, link: str, alarm_fire: int | None = None
+    ) -> tuple[int | None, str | None, str | None]:
         assert self._pusher is not None
-        return await to_devices(self._pool, self._pusher, title=title, body=body, link=link)
+        return await to_devices(self._pool, self._pusher, title=title, body=body, link=link, alarm_fire=alarm_fire)
 
     async def _settle_push(self, row: asyncpg.Record, state: str, reason: str | None) -> PushOutcome:
         async with self._pool.acquire() as conn:
@@ -282,7 +285,7 @@ def _artifact(row: asyncpg.Record) -> int | None:
 
 
 async def to_devices(
-    pool: asyncpg.Pool, pusher: ApnsSender, *, title: str, body: str, link: str
+    pool: asyncpg.Pool, pusher: ApnsSender, *, title: str, body: str, link: str, alarm_fire: int | None = None
 ) -> tuple[int | None, str | None, str | None]:
     """How many devices took it (`None`: there was none to ask), why Apple asked to wait, and the last refusal. A token
     Apple calls dead is switched off on the way."""
@@ -293,7 +296,8 @@ async def to_devices(
     landed, wait, last = 0, None, None
     for device in devices:
         pushed = await pusher.send(
-            device_token=device["token"], environment=device["environment"], title=title, body=body, link=link
+            device_token=device["token"], environment=device["environment"], title=title, body=body, link=link,
+            alarm_fire=alarm_fire,
         )
         if pushed.ok:
             landed += 1

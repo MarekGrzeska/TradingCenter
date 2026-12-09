@@ -222,6 +222,8 @@ def convert(
             source=source,
             destination=destination or None,
             push_enabled=push,
+            # The alarm is the screen's switch like push; a change keeps the rule's own.
+            alarm=push and current is not None and current.alarm,
             template=said.get("template") or "",
             cooldown_seconds=said.get("cooldown_seconds"),
             mode=said.get("mode") or "repeat",

@@ -100,7 +100,7 @@ def test_an_event_sentence_becomes_an_event_rule_with_a_filter() -> None:
 
 
 def test_a_change_keeps_what_the_model_is_not_asked_for_and_what_the_sentence_leaves_alone() -> None:
-    current = rule(bot="bot", max_per_hour=4, enabled=False)
+    current = rule(bot="bot", max_per_hour=4, enabled=False, push_enabled=True, alarm=True)
 
     draft = drafts.convert(
         said(threshold="1.12", destination=None), recipients=RECIPIENTS, known=known(), symbols=TRACKED, current=current
@@ -109,7 +109,7 @@ def test_a_change_keeps_what_the_model_is_not_asked_for_and_what_the_sentence_le
     assert draft.defects == [] and draft.notes == []
     assert draft.rule is not None
     assert (draft.rule.source.threshold, draft.rule.destination) == ("1.12", "phone")  # pyright: ignore[reportAttributeAccessIssue]
-    assert (draft.rule.bot, draft.rule.max_per_hour, draft.rule.enabled) == ("bot", 4, False)
+    assert (draft.rule.bot, draft.rule.max_per_hour, draft.rule.enabled, draft.rule.alarm) == ("bot", 4, False, True)
 
 
 def test_a_change_of_recipient_drops_the_bot_that_belonged_to_the_old_one() -> None:

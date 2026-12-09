@@ -115,6 +115,8 @@ def channel_defects(rule: RuleIn) -> list[Defect]:
                 message="the rule tells nobody and starts nothing: choose a Telegram recipient, switch push on or name an automation",
             )
         ]
+    if rule.alarm and not rule.push_enabled:
+        return [Defect(field="alarm", message="an alarm rings through push: switch push on, or switch the alarm off")]
     if rule.destination is None and rule.bot is not None:
         return [Defect(field="bot", message=f"@{rule.bot} is a Telegram bot, and this rule has no Telegram recipient")]
     return []

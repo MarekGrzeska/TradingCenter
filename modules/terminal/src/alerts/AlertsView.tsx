@@ -288,6 +288,11 @@ export function AlertsView({ api }: { api?: AlertsApi } = {}) {
                 → {rule.destination ?? (rule.pushEnabled ? "tylko push" : "nikogo")}
                 {rule.bot && ` przez @${rule.bot}`}
                 {rule.destination !== null && rule.pushEnabled && " + push"}
+                {rule.alarm && (
+                  <span className="ml-1 rounded bg-warning-soft px-1 text-warning" title="push dzwoni jak budzik">
+                    alarm
+                  </span>
+                )}
                 {rule.automation !== null && (
                   <span className="ml-1 rounded bg-primary-soft px-1 text-primary" title="uruchamia automatyzację przy każdym odpaleniu">
                     ▶ {rule.automation}

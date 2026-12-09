@@ -87,6 +87,7 @@ const PRICE: RuleInput = {
   mode: "repeat",
   maxPerHour: null,
   pushEnabled: false,
+  alarm: false,
   enabled: true,
   automation: null,
   automationInput: {},
@@ -106,6 +107,7 @@ const FILMS: RuleInput = {
   destination: "phone",
   bot: "alerts_bot",
   pushEnabled: true,
+  alarm: false,
   template: "{channel}: {impact_score}",
   cooldownSeconds: null,
   mode: "once",
@@ -167,6 +169,12 @@ describe("the arguments of a tool", () => {
 describe("the form and the rule it builds", () => {
   it("builds back exactly the rule a price form was filled from", () => {
     expect(inputFrom(formFrom(PRICE, CATALOG), CATALOG)).toEqual(PRICE);
+  });
+
+  it("keeps an alarm only while push is on", () => {
+    const ringing = formFrom({ ...PRICE, pushEnabled: true, alarm: true }, CATALOG);
+    expect(inputFrom(ringing, CATALOG).alarm).toBe(true);
+    expect(inputFrom({ ...ringing, pushEnabled: false }, CATALOG).alarm).toBe(false);
   });
 
   it("builds back an event rule with its ticked values, its number and its flag in their own types", () => {

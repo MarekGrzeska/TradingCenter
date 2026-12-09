@@ -3,6 +3,8 @@
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
+import { AppState } from "react-native";
+import { takePendingLink } from "../alarm/alarm.ts";
 import { useApp } from "../app-context.tsx";
 import { parsePushLink, type PushLink } from "./links.ts";
 import { openLink } from "./open.ts";
@@ -32,7 +34,14 @@ export function PushBridge({ environment = "sandbox" }: { environment?: "sandbox
     // The push that launched the app, and every one tapped while it runs.
     void Notifications.getLastNotificationResponseAsync().then((r) => open(linkOf(r)), () => undefined);
     const subscription = Notifications.addNotificationResponseReceivedListener((r) => open(linkOf(r)));
-    return () => subscription.remove();
+    // An alarm's "Otwórz" brings the app forward with its link left behind, not as a tapped notification.
+    const fromAlarm = () => open(parsePushLink(takePendingLink()));
+    fromAlarm();
+    const foreground = AppState.addEventListener("change", (state) => state === "active" && fromAlarm());
+    return () => {
+      subscription.remove();
+      foreground.remove();
+    };
   }, [router]);
 
   return null;

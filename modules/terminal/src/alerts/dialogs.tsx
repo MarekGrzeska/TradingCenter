@@ -423,8 +423,24 @@ export function RuleDialog({
             </Field>
             <Field label="">
               <span className="flex h-8 items-center gap-1 text-ink">
-                <input type="checkbox" checked={form.pushEnabled} onChange={(e) => change({ pushEnabled: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  checked={form.pushEnabled}
+                  onChange={(e) => change({ pushEnabled: e.target.checked, ...(e.target.checked ? {} : { alarm: false }) })}
+                />
                 push na iPhone
+              </span>
+            </Field>
+            <Field label="">
+              <span className="flex h-8 items-center gap-1 text-ink" title="dzwoni jak budzik, także przy wyciszonym telefonie">
+                <input
+                  type="checkbox"
+                  aria-label="alarm"
+                  checked={form.pushEnabled && form.alarm}
+                  disabled={!form.pushEnabled}
+                  onChange={(e) => change({ alarm: e.target.checked })}
+                />
+                alarm
               </span>
             </Field>
           </div>

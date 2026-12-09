@@ -23,6 +23,8 @@ BODY_LIMIT = 150
 # What Apple answers when the device will never be reachable again: the app is gone, or the token is for another build.
 DEAD_TOKEN_REASONS = {"BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"}
 NOT_CONFIGURED = "brak APNs"
+# In the app's bundle and its notification extension (modules/ios/assets/sounds); AlarmKit loops the same file.
+ALARM_SOUND = "marimba.caf"
 
 
 @dataclass(frozen=True)
@@ -77,9 +79,11 @@ class ApnsSender:
         self._token = (token, now)
         return token
 
-    async def send(self, *, device_token: str, environment: str, title: str, body: str, link: str) -> Pushed:
+    async def send(
+        self, *, device_token: str, environment: str, title: str, body: str, link: str, alarm_fire: int | None = None
+    ) -> Pushed:
         """Never raises for what Apple answers — the answer is the result."""
-        payload = {"aps": {"alert": {"title": title, "body": body}, "sound": "default"}, "link": link}
+        payload = payload_of(title=title, body=body, link=link, alarm_fire=alarm_fire)
         headers = {
             "authorization": f"bearer {self._provider_token(time.time())}",
             "apns-topic": self._topic,
@@ -102,6 +106,15 @@ class ApnsSender:
 
     async def aclose(self) -> None:
         await self._client.aclose()
+
+
+def payload_of(*, title: str, body: str, link: str, alarm_fire: int | None = None) -> dict[str, object]:
+    """An alarm's push goes through Focus and lets the phone's extension turn it into an AlarmKit alarm, one per fire."""
+    alert = {"title": title, "body": body}
+    if alarm_fire is None:
+        return {"aps": {"alert": alert, "sound": "default"}, "link": link}
+    aps = {"alert": alert, "sound": ALARM_SOUND, "interruption-level": "time-sensitive", "mutable-content": 1}
+    return {"aps": aps, "link": link, "alarm": {"fire": alarm_fire}}
 
 
 def _pem(raw: str) -> str:

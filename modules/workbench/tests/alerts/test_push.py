@@ -17,7 +17,7 @@ from alerts import store
 from alerts.config import Settings
 from alerts.delivery import Deliverer
 from alerts.gateway import Sent
-from alerts.push import ApnsSender, Pushed, body_of, link_of
+from alerts.push import ALARM_SOUND, ApnsSender, Pushed, body_of, link_of, payload_of
 
 from .builders import FakePusher, condition, rule
 
@@ -106,6 +106,20 @@ async def test_an_unanswered_request_is_transient() -> None:
     assert (await sender_over(down).send(device_token=TOKEN, environment="production", title="T", body="B", link="l")).transient
 
 
+def test_an_alarm_push_goes_through_focus_and_names_its_fire_and_a_plain_one_is_as_before() -> None:
+    plain = payload_of(title="T", body="B", link="l")
+    alarm = payload_of(title="T", body="B", link="l", alarm_fire=42)
+
+    assert plain == {"aps": {"alert": {"title": "T", "body": "B"}, "sound": "default"}, "link": "l"}
+    assert alarm["aps"] == {
+        "alert": {"title": "T", "body": "B"},
+        "sound": ALARM_SOUND,
+        "interruption-level": "time-sensitive",
+        "mutable-content": 1,
+    }
+    assert (alarm["link"], alarm["alarm"]) == ("l", {"fire": 42})
+
+
 async def pushing_fire(pool, *, at: datetime = T0, **overrides) -> int:
     async with pool.acquire() as conn:
         row = await store.insert_rule(
@@ -152,6 +166,18 @@ async def test_a_fire_with_push_goes_to_the_device_even_when_telegram_refuses(po
     assert await push_of(db, fire) == ("delivered", None, "refused")
     assert pusher.sent[0]["title"] == "US100 zone"
     assert pusher.sent[0]["link"].startswith("tradingcenter://")
+
+
+@pytest.mark.db
+async def test_a_rule_with_an_alarm_pushes_its_fire_as_an_alarm(pool, settings, door, db) -> None:
+    await register(pool)
+    fire = await pushing_fire(pool, alarm=True)
+    pusher = FakePusher()
+
+    await Deliverer(pool, settings, door, pusher).run(T0)  # type: ignore[arg-type]
+
+    assert await push_of(db, fire) == ("delivered", None, "delivered")
+    assert pusher.sent[0]["alarm_fire"] == fire
 
 
 @pytest.mark.db

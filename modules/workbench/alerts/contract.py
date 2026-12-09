@@ -121,6 +121,10 @@ class RuleIn(BaseModel):
     bot: str | None = None
     # Also tell the operator's phone. Independent of Telegram: a rule may use either or both.
     push_enabled: bool = False
+    alarm: bool = Field(
+        default=False,
+        description="ring the phone like an alarm clock, through the silent switch and Focus; only with push_enabled",
+    )
     template: str = ""
     cooldown_seconds: int | None = Field(default=None, ge=0)
     mode: Mode = "repeat"
@@ -188,6 +192,7 @@ class RuleOut(BaseModel):
     destination: str | None
     bot: str | None
     push_enabled: bool
+    alarm: bool
     template: str
     cooldown_seconds: int
     mode: Mode

@@ -599,6 +599,12 @@ export interface components {
          *     the default of the rule's kind, which is why they are not required.
          */
         RuleIn: {
+            /**
+             * Alarm
+             * @description ring the phone like an alarm clock, through the silent switch and Focus; only with push_enabled
+             * @default false
+             */
+            alarm: boolean;
             /** Automation */
             automation?: string | null;
             /**
@@ -644,6 +650,8 @@ export interface components {
         };
         /** RuleOut */
         RuleOut: {
+            /** Alarm */
+            alarm: boolean;
             /** Automation */
             automation: string | null;
             /** Automation Input */

@@ -55,6 +55,8 @@ export interface RuleInput {
   bot: string | null;
   /** Also tell the phone (APNs), independent of Telegram. */
   pushEnabled: boolean;
+  /** That push rings the phone like an alarm clock; only with `pushEnabled`. */
+  alarm: boolean;
   template: string;
   cooldownSeconds: number | null;
   mode: Mode;
@@ -251,6 +253,7 @@ function inputOnTheWire(input: RuleInput): Schemas["RuleIn"] {
     destination: input.destination,
     bot: input.bot,
     push_enabled: input.pushEnabled,
+    alarm: input.alarm,
     template: input.template,
     cooldown_seconds: input.cooldownSeconds,
     mode: input.mode,
@@ -268,6 +271,7 @@ function inputFromTheWire(raw: Schemas["RuleIn"]): RuleInput {
     destination: raw.destination ?? null,
     bot: raw.bot ?? null,
     pushEnabled: raw.push_enabled ?? false,
+    alarm: raw.alarm ?? false,
     template: raw.template,
     cooldownSeconds: raw.cooldown_seconds ?? null,
     mode: raw.mode,
@@ -286,6 +290,7 @@ function mapRule(raw: Schemas["RuleOut"]): Rule {
     destination: raw.destination,
     bot: raw.bot ?? null,
     pushEnabled: raw.push_enabled,
+    alarm: raw.alarm,
     template: raw.template,
     cooldownSeconds: raw.cooldown_seconds,
     mode: raw.mode,

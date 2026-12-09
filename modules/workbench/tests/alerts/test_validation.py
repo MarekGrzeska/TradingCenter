@@ -172,3 +172,8 @@ def test_a_rule_on_a_finished_run_may_tell_but_never_start_a_run() -> None:
     looping = rule(on_finish, automation="psv-us100", automation_input={"url": "{automation}"})
     found = validate(looping, known(event_types=types, automations={}))
     assert [d.field for d in found] == ["automation"] and "loop" in found[0].message
+
+
+def test_an_alarm_without_push_is_refused_at_the_alarm() -> None:
+    assert fields_of(rule(alarm=True, push_enabled=False)) == {"alarm"}
+    assert fields_of(rule(alarm=True, push_enabled=True)) == set()
