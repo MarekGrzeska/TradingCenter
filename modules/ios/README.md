@@ -8,8 +8,8 @@ swiping after Face ID). An
 agent reply's `tradingcenter://artifacts/<id>` is a tappable link to that preview; every other address stays text. A consumer like `modules/terminal` and `modules/pocket`: it publishes nothing and reads the
 workbench and the gateways through their published contracts, with its own Entra registration `app-tradingcenter-ios`.
 Specified by `openspec/changes/ios-app` (`ios-app`, `ios-identity`, `ios-chart`, `ios-accounts`, `alerts-push`) and
-`openspec/changes/ios-alert-rules` (`ios-alerts`) and `openspec/changes/automations-in-the-app` (`ios-artifacts`,
-`ios-automations`). Every write goes through `src/access/guard.ts`: Face ID first, nothing sent on a refusal.
+`openspec/changes/ios-alert-rules` (`ios-alerts`), `openspec/changes/automations-in-the-app` (`ios-artifacts`,
+`ios-automations`) and `openspec/changes/alert-alarm` (`ios-alarm`). Every write goes through `src/access/guard.ts`: Face ID first, nothing sent on a refusal.
 
 Expo SDK 58 / React Native 0.88, `expo-router`, a development build (not Expo Go), the same stack as AgenticEnglish's
 `apps/mobile`. **The phone never places an order.**
@@ -29,6 +29,19 @@ with a Content-Security-Policy of `default-src 'none'`, loaded into a `react-nat
 The React Native shell owns everything on the wire: tokens, the one-time stream ticket, the socket, and closing it when the
 app goes to the background; the page only draws what arrives as `postMessage` JSON (`src/chart/bridge.ts`). The same
 `tc-chart` code draws the terminal's chart, so a drawing shape cannot differ between the two.
+
+## The alert alarm
+
+A rule with an alarm (`openspec/changes/alert-alarm`) is pushed time-sensitive with `marimba.caf` and an `alarm.fire` key.
+The Notification Service Extension (`native/notification-service/`, iOS 26+) turns that into an AlarmKit alarm on receipt:
+it rings through the silent switch and Focus, and "Otwórz" leaves its link for the app (`modules/alarm`,
+`takePendingLink`). Without AlarmKit or permission the push itself, loud and time-sensitive, is what arrives.
+
+- `ios/` is generated: the extension target, the sound in both bundles and the intent in the app come from
+  `plugins/with-alarm-extension.js` on every `expo prebuild`. Never edit them in Xcode.
+- The sound is synthesised by `scripts/make-alarm-sound.py`; run it again rather than replacing the `.caf` by hand.
+- A new capability (time-sensitive) or a new target needs a profile Apple has not issued yet: build once with
+  `xcodebuild … -allowProvisioningUpdates`, after which `expo run:ios` signs as before.
 
 ## What breaks quietly
 

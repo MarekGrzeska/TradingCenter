@@ -5,6 +5,13 @@ import { ApiError } from "../api/http.ts";
 import { sparkline, isToday } from "./format.ts";
 import { openRule } from "../alerts/ruleTarget.ts";
 import { SignalsScreen } from "./SignalsScreen.tsx";
+import { requestAlarm } from "../alarm/alarm.ts";
+
+jest.mock("../alarm/alarm.ts", () => ({
+  alarmState: jest.fn(() => "undetermined"),
+  requestAlarm: jest.fn(async () => "denied"),
+  takePendingLink: jest.fn(() => null),
+}));
 
 const rule = (over = {}) => ({
   id: 1,
@@ -106,6 +113,29 @@ describe("SignalsScreen — writing a rule on the phone", () => {
 
     expect(await screen.findByText("Reguła „US100 pod 20000” zapisana.")).toBeTruthy();
     expect(sent).toMatchObject({ name: "US100 pod 20000", destination: null, push_enabled: true, source: { tool_name: "get_last_price", arguments: { symbol: "US100" }, comparison: "lt", threshold: "20000" } });
+  });
+
+  it("asks for alarms when the alarm is first switched on, saves it anyway, and drops it with push", async () => {
+    const sent: { alarm?: boolean }[] = [];
+    const http = fakeHttp({ ...listed, "POST /alerts/rules": (init?: { body?: { alarm?: boolean } }) => (sent.push(init?.body ?? {}), rule({ id: 9 })) });
+    await renderScreen(<SignalsScreen />, { workbench: http });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Nowa reguła" }));
+    await fireEvent.changeText(await screen.findByLabelText("Nazwa reguły"), "budzik");
+    await fireEvent.changeText(screen.getByLabelText("Próg"), "20000");
+    await fireEvent(screen.getByLabelText("Alarm"), "valueChange", true);
+
+    expect(requestAlarm).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Alarmy są wyłączone w Ustawieniach — przyjdzie tylko głośny push.")).toBeTruthy();
+    await fireEvent(screen.getByLabelText("Push"), "valueChange", false);
+    expect(screen.queryByLabelText("Alarm")).toBeNull();
+    await fireEvent(screen.getByLabelText("Push"), "valueChange", true);
+    expect(screen.getByLabelText("Alarm").props.value).toBe(false);
+    await fireEvent(screen.getByLabelText("Alarm"), "valueChange", true);
+    await fireEvent.press(screen.getByRole("button", { name: "Zapisz" }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].alarm).toBe(true);
   });
 
   it("keeps the sheet open with the package's reason beside its field when the rule is refused", async () => {

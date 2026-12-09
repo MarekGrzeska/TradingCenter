@@ -26,6 +26,7 @@ class RuleOut(BaseModel):
     destination: str | None = Field(description="the Telegram recipient; null for a rule that tells through push alone")
     bot: str | None = Field(default=None, description="the bot the message goes through; null is the recipient's only bot")
     push: bool = Field(description="whether the rule also tells the operator's iPhone")
+    alarm: bool = Field(description="whether that push rings the iPhone like an alarm clock")
     automation: str | None = Field(default=None, description="the automation the rule starts each time it goes off")
     automation_input: dict[str, str] = Field(default_factory=dict, description="its input, each field a template over the slots")
     message_template: str = Field(
@@ -107,6 +108,7 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                     destination=row["destination"],
                     bot=row["bot"],
                     push=row["push_enabled"],
+                    alarm=row["alarm"],
                     automation=shown.automation,
                     automation_input=shown.automation_input,
                     message_template=row["template"],

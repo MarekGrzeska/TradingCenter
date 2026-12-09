@@ -1,6 +1,7 @@
 // The rule form on the phone, on the wire types of the generated contract (design D3 of ios-alert-rules: the terminal's form
 // is its own code over its own mappers). Everything a form may offer comes from the catalogue; what is typed is a name, a
 // number, a template and a filter value the catalogue has not seen. The package refuses the rest, at the field.
+import type { AlarmState } from "../alarm/alarm.ts";
 import type { components } from "../data/contract.alerts.generated.ts";
 
 type Schemas = components["schemas"];
@@ -170,6 +171,8 @@ export interface RuleForm {
   destination: string;
   bot: string;
   push: boolean;
+  /** Rings the phone like an alarm clock; only with `push`. */
+  alarm: boolean;
   template: string;
   cooldown: string;
   mode: Mode;
@@ -207,6 +210,7 @@ export function blankForm(catalog: Catalog): RuleForm {
     destination: "",
     bot: "",
     push: true,
+    alarm: false,
     template: "",
     cooldown: "",
     mode: "repeat",
@@ -228,6 +232,7 @@ export function formFrom(rule: RuleIn | Rule, catalog: Catalog): RuleForm {
     // A rule written before a recipient could have several bots has none: the form shows the one it means.
     bot: rule.bot ?? (bots.length === 1 ? (bots[0]?.name ?? "") : ""),
     push: rule.push_enabled ?? false,
+    alarm: rule.alarm ?? false,
     template: rule.template ?? "",
     cooldown: rule.cooldown_seconds == null ? "" : String(rule.cooldown_seconds),
     mode: rule.mode,
@@ -282,6 +287,7 @@ export function inputFrom(form: RuleForm, catalog: Catalog): RuleIn {
     destination: telegram ? form.destination : null,
     bot: telegram && form.bot !== "" ? form.bot : null,
     push_enabled: form.push,
+    alarm: form.push && form.alarm,
     template: form.template,
     cooldown_seconds: numberOrNull(form.cooldown),
     mode: form.mode,
@@ -325,6 +331,14 @@ export function formProblem(form: RuleForm, catalog: Catalog): string | null {
   if (form.kind === "event" && form.eventType === "") return "Wybierz zdarzenie.";
   if (form.destination === "" && !form.push && form.automation === null) return "Reguła nikogo nie powiadomi: włącz push albo wybierz adresata Telegrama.";
   if (form.destination !== "" && form.bot === "" && botsOf(form.destination, catalog).length > 1) return "Wybierz bota, którym ma przyjść alert.";
+  return null;
+}
+
+/** What the alarm switch should say: where this phone can only give a loud push, and a rule that rings on every fire. */
+export function alarmNote(state: AlarmState, mode: Mode): string | null {
+  if (state === "denied") return "Alarmy są wyłączone w Ustawieniach — przyjdzie tylko głośny push.";
+  if (state === "unsupported") return "Alarmy działają od iOS 26 — tu przyjdzie tylko głośny push.";
+  if (mode === "repeat") return "Alarm zadzwoni przy każdym odpaleniu — rozważ regułę jednorazową.";
   return null;
 }
 

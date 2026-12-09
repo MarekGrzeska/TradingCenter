@@ -19,7 +19,7 @@ RULE_COLUMNS = """
     tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
     event_type, filter, enabled, disabled_reason, defect,
     next_check_at, last_result, last_known_result, last_checked_at, last_fired_at, throttle_notified_at,
-    created_by, updated_by, created_at, updated_at, last_value, last_value_at, automation, automation_input
+    created_by, updated_by, created_at, updated_at, last_value, last_value_at, automation, automation_input, alarm
 """
 
 
@@ -65,10 +65,10 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         INSERT INTO rules (
             name, kind, destination, template, cooldown_seconds, mode, max_per_hour, enabled,
             tool_name, arguments, field_path, comparison, threshold, poll_interval_seconds,
-            event_type, filter, next_check_at, created_by, bot, push_enabled, updated_by, automation, automation_input
+            event_type, filter, next_check_at, created_by, bot, push_enabled, updated_by, automation, automation_input, alarm
         )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16::jsonb, $17, $18, $19, $20, $18,
-                $21, $22::jsonb)
+                $21, $22::jsonb, $23)
         RETURNING {RULE_COLUMNS}
         """,
         rule.name,
@@ -93,6 +93,7 @@ async def insert_rule(conn: Conn, rule: RuleIn, *, created_by: str, now: datetim
         rule.push_enabled,
         rule.automation,
         json.dumps(rule.automation_input),
+        rule.alarm,
     )
 
 
@@ -109,7 +110,7 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, by: str, now: 
             poll_interval_seconds = $15, event_type = $16, filter = $17::jsonb,
             defect = NULL, next_check_at = $18, last_result = NULL, last_known_result = NULL,
             bot = $19, push_enabled = $20, throttle_notified_at = NULL, updated_at = now(), updated_by = $21,
-            last_value = NULL, last_value_at = NULL, automation = $22, automation_input = $23::jsonb,
+            last_value = NULL, last_value_at = NULL, automation = $22, automation_input = $23::jsonb, alarm = $24,
             last_fired_at = CASE WHEN $7 = 'once' THEN NULL ELSE last_fired_at END
          WHERE id = $1
         RETURNING {RULE_COLUMNS}
@@ -137,6 +138,7 @@ async def replace_rule(conn: Conn, rule_id: int, rule: RuleIn, *, by: str, now: 
         by,
         rule.automation,
         json.dumps(rule.automation_input),
+        rule.alarm,
     )
 
 
@@ -415,7 +417,7 @@ async def claim_deliveries(conn: Conn, *, now: datetime, limit: int, lease_secon
                        f.automation_state, f.automation_reason, f.automation_input
             )
             SELECT leased.*, r.name AS rule_name, r.destination, r.bot, r.mode, r.enabled, r.max_per_hour,
-                   r.push_enabled, r.automation, r.arguments AS rule_arguments, e.attributes AS event_attributes
+                   r.push_enabled, r.alarm, r.automation, r.arguments AS rule_arguments, e.attributes AS event_attributes
               FROM leased JOIN rules r ON r.id = leased.rule_id
               LEFT JOIN events e ON e.id = leased.event_id
             """,

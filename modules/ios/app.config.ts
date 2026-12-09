@@ -25,7 +25,12 @@ const config: ExpoConfig = {
     buildNumber: process.env.IOS_BUILD_NUMBER ?? "1",
     // Only the system's encryption (HTTPS): App Store Connect then does not ask about it per build.
     config: { usesNonExemptEncryption: false },
-    infoPlist: { NSFaceIDUsageDescription: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live." },
+    infoPlist: {
+      NSFaceIDUsageDescription: "TradingCenter prosi o Face ID przed zmianą konta demo i zamknięciem pozycji na koncie live.",
+      NSAlarmKitUsageDescription: "TradingCenter dzwoni jak budzik, gdy odpala alert z włączonym alarmem.",
+    },
+    // An alert with an alarm is pushed time-sensitive, through Focus; no request to Apple needed, unlike critical alerts.
+    ...(process.env.IOS_PUSH === "off" ? {} : { entitlements: { "com.apple.developer.usernotifications.time-sensitive": true } }),
   },
   plugins: [
     "expo-router",
@@ -35,6 +40,8 @@ const config: ExpoConfig = {
     ["expo-audio", { microphonePermission: "TradingCenter nagrywa głosówkę do agenta, przepisuje ją na tekst i kasuje nagranie." }],
     // A free Apple account cannot sign the Push Notifications capability: `IOS_PUSH=off` builds without it, and `extra.push` keeps the app from asking.
     ...(process.env.IOS_PUSH === "off" ? [] : [["expo-notifications", { mode: apsEnvironment }] as [string, unknown]]),
+    // The alert alarm: an extension that turns an alarm push into an AlarmKit alarm. Pointless without push.
+    ...(process.env.IOS_PUSH === "off" ? [] : ["./plugins/with-alarm-extension.js"]),
   ],
   experiments: { typedRoutes: true },
   extra: {

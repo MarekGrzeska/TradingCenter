@@ -3,6 +3,7 @@
 // beside its field.
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { alarmState, requestAlarm, type AlarmState } from "../alarm/alarm.ts";
 import { ApiError, type Http } from "../api/http.ts";
 import { Sheet } from "../chart/Sheets.tsx";
 import { Badge, useRead } from "../components/lists.tsx";
@@ -36,6 +37,7 @@ import {
   previewOf,
   PUSH_LABEL,
   pushNote,
+  alarmNote,
   recipientNames,
   templateSlots,
   type Catalog,
@@ -172,6 +174,12 @@ export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const change = (patch: Partial<RuleForm>) => setForm((current) => ({ ...current, ...patch }));
+  const [alarm, setAlarm] = useState<AlarmState>(alarmState);
+  const switchAlarm = (on: boolean) => {
+    change({ alarm: on });
+    // Asked the first time it matters; the answer never stops the rule from being saved.
+    if (on && alarm === "undetermined") void requestAlarm().then(setAlarm, () => undefined);
+  };
   const at = (name: string) => defectsAt(defects, name);
   const problem = formProblem(form, catalog);
   const tools = offeredTools(catalog, form);
@@ -214,7 +222,11 @@ export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose
       const proposed = await http.json<Draft>("/alerts/drafts", { method: "POST", body: { sentence: sentence.trim(), push_enabled: form.push, ...(rule === null ? {} : { rule_id: rule.id }) } });
       setDefects(proposed.defects);
       setUnderstood([proposed.understood, ...proposed.notes].filter(Boolean));
-      if (proposed.rule !== null && proposed.rule !== undefined) setForm(formFrom(proposed.rule, catalog));
+      // The alarm is the operator's switch, as push is: a sentence does not turn it off.
+      if (proposed.rule !== null && proposed.rule !== undefined) {
+        const filled = formFrom(proposed.rule, catalog);
+        setForm((current) => ({ ...filled, alarm: current.alarm }));
+      }
     });
 
   return (
@@ -307,9 +319,18 @@ export function RuleSheet({ http, catalog, rule, now = () => new Date(), onClose
       <Labelled label="Kanały" defects={[...at("destination"), ...at("bot")]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 44 }}>
           <Text style={{ ...type.body, color: colors.text, flex: 1 }}>Push na ten telefon</Text>
-          <Switch accessibilityLabel="Push" value={form.push} onValueChange={(push) => change({ push })} />
+          <Switch accessibilityLabel="Push" value={form.push} onValueChange={(push) => change({ push, ...(push ? {} : { alarm: false }) })} />
         </View>
         {form.push && pushNote(catalog) !== null ? <Text style={{ ...type.small, color: colors.warn }}>{pushNote(catalog)}</Text> : null}
+        {form.push ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 44 }}>
+            <Text style={{ ...type.body, color: colors.text, flex: 1 }}>Alarm — dzwoni jak budzik</Text>
+            <Switch accessibilityLabel="Alarm" value={form.alarm} onValueChange={switchAlarm} />
+          </View>
+        ) : null}
+        {form.push && form.alarm && alarmNote(alarm, form.mode) !== null ? (
+          <Text style={{ ...type.small, color: colors.warn }}>{alarmNote(alarm, form.mode)}</Text>
+        ) : null}
         <Text style={{ ...type.small, color: colors.muted }}>Telegram</Text>
         <Chips options={[{ value: "", label: "bez Telegrama" }, ...recipientNames(catalog).map((name) => ({ value: name, label: name }))]} value={form.destination} onChange={(destination) => change({ destination, bot: botsOf(destination, catalog)[0]?.name ?? "" })} />
         {bots.length > 1 ? <Chips options={bots.map((one) => ({ value: one.name, label: `@${one.name}${one.receives ? "" : " (nie odbiera)"}` }))} value={form.bot} onChange={(bot) => change({ bot })} /> : null}

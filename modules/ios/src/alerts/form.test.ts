@@ -14,6 +14,7 @@ import {
   offeredTools,
   previewOf,
   pushNote,
+  alarmNote,
   type Catalog,
   type RuleIn,
 } from "./form.ts";
@@ -24,6 +25,7 @@ const PRICE: RuleIn = {
   destination: null,
   bot: null,
   push_enabled: true,
+  alarm: false,
   template: "",
   cooldown_seconds: null,
   mode: "once",
@@ -47,6 +49,16 @@ describe("the rule form on the phone", () => {
     const starting = { ...PRICE, push_enabled: false, automation: "psv-us100", automation_input: { url: "{url}" } };
     expect(inputFrom(formFrom(starting, CATALOG), CATALOG)).toEqual(starting);
     expect(formProblem(formFrom({ ...starting, name: "x" }, CATALOG), CATALOG)).toBeNull();
+  });
+
+  it("sends an alarm only with push, and says where the phone can give only a loud push", () => {
+    const ringing = { ...PRICE, alarm: true };
+    expect(inputFrom(formFrom(ringing, CATALOG), CATALOG).alarm).toBe(true);
+    expect(inputFrom({ ...formFrom(ringing, CATALOG), push: false }, CATALOG).alarm).toBe(false);
+    expect(alarmNote("authorized", "once")).toBeNull();
+    expect(alarmNote("denied", "once")).toContain("Ustawieniach");
+    expect(alarmNote("unsupported", "once")).toContain("iOS 26");
+    expect(alarmNote("authorized", "repeat")).toContain("jednorazową");
   });
 
   it("turns an event filter into the attribute's own types", () => {
