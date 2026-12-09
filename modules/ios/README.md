@@ -4,12 +4,13 @@ The iPhone app: **Rynek** (live candles, indicators, the agent's drawings), **Ko
 beside two Face-ID-guarded writes), **Agent** (the conversation), **Automatyka** (route `signals`: alerts — written, changed and removed here too, push or Telegram or both — strategies,
 teams, and the automations with their runs; run and cancel after Face ID, never edited) and **Archiwa** (Polymarket,
 news, social, the artifacts runs saved — searched by the package, read in a WebView with JavaScript off, deleted by
-swiping after Face ID). An
+swiping after Face ID — and, for an admin, **Alerty**: every fire of every rule, read back page by page and opened whole,
+with a button to the chart or artifact it points at). A tapped push and an alarm's "Otwórz" open their fire there. An
 agent reply's `tradingcenter://artifacts/<id>` is a tappable link to that preview; every other address stays text. A consumer like `modules/terminal` and `modules/pocket`: it publishes nothing and reads the
 workbench and the gateways through their published contracts, with its own Entra registration `app-tradingcenter-ios`.
 Specified by `openspec/changes/ios-app` (`ios-app`, `ios-identity`, `ios-chart`, `ios-accounts`, `alerts-push`) and
 `openspec/changes/ios-alert-rules` (`ios-alerts`), `openspec/changes/automations-in-the-app` (`ios-artifacts`,
-`ios-automations`) and `openspec/changes/alert-alarm` (`ios-alarm`). Every write goes through `src/access/guard.ts`: Face ID first, nothing sent on a refusal.
+`ios-automations`) `openspec/changes/alert-alarm` (`ios-alarm`) and `openspec/changes/alert-inbox` (`ios-alert-inbox`). Every write goes through `src/access/guard.ts`: Face ID first, nothing sent on a refusal.
 
 Expo SDK 58 / React Native 0.88, `expo-router`, a development build (not Expo Go), the same stack as AgenticEnglish's
 `apps/mobile`. **The phone never places an order.**

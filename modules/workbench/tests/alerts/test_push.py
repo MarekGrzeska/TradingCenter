@@ -17,7 +17,7 @@ from alerts import store
 from alerts.config import Settings
 from alerts.delivery import Deliverer
 from alerts.gateway import Sent
-from alerts.push import ALARM_SOUND, ApnsSender, Pushed, body_of, link_of, payload_of
+from alerts.push import ALARM_SOUND, ApnsSender, Pushed, body_of, fire_link, payload_of, target_of
 
 from .builders import FakePusher, condition, rule
 
@@ -51,11 +51,13 @@ def test_the_key_stays_out_of_the_settings_repr() -> None:
     assert "BEGIN PRIVATE KEY" not in repr(settings_with_apns())
 
 
-def test_a_body_is_cut_to_150_characters_and_a_link_names_the_chart_or_the_fire() -> None:
+def test_a_body_is_cut_to_150_characters_and_the_link_is_the_fire_while_the_place_is_kept_apart() -> None:
     assert len(body_of("x " * 300)) == 150
-    assert link_of(instrument="US100", interval="M5", fire_id=7) == "tradingcenter://chart/US100?interval=M5"
-    assert link_of(instrument=None, interval=None, fire_id=7) == "tradingcenter://signals/7"
-    assert link_of(instrument="US100", interval=None, fire_id=7, artifact_id=3) == "tradingcenter://artifacts/3"
+    assert fire_link(7) == "tradingcenter://alerts/fires/7"
+    assert target_of({"symbol": "US100", "resolution": "M5"}, None) == "tradingcenter://chart/US100?interval=M5"
+    assert target_of({"symbol": "US100"}, {"artifact_id": 3}) == "tradingcenter://artifacts/3"
+    assert target_of(None, {"instruments": ["XAUUSD"]}) == "tradingcenter://chart/XAUUSD"
+    assert target_of(None, {"channel": "Macro"}) is None
 
 
 async def test_the_request_goes_to_the_devices_host_with_a_token_that_verifies() -> None:
@@ -165,7 +167,7 @@ async def test_a_fire_with_push_goes_to_the_device_even_when_telegram_refuses(po
 
     assert await push_of(db, fire) == ("delivered", None, "refused")
     assert pusher.sent[0]["title"] == "US100 zone"
-    assert pusher.sent[0]["link"].startswith("tradingcenter://")
+    assert pusher.sent[0]["link"] == f"tradingcenter://alerts/fires/{fire}"
 
 
 @pytest.mark.db
@@ -177,7 +179,7 @@ async def test_a_rule_with_an_alarm_pushes_its_fire_as_an_alarm(pool, settings, 
     await Deliverer(pool, settings, door, pusher).run(T0)  # type: ignore[arg-type]
 
     assert await push_of(db, fire) == ("delivered", None, "delivered")
-    assert pusher.sent[0]["alarm_fire"] == fire
+    assert (pusher.sent[0]["alarm_fire"], pusher.sent[0]["link"]) == (fire, f"tradingcenter://alerts/fires/{fire}")
 
 
 @pytest.mark.db

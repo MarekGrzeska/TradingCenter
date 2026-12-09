@@ -184,6 +184,15 @@ async def list_rules(conn: Conn) -> list[asyncpg.Record]:
 
 
 async def delete_rule(conn: Conn, rule_id: int) -> bool:
+    """The rule goes, its fires stay in the archive. One still waiting is let go first: delivery reads its rule, and a
+    fire with none would wait for ever."""
+    await conn.execute(
+        """
+        UPDATE fires SET state = 'abandoned', reason = 'the rule was deleted before this was sent', next_attempt_at = NULL
+         WHERE rule_id = $1 AND state = 'pending'
+        """,
+        rule_id,
+    )
     result = await conn.execute("DELETE FROM rules WHERE id = $1", rule_id)
     return result.endswith(" 1")
 
@@ -302,13 +311,15 @@ async def record_fire(
     value: float | None,
     now: datetime,
     automation_input: dict[str, Any] | None = None,
+    target: str | None = None,
 ) -> int | None:
     """The rule went off. One per rule and edge — a repeat of the same edge, from another instance or a retried tick, is
-    refused by the table and returns nothing — and the rule remembers when, for its cool-down."""
+    refused by the table and returns nothing — and the rule remembers when, for its cool-down. The fire keeps the rule's
+    name, so it still reads after the rule is gone."""
     fire_id = await conn.fetchval(
         """
-        INSERT INTO fires (rule_id, edge_at, state, text, value, next_attempt_at, created_at, automation_input)
-        VALUES ($1, $2, 'pending', $3, $4, $5, $5, $6::jsonb)
+        INSERT INTO fires (rule_id, edge_at, state, text, value, next_attempt_at, created_at, automation_input, rule_name, target)
+        VALUES ($1, $2, 'pending', $3, $4, $5, $5, $6::jsonb, (SELECT name FROM rules WHERE id = $1), $7)
         ON CONFLICT (rule_id, edge_at) DO NOTHING
         RETURNING id
         """,
@@ -318,6 +329,7 @@ async def record_fire(
         None if value is None else Decimal(str(value)),
         now,
         None if automation_input is None else json.dumps(automation_input),
+        target,
     )
     if fire_id is not None:
         await conn.execute("UPDATE rules SET last_fired_at = $2 WHERE id = $1", rule_id, now)
@@ -364,13 +376,20 @@ async def event_rules(conn: Conn, event_type: str) -> list[asyncpg.Record]:
 
 
 async def record_event_fire(
-    conn: Conn, rule_id: int, *, event_id: int, text: str, now: datetime, automation_input: dict[str, Any] | None = None
+    conn: Conn,
+    rule_id: int,
+    *,
+    event_id: int,
+    text: str,
+    now: datetime,
+    automation_input: dict[str, Any] | None = None,
+    target: str | None = None,
 ) -> int | None:
     """The rule went off for this event. One per rule and event, whoever asks twice."""
     fire_id = await conn.fetchval(
         """
-        INSERT INTO fires (rule_id, event_id, state, text, next_attempt_at, created_at, automation_input)
-        VALUES ($1, $2, 'pending', $3, $4, $4, $5::jsonb)
+        INSERT INTO fires (rule_id, event_id, state, text, next_attempt_at, created_at, automation_input, rule_name, target)
+        VALUES ($1, $2, 'pending', $3, $4, $4, $5::jsonb, (SELECT name FROM rules WHERE id = $1), $6)
         ON CONFLICT (rule_id, event_id) DO NOTHING
         RETURNING id
         """,
@@ -379,6 +398,7 @@ async def record_event_fire(
         text,
         now,
         None if automation_input is None else json.dumps(automation_input),
+        target,
     )
     if fire_id is not None:
         await conn.execute("UPDATE rules SET last_fired_at = $2 WHERE id = $1", rule_id, now)
@@ -417,9 +437,8 @@ async def claim_deliveries(conn: Conn, *, now: datetime, limit: int, lease_secon
                        f.automation_state, f.automation_reason, f.automation_input
             )
             SELECT leased.*, r.name AS rule_name, r.destination, r.bot, r.mode, r.enabled, r.max_per_hour,
-                   r.push_enabled, r.alarm, r.automation, r.arguments AS rule_arguments, e.attributes AS event_attributes
+                   r.push_enabled, r.alarm, r.automation
               FROM leased JOIN rules r ON r.id = leased.rule_id
-              LEFT JOIN events e ON e.id = leased.event_id
             """,
             now,
             limit,
@@ -586,6 +605,32 @@ async def recent_fires(conn: Conn, rule_id: int, limit: int) -> list[asyncpg.Rec
             limit,
         )
     )
+
+
+FIRE_COLUMNS = """
+    id, rule_id, rule_name, created_at, state, reason, push_state, push_reason, automation_state, automation_run_id,
+    automation_reason, target
+"""
+EXCERPT_LENGTH = 200
+# The cursor of the first page: above every id, so one statement serves every page and the key stays its index condition.
+NO_CURSOR = 2**63 - 1
+
+
+async def fire_page(conn: Conn, *, before: int | None, limit: int) -> list[asyncpg.Record]:
+    """The archive, newest first, from below a fire id: the primary key is the cursor, so a page costs the same at any
+    depth and two fires of one moment are neither repeated nor skipped. The text is cut here, not on the wire."""
+    return list(
+        await conn.fetch(
+            f"SELECT {FIRE_COLUMNS}, left(text, $3) AS text FROM fires WHERE id < $1 ORDER BY id DESC LIMIT $2",
+            NO_CURSOR if before is None else before,
+            limit,
+            EXCERPT_LENGTH,
+        )
+    )
+
+
+async def get_fire(conn: Conn, fire_id: int) -> asyncpg.Record | None:
+    return await conn.fetchrow(f"SELECT {FIRE_COLUMNS}, text FROM fires WHERE id = $1", fire_id)
 
 
 async def recent_checks(conn: Conn, rule_id: int, limit: int) -> list[asyncpg.Record]:

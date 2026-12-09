@@ -655,7 +655,7 @@ export function DeleteRuleDialog({
       onClose={onClose}
     >
       <p className="text-sm text-ink">
-        Reguła „{rule.name}” przestanie działać, a jej historia zniknie. Wiadomości, które już dotarły, zostają na telefonie.
+        Reguła „{rule.name}” przestanie działać. To, o czym już powiadomiła, zostaje w archiwum alertów w aplikacji.
         Wyłączenie jest odwracalne; usunięcie nie.
       </p>
     </ConfirmDialog>

@@ -283,6 +283,40 @@ class FireOut(BaseModel):
     automation_reason: str | None = None
 
 
+FireState = Literal["pending", "delivered", "refused", "abandoned", "throttled", "undeliverable"]
+PushState = Literal["pending", "delivered", "failed", "undeliverable"]
+AutomationState = Literal["started", "refused"]
+
+
+class FireSummaryOut(BaseModel):
+    """One line of the archive: every fire of every rule, whichever way it told."""
+
+    id: int
+    at: datetime
+    # `None` once the rule is deleted; the name is the one it had when it went off.
+    rule_id: int | None
+    rule_name: str
+    excerpt: str = Field(description="the start of the text, at most 200 characters")
+    state: FireState
+    push_state: PushState | None = None
+    automation_state: AutomationState | None = None
+
+
+class FireDetailOut(FireOut):
+    """A fire whole: the text as it was sent, and the place it points at (`tradingcenter://chart/…`, `…/artifacts/…`)."""
+
+    id: int
+    rule_id: int | None
+    rule_name: str
+    target: str | None
+
+
+class FirePageOut(BaseModel):
+    items: list[FireSummaryOut]
+    # The `before` of the next page; `None` on the last.
+    next: int | None
+
+
 class CheckOut(BaseModel):
     at: datetime
     outcome: Literal["unavailable", "refused", "cooldown"]

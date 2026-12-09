@@ -17,7 +17,7 @@ from ._shared import ToolContext
 from .reading import describe
 
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False)
-# A rule removed takes its history with it; there is no undo.
+# A rule removed is gone, with no undo; what it told stays in the archive.
 DELETES = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False)
 
 
@@ -97,8 +97,9 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
 
     @mcp.tool(annotations=DELETES)
     async def delete_alert_rule(rule_id: int, name: str) -> DeletedOut:
-        """Removes a rule and its history for good, and pushes the operator a note. `name` must be the rule's own name as
-        alert_rules gives it, or nothing is removed. Only when the operator asked for this rule to go."""
+        """Removes a rule for good and pushes the operator a note; what it already told stays in the archive of alerts.
+        `name` must be the rule's own name as alert_rules gives it, or nothing is removed. Only when the operator asked
+        for this rule to go."""
         try:
             row = await writing.delete(ctx._state, rule_id, name=name)  # pyright: ignore[reportPrivateUsage]
         except writing.Refused as err:
