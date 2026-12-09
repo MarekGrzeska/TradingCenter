@@ -95,3 +95,14 @@ którego bota reguła idzie, a regułę bez bota o dwuznacznym adresacie MUST po
 - **WHEN** reguła zapisana bez bota wskazuje adresata o jednym wiązaniu
 - **THEN** lista MUST pokazać ją jako działającą, a edycja MUST wypełnić pole bota tym jedynym botem
 
+### Requirement: Formularz reguły ma przełącznik alarmu
+
+Formularz reguły w terminalu MUST mieć pole „Alarm” obok pushu na iPhone, dostępne tylko przy włączonym pushu; wyłączenie
+pushu MUST wyłączyć alarm. Lista reguł MUST pokazywać, że reguła ma alarm. Szkic ze zdania MUST NOT zmieniać stanu pola
+alarmu ustawionego przez operatora.
+
+#### Scenario: Reguła z alarmem z terminala
+
+- **WHEN** operator zaznacza push na iPhone i alarm, a potem zapisuje regułę
+- **THEN** reguła ma alarm i lista reguł to pokazuje
+

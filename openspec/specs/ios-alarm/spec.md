@@ -1,10 +1,9 @@
-## Purpose
+# ios-alarm Specification
 
+## Purpose
 Alarm na iPhonie operatora: push reguły z alarmem zamieniony w chwili odbioru w alarm AlarmKit, który gra jak budzik przy
 wyciszonym telefonie i w Skupieniu, a gdy tego się nie da — głośny push jako zapas.
-
-## ADDED Requirements
-
+## Requirements
 ### Requirement: Push z alarmem staje się alarmem
 
 Aplikacja na iOS 26 lub nowszym, ze zgodą operatora na alarmy, MUST w chwili odbioru pushu ze znacznikiem alarmu
@@ -60,3 +59,4 @@ wyłączyć alarm. Szkic ze zdania MUST NOT zmieniać stanu przełącznika alarm
 
 - **WHEN** operator wyłącza push w regule z alarmem
 - **THEN** alarm wyłącza się razem z nim i reguła zapisuje się bez alarmu
+

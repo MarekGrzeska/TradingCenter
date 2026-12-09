@@ -68,6 +68,11 @@ one line, newlines as `\n`). Without them the package runs as before and a fire 
 The message is the rule's name, the text cut to 150 characters and a `tradingcenter://` link; never a token or an amount.
 An event that names an `artifact_id` (a finished run's) links to that artifact.
 
+**Alarm** (`alarm`, only with `push_enabled`; refused otherwise, and held by a check on the table) changes the push, not
+the path: time-sensitive, the app's `marimba.caf` instead of the default sound, `mutable-content` and `alarm.fire` with the
+fire's id. The iPhone's notification extension turns that into an AlarmKit alarm, one per fire however often the push
+lands (`modules/ios/README.md`); everything else — the cap, the retries, `push_state` — is the plain push's.
+
 **Starting an automation** is the third channel (`automation`, `automation_input`): each field of the automation's input
 is a template over the slots the message uses, filled when the rule goes off and stored on the fire. Delivery asks the
 automations package for a run under the key `alerts:fire:<id>` — one fire, one run, however often it asks — through a
