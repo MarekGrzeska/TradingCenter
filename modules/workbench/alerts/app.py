@@ -26,7 +26,7 @@ from .clock import Clock
 from .config import Settings
 from .gateway import Gateway
 from .push import ApnsSender
-from .routers import catalog, devices, drafts, events, meta, rules, state
+from .routers import catalog, devices, drafts, events, fires, meta, rules, state
 from .runtime import MIGRATION_LOCK_KEY, MIGRATIONS
 
 log = logging.getLogger(__name__)
@@ -129,6 +129,7 @@ def create_app() -> FastAPI:
     app.include_router(meta.router)
     app.include_router(catalog.router)
     app.include_router(rules.router)
+    app.include_router(fires.router)
     app.include_router(devices.router)
     app.include_router(events.router)
     app.include_router(drafts.router)

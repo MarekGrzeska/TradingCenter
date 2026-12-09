@@ -143,6 +143,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fires": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Page */
+        get: operations["page_fires_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fires/{fire_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One */
+        get: operations["one_fires__fire_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -217,7 +251,10 @@ export interface paths {
         /** Replace */
         put: operations["replace_rules__rule_id__put"];
         post?: never;
-        /** Delete */
+        /**
+         * Delete
+         * @description Removes the rule. Its fires stay in the archive (`GET /fires`) under the name it had; one not yet sent is let go.
+         */
         delete: operations["delete_rules__rule_id__delete"];
         options?: never;
         head?: never;
@@ -540,6 +577,44 @@ export interface components {
             /** Value */
             value: boolean | number | string | string[];
         };
+        /**
+         * FireDetailOut
+         * @description A fire whole: the text as it was sent, and the place it points at (`tradingcenter://chart/…`, `…/artifacts/…`).
+         */
+        FireDetailOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Automation Reason */
+            automation_reason: string | null;
+            /** Automation Run Id */
+            automation_run_id: number | null;
+            /** Automation State */
+            automation_state: ("started" | "refused") | null;
+            /** Id */
+            id: number;
+            /** Push Reason */
+            push_reason: string | null;
+            /** Push State */
+            push_state: ("pending" | "delivered" | "failed" | "undeliverable") | null;
+            /** Reason */
+            reason: string | null;
+            /** Rule Id */
+            rule_id: number | null;
+            /** Rule Name */
+            rule_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "delivered" | "refused" | "abandoned" | "throttled" | "undeliverable";
+            /** Target */
+            target: string | null;
+            /** Text */
+            text: string;
+        };
         /** FireOut */
         FireOut: {
             /**
@@ -566,6 +641,44 @@ export interface components {
             state: "pending" | "delivered" | "refused" | "abandoned" | "throttled" | "undeliverable";
             /** Text */
             text: string;
+        };
+        /** FirePageOut */
+        FirePageOut: {
+            /** Items */
+            items: components["schemas"]["FireSummaryOut"][];
+            /** Next */
+            next: number | null;
+        };
+        /**
+         * FireSummaryOut
+         * @description One line of the archive: every fire of every rule, whichever way it told.
+         */
+        FireSummaryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Automation State */
+            automation_state: ("started" | "refused") | null;
+            /**
+             * Excerpt
+             * @description the start of the text, at most 200 characters
+             */
+            excerpt: string;
+            /** Id */
+            id: number;
+            /** Push State */
+            push_state: ("pending" | "delivered" | "failed" | "undeliverable") | null;
+            /** Rule Id */
+            rule_id: number | null;
+            /** Rule Name */
+            rule_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "delivered" | "refused" | "abandoned" | "throttled" | "undeliverable";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1086,6 +1199,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    page_fires_get: {
+        parameters: {
+            query?: {
+                /** @description the `next` of the previous page */
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    one_fires__fire_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fire_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FireDetailOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

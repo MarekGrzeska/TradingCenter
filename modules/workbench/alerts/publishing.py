@@ -12,6 +12,7 @@ from tc_runtime.db import Conn
 
 from . import filtering, store, template
 from .contract import EventAccepted, EventIn, FilterTerm
+from .push import target_of
 from .rules import source_of
 
 
@@ -74,7 +75,13 @@ async def _consider(conn: Conn, row: asyncpg.Record, event: EventIn, event_id: i
     recipe = store.json_of(row["automation_input"]) or {}
     automation_input = template.fill_input(recipe, values) if row["automation"] else None
     fired = await store.record_event_fire(
-        conn, row["id"], event_id=event_id, text=text, now=now, automation_input=automation_input
+        conn,
+        row["id"],
+        event_id=event_id,
+        text=text,
+        now=now,
+        automation_input=automation_input,
+        target=target_of(store.json_of(row["arguments"]), event.attributes),
     )
     return 1 if fired else 0
 

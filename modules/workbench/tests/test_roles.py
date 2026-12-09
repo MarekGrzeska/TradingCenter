@@ -78,6 +78,7 @@ def _door() -> httpx.AsyncClient:
         ("GET", "/market/instruments", 403),
         ("GET", "/telegram/bots", 403),
         ("GET", "/alerts/rules", 403),
+        ("GET", "/alerts/fires", 403),
         ("GET", "/youtube/videos", 403),
         ("GET", "/strategies/strategies", 403),
         ("POST", "/strategies/runs", 403),

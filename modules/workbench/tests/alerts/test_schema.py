@@ -51,7 +51,7 @@ async def test_deleting_an_event_leaves_the_fire_it_caused(db) -> None:
         "VALUES ('films', 'event', 'phone', '{text}', 0, 'repeat', 'operator', 't') RETURNING id"
     )
     await db.execute(
-        "INSERT INTO fires (rule_id, event_id, state, text) VALUES ($1, $2, 'delivered', 'x')", rule_id, event_id
+        "INSERT INTO fires (rule_id, event_id, state, text, rule_name) VALUES ($1, $2, 'delivered', 'x', 'films')", rule_id, event_id
     )
 
     await db.execute("DELETE FROM events WHERE id = $1", event_id)

@@ -19,7 +19,7 @@ from .catalog import ToolSource
 from .config import Settings
 from .delivery import Deliverer
 from .gateway import Gateway
-from .push import ApnsSender
+from .push import ApnsSender, target_of
 
 log = logging.getLogger(__name__)
 
@@ -168,6 +168,7 @@ class Clock:
                     value=seen.value,
                     now=now,
                     automation_input=template.fill_input(recipe, values) if row["automation"] else None,
+                    target=target_of(arguments, None),
                 )
 
     async def _note_silence(self, conn: Any, row: asyncpg.Record, seen: conditions.Look, now: datetime) -> None:

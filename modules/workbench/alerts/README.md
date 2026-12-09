@@ -65,8 +65,14 @@ still holds and the one throttle notice goes as a push. Phones are registered at
 device, refreshed) and switched off at `DELETE /devices/{id}` or when Apple calls the token dead. The sender speaks HTTP/2 to
 APNs itself, signed with the `.p8` key (`ALERTS_APNS_KEY`, `_KEY_ID`, `_TEAM_ID`, `_TOPIC`, all four or none — the key on
 one line, newlines as `\n`). Without them the package runs as before and a fire that asked for push says "brak APNs".
-The message is the rule's name, the text cut to 150 characters and a `tradingcenter://` link; never a token or an amount.
-An event that names an `artifact_id` (a finished run's) links to that artifact.
+The message is the rule's name, the text cut to 150 characters and the fire's own link,
+`tradingcenter://alerts/fires/<id>`, with or without an alarm; never a token or an amount.
+
+**The archive** is `fires` itself (`openspec/changes/alert-inbox`): `GET /fires?before=<id>&limit=≤50` pages every rule's
+fires back by primary key (`next` is the next `before`; the excerpt is 200 characters), `GET /fires/{id}` gives one whole.
+A fire keeps its rule's name (`rule_name`) and the place it points at (`target`: the artifact an event names, else the
+chart of the instrument the rule's arguments or the event's attributes name, else none), so deleting a rule leaves its
+fires — `rule_id` becomes null, and one still pending is let go as abandoned. Both routes are the operator's, like `/rules`.
 
 **Alarm** (`alarm`, only with `push_enabled`; refused otherwise, and held by a check on the table) changes the push, not
 the path: time-sensitive, the app's `marimba.caf` instead of the default sound, `mutable-content` and `alarm.fire` with the
@@ -86,7 +92,7 @@ package a rule that names one is refused on save and every fire of one already w
 
 | | |
 |---|---|
-| the terminal and the iPhone app (`ALERTS_REST_CALLER_APPLICATION_IDS`) | `GET /catalog` (everything a rule can be made of), `GET/POST /rules`, `PUT/PATCH/DELETE /rules/{id}`, `GET /rules/{id}/history`, `POST /drafts`, `GET /state` |
+| the terminal and the iPhone app (`ALERTS_REST_CALLER_APPLICATION_IDS`) | `GET /catalog` (everything a rule can be made of), `GET/POST /rules`, `PUT/PATCH/DELETE /rules/{id}`, `GET /rules/{id}/history`, `GET /fires`, `GET /fires/{id}`, `POST /drafts`, `GET /state` |
 | the packages of this process, as this process | `PUT /event-types/{name}` and `POST /events`. **Only these two refuse the operator's application** — an event accepted from the internet is a message on the phone written by a stranger |
 | the conversation, as functions, and the operator's Claude Code under `/alerts/mcp` | `alert_rules` and `alert_fires` (read-only), `propose_alert_change` (what a described change would make of a rule; costs tokens, so not read-only), and `create_alert_rule`, `replace_alert_rule`, `switch_alert_rule`, `delete_alert_rule` (the rule's name must match) — any rule, the operator's too |
 | the teams, as functions | the first three only (`mcp_app.build_team_server`): a team runs without the operator and reads strangers' text, so it never writes a rule |

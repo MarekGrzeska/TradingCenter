@@ -9,6 +9,8 @@ import type { Authenticate } from "../access/guard.ts";
 import { canWrite } from "../access/roles.ts";
 import { useArtifactTarget } from "../artifacts/artifactTarget.ts";
 import { ArtifactsPane } from "../artifacts/ArtifactsPane.tsx";
+import { AlertsPane } from "./AlertsPane.tsx";
+import { useFireTarget } from "./fireTarget.ts";
 import { Reading, Row, Segmented, SectionTitle, useRead } from "../components/lists.tsx";
 import { Page } from "../components/ui.tsx";
 import { PolymarketPane } from "../polymarket/PolymarketPane.tsx";
@@ -65,7 +67,7 @@ function SocialPane({ http }: { http: Http }) {
   );
 }
 
-type Pane = "polymarket" | "news" | "social" | "artifacts";
+type Pane = "polymarket" | "news" | "social" | "artifacts" | "alerts";
 
 export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate } = {}) {
   const { workbench, me } = useApp();
@@ -78,7 +80,17 @@ export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate }
     }, []),
   );
   const opened = useCallback(() => setWanted(null), []);
+  const [wantedFire, setWantedFire] = useState<number | null>(null);
+  useFireTarget(
+    useCallback((fireId: number) => {
+      setPane("alerts");
+      setWantedFire(fireId);
+    }, []),
+  );
+  const fireOpened = useCallback(() => setWantedFire(null), []);
   const writable = canWrite(me.roles);
+  // The alerts are the admin's alone; the route refuses a viewer anyway.
+  const alerts = me.roles.includes("admin");
   return (
     <Page style={{ padding: 0, gap: 0 }}>
       <Segmented<Pane>
@@ -89,7 +101,9 @@ export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate }
           { value: "news", label: "News" },
           { value: "social", label: "Social" },
           { value: "artifacts", label: "Artefakty" },
+          ...(alerts ? [{ value: "alerts" as const, label: "Alerty" }] : []),
         ]}
+        fit
       />
       {pane === "polymarket" ? (
         <PolymarketPane http={workbench} writable={writable} />
@@ -97,6 +111,8 @@ export function ArchivesScreen({ authenticate }: { authenticate?: Authenticate }
         <NewsPane http={workbench} writable={writable} />
       ) : pane === "social" ? (
         <SocialPane http={workbench} />
+      ) : pane === "alerts" && alerts ? (
+        <AlertsPane http={workbench} wanted={wantedFire} onOpened={fireOpened} />
       ) : (
         <ArtifactsPane http={workbench} wanted={wanted} onOpened={opened} writable={writable} authenticate={authenticate} />
       )}

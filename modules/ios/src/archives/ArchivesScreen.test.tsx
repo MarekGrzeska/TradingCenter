@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { fakeHttp, renderScreen } from "../../test/render.tsx";
 import { ArchivesScreen } from "./ArchivesScreen.tsx";
+import { openFire } from "./fireTarget.ts";
 
 const NEWS = { count: 1, truncated: false, window_from: null, window_to: null, items: [{ source: "s", external_id: "e1", title: "Fed utrzymał stopy", publisher: "Reuters", published_at: "2026-12-04T09:00:00Z", first_seen_at: "2026-12-04T09:01:00Z", kept_at: null, url: null }] };
 const EVENT = { id: 1, provider_event_id: "fed-dec", title: "Fed w grudniu", url: "https://polymarket.com/event/fed-dec", group: "Fed", collection: { state: "collecting", last_sample_at: null, reason: null }, markets: [{ id: 1, label: "decyzja", question: "q", neg_risk: false, resolved_outcome: null, outcomes: [{ id: 11, name: "Tak", price: 0.82, price_at: "2026-12-04T09:59:00Z" }, { id: 12, name: "Nie", price: 0.18, price_at: "2026-12-04T09:59:00Z" }] }] };
@@ -75,5 +76,43 @@ describe("ArchivesScreen", () => {
     await screen.findByText("Fed utrzymał stopy");
 
     expect(screen.queryByRole("button", { name: "Zachowaj" })).toBeNull();
+  });
+});
+
+describe("Alerty", () => {
+  const summary = (id: number, rule_name: string, at = "2026-12-04T09:30:00Z") => ({ id, at, rule_id: 1, rule_name, excerpt: `${rule_name}: początek`, state: "delivered", push_state: null, automation_state: null });
+  const FILM = { id: 7, at: "2026-12-03T18:00:00Z", rule_id: null, rule_name: "Nowy film", state: "delivered", reason: null, text: "Całe streszczenie filmu, akapit po akapicie.", push_state: "delivered", push_reason: null, automation_state: null, automation_run_id: null, automation_reason: null, target: "tradingcenter://chart/US100?interval=MINUTE_5" };
+  const alerts = (extra = {}) => http({ "/alerts/fires": { items: [summary(9, "US100 nad 21000"), summary(7, "Nowy film", "2026-12-03T18:00:00Z")], next: 7 }, "/alerts/fires?before=7": { items: [summary(3, "Złoto pod 2600", "2026-12-01T08:00:00Z")], next: null }, "/alerts/fires/7": FILM, ...extra });
+
+  it("lists every rule's fires, reads older ones at the end of the list, and opens one whole with the way to its chart", async () => {
+    const navigate = jest.fn();
+    (globalThis as { navigate?: unknown }).navigate = navigate;
+    const wb = alerts();
+    await renderScreen(<ArchivesScreen />, { workbench: wb });
+    await fireEvent.press(await screen.findByRole("tab", { name: "Alerty" }));
+
+    expect(await screen.findByText("US100 nad 21000")).toBeTruthy();
+    await fireEvent.scroll(screen.getByLabelText("Lista alertów"), { nativeEvent: { layoutMeasurement: { height: 800 }, contentOffset: { y: 400 }, contentSize: { height: 1000 } } });
+    expect(await screen.findByText("Złoto pod 2600")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Nowy film" }));
+    expect(await screen.findByText("Całe streszczenie filmu, akapit po akapicie.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Pokaż na wykresie" }));
+    expect(navigate).toHaveBeenCalledWith("/market");
+  });
+
+  it("opens the fire a push asked for, and says when the list could not be read", async () => {
+    openFire(7);
+    await renderScreen(<ArchivesScreen />, { workbench: alerts({ "/alerts/fires": new Error("offline") }) });
+
+    expect(await screen.findByText("Całe streszczenie filmu, akapit po akapicie.")).toBeTruthy();
+    expect(screen.queryByText("US100 nad 21000")).toBeNull();
+  });
+
+  it("has no Alerty for a viewer", async () => {
+    await renderScreen(<ArchivesScreen />, { workbench: http(), me: { roles: ["viewer"], person: "p" } });
+    await screen.findByText("Fed w grudniu");
+
+    expect(screen.queryByRole("tab", { name: "Alerty" })).toBeNull();
   });
 });

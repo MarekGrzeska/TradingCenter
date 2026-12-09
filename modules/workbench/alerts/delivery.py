@@ -17,7 +17,7 @@ from . import store, template
 from .automations import ABSENT, Automations, AutomationsUnreachable
 from .config import Settings
 from .gateway import Gateway, Sent
-from .push import NOT_CONFIGURED, ApnsSender, body_of, link_of
+from .push import NOT_CONFIGURED, ApnsSender, body_of, fire_link
 
 log = logging.getLogger(__name__)
 
@@ -191,8 +191,7 @@ class Deliverer:
             return PushOutcome(state=row["push_state"], reason=row["push_reason"])
         if self._pusher is None:
             return await self._settle_push(row, "undeliverable", NOT_CONFIGURED)
-        instrument, interval = _subject(row)
-        link = link_of(instrument=instrument, interval=interval, fire_id=row["id"], artifact_id=_artifact(row))
+        link = fire_link(row["id"])
         alarm_fire = row["id"] if row["alarm"] else None
         landed, wait, last = await self._to_devices(title=row["rule_name"], body=body_of(row["text"]), link=link, alarm_fire=alarm_fire)
         if landed is None:
@@ -252,8 +251,7 @@ class Deliverer:
                 f"więc kolejne odpalenia są pomijane (do tej pory: {skipped}). Nic z tego nie zostanie wysłane później."
             )
             if by_push:
-                link = link_of(instrument=None, interval=None, fire_id=row["id"])
-                landed, _, _ = await self._to_devices(title=row["rule_name"], body=body_of(notice), link=link)
+                landed, _, _ = await self._to_devices(title=row["rule_name"], body=body_of(notice), link=fire_link(row["id"]))
                 told = bool(landed)
             else:
                 assert self._gateway is not None
@@ -262,26 +260,6 @@ class Deliverer:
                 async with self._pool.acquire() as conn:
                     await store.release_throttle_notice(conn, row["rule_id"])
         return True
-
-
-def _subject(row: asyncpg.Record) -> tuple[str | None, str | None]:
-    """The instrument and interval an alert is about, as far as its rule or event says: a value rule names them in the
-    arguments of its tool, an event in its attributes. Neither is certain, and a push without them opens Signals."""
-    arguments = store.json_of(row["rule_arguments"]) or {}
-    attributes = store.json_of(row["event_attributes"]) or {}
-    instrument = arguments.get("symbol") or arguments.get("epic")
-    if not instrument:
-        named = attributes.get("instruments")
-        instrument = named[0] if isinstance(named, list) and named else None
-    interval = arguments.get("resolution") or arguments.get("interval")
-    return (instrument if isinstance(instrument, str) else None, interval if isinstance(interval, str) else None)
-
-
-def _artifact(row: asyncpg.Record) -> int | None:
-    """The artifact an event says it is about — a finished run's — which is what the operator opens it to read."""
-    attributes = store.json_of(row["event_attributes"]) or {}
-    found = attributes.get("artifact_id")
-    return found if isinstance(found, int) and not isinstance(found, bool) else None
 
 
 async def to_devices(

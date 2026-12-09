@@ -71,6 +71,7 @@ async def history(request: Request, rule_id: int) -> HistoryOut:
 
 @router.delete("/rules/{rule_id}", status_code=status.HTTP_204_NO_CONTENT, responses={404: {"model": Problem}})
 async def delete(request: Request, rule_id: int) -> Response:
+    """Removes the rule. Its fires stay in the archive (`GET /fires`) under the name it had; one not yet sent is let go."""
     await _as_operator(writing.delete(request.app.state, rule_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

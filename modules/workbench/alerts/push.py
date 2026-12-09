@@ -8,6 +8,7 @@ import base64
 import json
 import time
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import quote
 
 import httpx
@@ -40,15 +41,27 @@ def body_of(text: str) -> str:
     return flat if len(flat) <= BODY_LIMIT else flat[: BODY_LIMIT - 1].rstrip() + "…"
 
 
-def link_of(*, instrument: str | None, interval: str | None, fire_id: int, artifact_id: int | None = None) -> str:
-    """Where the tap goes: the artifact an event says a run left, the chart of the instrument the alert is about, or the
-    fire in Signals when it names neither."""
-    if artifact_id is not None:
-        return f"tradingcenter://artifacts/{artifact_id}"
-    if instrument:
-        query = f"?interval={quote(interval)}" if interval else ""
-        return f"tradingcenter://chart/{quote(instrument)}{query}"
-    return f"tradingcenter://signals/{fire_id}"
+def fire_link(fire_id: int) -> str:
+    """Where a tap on a fire's push goes: the fire itself in the app's archive, which carries the way to its place."""
+    return f"tradingcenter://alerts/fires/{fire_id}"
+
+
+def target_of(arguments: dict[str, Any] | None, attributes: dict[str, Any] | None) -> str | None:
+    """The place an alert is about, as far as its rule or event says: the artifact a finished run left, else the chart of
+    the instrument a value rule's tool names in its arguments, or an event in its attributes. Neither is certain."""
+    arguments, attributes = arguments or {}, attributes or {}
+    artifact = attributes.get("artifact_id")
+    if isinstance(artifact, int) and not isinstance(artifact, bool):
+        return f"tradingcenter://artifacts/{artifact}"
+    instrument = arguments.get("symbol") or arguments.get("epic")
+    if not instrument:
+        named = attributes.get("instruments")
+        instrument = named[0] if isinstance(named, list) and named else None
+    if not isinstance(instrument, str) or not instrument:
+        return None
+    interval = arguments.get("resolution") or arguments.get("interval")
+    query = f"?interval={quote(interval)}" if isinstance(interval, str) and interval else ""
+    return f"tradingcenter://chart/{quote(instrument)}{query}"
 
 
 def _b64(raw: bytes) -> str:
