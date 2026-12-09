@@ -1,10 +1,9 @@
-## Purpose
+# alerts-alarm Specification
 
+## Purpose
 Alarm jako sposób doręczenia pushu reguły alertu: flaga w regule, która zamienia zwykły push w push z alarmem, przebijający
 Skupienie i rozpoznawany przez telefon jako budzik.
-
-## ADDED Requirements
-
+## Requirements
 ### Requirement: Reguła może mieć alarm tylko przy pushu
 
 Reguła MUST mieć flagę `alarm`, domyślnie wyłączoną, zapisywaną i zwracaną przez kontrakt pakietu tak jak `push_enabled`.
@@ -39,3 +38,4 @@ podlegać temu samemu sufitowi wysyłek, ponawianiu i zapisowi wyniku co zwykły
 
 - **WHEN** reguła z pushem bez alarmu odpala
 - **THEN** push ma dźwięk domyślny, bez poziomu time-sensitive i bez znacznika alarmu
+
