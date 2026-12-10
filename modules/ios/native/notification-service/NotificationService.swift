@@ -3,6 +3,7 @@
 import ActivityKit
 import AlarmKit
 import CryptoKit
+import os
 import SwiftUI
 import UserNotifications
 
@@ -45,6 +46,8 @@ struct AlertAlarmMetadata: AlarmMetadata {}
 @available(iOS 26.0, *)
 enum AlertAlarm {
   private static let rung = "tc.alarm.rungFires"
+  // Read back with `log collect` from the phone: without it a push that did not ring says nothing about why.
+  private static let log = Logger(subsystem: "dev.tradingcenter.app", category: "alarm")
   // UUID v5 namespace of this app's alarms: the same fire is the same alarm id, so a push delivered twice rings once.
   private static let namespace = UUID(uuidString: "6f1c2a8e-3b7d-5e94-a0c1-7d2b9e4f6a13")!
 
@@ -60,7 +63,8 @@ enum AlertAlarm {
 
   static func ring(fire: Int64, title: String, link: String) async -> Bool {
     let manager = AlarmManager.shared
-    guard manager.authorizationState == .authorized else { return false }
+    // No look at the permission first: a cold extension does not read `.authorized` from `authorizationState` even when it
+    // was given, and `requestAuthorization` is refused here (10 Dec 2026). `schedule` rings, asks or throws by itself.
     let defaults = UserDefaults.standard
     var fires = defaults.array(forKey: rung) as? [Int64] ?? []
     if fires.contains(fire) { return true }
@@ -84,8 +88,10 @@ enum AlertAlarm {
     do {
       _ = try await manager.schedule(id: id, configuration: configuration)
     } catch {
+      log.error("fire \(fire, privacy: .public) did not ring: \(String(describing: error), privacy: .public)")
       return false
     }
+    log.notice("fire \(fire, privacy: .public) rings")
     fires.append(fire)
     defaults.set(Array(fires.suffix(50)), forKey: rung)
     return true

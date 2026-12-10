@@ -56,6 +56,13 @@ sekund. Drugi push z tym samym `alarm.fire` nie dzwoni drugi raz (przychodzi sam
 wykres z `link`. Zgoda AlarmKit jest jedna dla aplikacji i rozszerzenia: wywołanie `schedule` z rozszerzenia przed zgodą
 pokazało systemową prośbę w imieniu „TradingCenter”, a po zgodzie alarm zagrał bez zmian w kodzie.
 
+**Poprawka po pierwszej nocy (10.12.2026):** dwa alarmy z produkcji (02:14 i 11:23) przyszły jako samo powiadomienie.
+Rozszerzenie startuje na zimno przy każdym pushu, a wtedy `authorizationState` nie jest jeszcze `.authorized`, mimo
+udzielonej zgody; warunek na zgodę przed `schedule` kończył więc sprawę bez próby zaplanowania alarmu. Pytanie o stan
+przez `requestAuthorization` też nie działa z rozszerzenia (demon odmawia: brak `NSAlarmKitUsageDescription`, choć oba
+pakiety go mają). Rozszerzenie nie sprawdza już zgody: woła `schedule`, które samo dzwoni, prosi o zgodę albo rzuca
+błędem, i zapisuje wynik w logu telefonu. Próba z 9.12 tego nie wykryła, bo pushe szły co kilka minut.
+
 ### 3. Kształt pushu z alarmem
 
 ```json

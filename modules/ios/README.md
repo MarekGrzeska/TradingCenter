@@ -38,6 +38,15 @@ The Notification Service Extension (`native/notification-service/`, iOS 26+) tur
 it rings through the silent switch and Focus, and "Otwórz" leaves its link for the app (`modules/alarm`,
 `takePendingLink`). Without AlarmKit or permission the push itself, loud and time-sensitive, is what arrives.
 
+- **The extension never checks the permission before `schedule`.** It starts cold for every push: there
+  `authorizationState` is not `.authorized` yet even with the permission given, and `requestAuthorization` is refused
+  ("Client has not provided an NSAlarmKitUsageDescription value", though both bundles carry it). Two alarms were lost
+  that way on 10 December 2026, one of them at night, while the server said `delivered` — which only means Apple took
+  the push. Why a push did not ring is in the phone's log: `sudo log collect --device-udid <udid> --last 15m`, then
+  `log show … --predicate 'subsystem == "dev.tradingcenter.app" OR process == "mobiletimerd"'`.
+- **After a build that touches `native/` or the plugin, hear it ring**: switch on the rule "TEST budzika" (push with an
+  alarm, once; it fires on the next green M1 candle of US100 after a red one) with the app closed for a few minutes.
+  A manual push minutes after another proves nothing about a cold start.
 - `ios/` is generated: the extension target, the sound in both bundles and the intent in the app come from
   `plugins/with-alarm-extension.js` on every `expo prebuild`. Never edit them in Xcode.
 - The sound is synthesised by `scripts/make-alarm-sound.py`; run it again rather than replacing the `.caf` by hand.
