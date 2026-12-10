@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(
 def _start(tmp_path: Path, tmux: str = "exit 1", **env: str) -> subprocess.CompletedProcess[str]:
     stubs = tmp_path / "stubs"
     stubs.mkdir(exist_ok=True)
-    for name, body in {"tmux": tmux, "supercronic": "sleep 60"}.items():
+    for name, body in {"tmux": tmux, "supercronic": "sleep 60", "curl": "exit 0"}.items():
         (stubs / name).write_text(f"#!/bin/sh\n{body}\n")
         (stubs / name).chmod(0o755)
     inherited = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
@@ -90,3 +90,9 @@ def test_the_session_starts_with_the_chat_channel_of_the_terminal(tmp_path: Path
     assert "--dangerously-load-development-channels server:tc-chat" in started
     work = tmp_path / "work"
     assert "tc-chat" in (work / ".mcp.json").read_text()
+
+
+def test_a_start_without_the_operators_sign_in_says_so_and_goes_on_to_the_session(tmp_path: Path) -> None:
+    # The image's helper is not on this machine, which is what a token nobody signed in for looks like: a refusal.
+    result = _start(tmp_path, API_HOST="api.example")
+    assert result.stdout.index("token was not renewed") < result.stdout.index("starting session (fresh)")

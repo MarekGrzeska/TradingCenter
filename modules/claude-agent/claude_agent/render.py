@@ -5,6 +5,7 @@ among them.
 
     python -m claude_agent.render settings <image settings.json> <out>
     python -m claude_agent.render mcp <out>
+    python -m claude_agent.render token-refresh      # prints the command that renews both tokens
 """
 
 from __future__ import annotations
@@ -131,10 +132,10 @@ def run_server_names(tools: list[str]) -> set[str]:
     return {tool.split("__")[1] for tool in tools if tool.startswith("mcp__") and tool.count("__") >= 2}
 
 
-def token_helper(env: Mapping[str, str]) -> str:
+def token_helper(env: Mapping[str, str], command: str = "headers") -> str:
     tenant, client = env["ENTRA_TENANT_ID"], env["AGENT_ENTRA_CLIENT_ID"]
     cache = Path(env.get("CLAUDE_CONFIG_DIR", "/home/agent/.claude")) / "tc-token-cache.bin"
-    return f"{HELPER} headers --tenant {tenant} --client-id {client} --cache {cache}"
+    return f"{HELPER} {command} --tenant {tenant} --client-id {client} --cache {cache}"
 
 
 def run_servers(tools: list[str], env: Mapping[str, str]) -> dict[str, Any]:
@@ -212,6 +213,9 @@ def main(argv: list[str]) -> int:
             )
         case ["mcp", out]:
             document = mcp_servers(os.environ)
+        case ["token-refresh"]:
+            print(token_helper(os.environ, "refresh"))
+            return 0
         case _:
             print(__doc__, file=sys.stderr)
             return 2

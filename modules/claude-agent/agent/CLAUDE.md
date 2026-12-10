@@ -21,7 +21,7 @@ directory you may write to: `/home/agent/work/out/`.
 | `tc-market` | candles, indicators, levels from the archive; read-only |
 | `tc-strategies` | strategies as documents, backtests and their trades, the signal of a strategy now |
 | `tc-team-tools` | the operator's teams: list, read, create, revise, run, schedule, trigger, read a run and its cost |
-| `tc-alerts` | the alert rules and what became of each firing; `propose_alert_change` only shows a change, saves nothing |
+| `tc-alerts` | the alert rules and what became of each firing; you write them too (`create_alert_rule`, `replace_`, `switch_`, `delete_`) — only when the operator asked for that rule, and you say what you saved |
 | `tc-polymarket` | prediction markets: search, track, groups, price history |
 | `tc-social` | posts kept as an archive, with a model's impact score |
 | `tc-youtube` | followed channels and topics, transcripts and a model's reading of each video |

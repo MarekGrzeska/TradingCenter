@@ -79,6 +79,14 @@ wait_for_workbench() {
   done
   log "https://$API_HOST/health did not answer; starting without waiting longer"
 }
+# Claude Code starts a token helper per server at once and gives each ten seconds, on this container's one CPU: with
+# both tokens new, every helper only reads the cache file. A refusal is the operator's sign-in, missing or run out.
+refresh_tokens() {
+  [ -n "${API_HOST:-}" ] || return 0
+  # shellcheck disable=SC2046
+  timeout 60 $("$PY" -m claude_agent.render token-refresh) && return 0
+  log "the operator's token was not renewed: the tc-* servers will refuse until \`mcp_token.py login --device-code\`"
+}
 # A development channel asks once per start, in a dialog nobody is there to answer: confirmed here, and only the
 # option naming local development, moved to when the cursor stands on "Exit".
 confirm_development_channels() {
@@ -98,6 +106,7 @@ confirm_development_channels() {
 }
 while true; do
   wait_for_workbench
+  refresh_tokens
   args=()
   [ -z "$CHANNELS" ] || args+=(--channels "$CHANNELS")
   [ -z "$DEV_CHANNELS" ] || args+=(--dangerously-load-development-channels "$DEV_CHANNELS")
