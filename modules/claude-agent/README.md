@@ -71,6 +71,10 @@ nothing is rolled back while they are pending. Detailed in `deploy/README.md`.
 
 - Claude Code connects MCP servers once, at session start, and never retries: the entrypoint waits for
   `https://API_HOST/health` first. A server shown as failed afterwards is `/mcp` → reconnect, or a restart.
+- It starts a token helper per server at the same moment and gives each ten seconds, and the container has one CPU:
+  twelve helpers importing MSAL took 8 s, and at the 04:00 restart of 10 December 2026 seven of eleven servers started
+  without a token (the agent then says "401" for hours). So the entrypoint renews both tokens before every start
+  (`mcp_token.py refresh`) and the helper hands a fresh one over from the cache file without MSAL (2 s for twelve).
 - The channel plugin is often marked failed at start (2.1.304): `channel-watchdog.sh` reconnects it within a minute —
   the Telegram plugin and `tc-chat` both.
 - A development channel asks for confirmation in a dialog at every start; `entrypoint.sh` confirms it from the pane. If a
