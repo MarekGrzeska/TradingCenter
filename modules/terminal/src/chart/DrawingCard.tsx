@@ -1,16 +1,13 @@
-import { useState } from "react";
 import type { AgentChartDrawing } from "../agent/agentApi";
 import { formatInstant } from "../ui/formatTime";
 import type { ChartDrawings } from "./Chart";
-import { DrawingEditor } from "./DrawingEditor";
+import { DrawingControls } from "./DrawingControls";
 import { cardPosition } from "./cardPosition";
 import { priceSummary, shapeLabel } from "./drawingFields";
 import { Button } from "../ui/Button";
 
-/**
- * What the picked object is, said beside it, in DOM over the canvas rather than on it: painting a form onto a
- * canvas means writing hit-testing and keyboard handling the browser already has.
- */
+/** What the picked object is, in DOM over the canvas rather than on it: a form painted on a canvas re-implements the
+ *  browser's hit-testing and keyboard handling. A click on an object with a note opens `DrawingNoteDialog` instead. */
 export interface DrawingCardProps {
   drawing: AgentChartDrawing;
   drawings: ChartDrawings;
@@ -18,22 +15,11 @@ export interface DrawingCardProps {
    *  was picked from the list rather than off the chart. */
   at: { x: number; y: number } | null;
   onClose(): void;
+  /** The note dialog: to read the note, or with its editor out when there is none yet. */
+  onOpenNote(): void;
 }
 
-export function DrawingCard({ drawing, drawings, at, onClose }: DrawingCardProps) {
-  const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  async function act(run: () => Promise<string | null>): Promise<boolean> {
-    setBusy(true);
-    setFailure(null);
-    const problem = await run();
-    setBusy(false);
-    setFailure(problem);
-    return problem === null;
-  }
-
+export function DrawingCard({ drawing, drawings, at, onClose, onOpenNote }: DrawingCardProps) {
   return (
     <div
       data-testid={`drawing-card-${drawing.id}`}
@@ -72,53 +58,21 @@ export function DrawingCard({ drawing, drawings, at, onClose }: DrawingCardProps
         {drawing.hidden && <span className="ml-1 text-warning uppercase">· hidden</span>}
       </p>
 
-      {failure !== null && (
-        <p className="mt-1 rounded border border-critical/40 px-1.5 py-0.5 text-[10px] text-critical">
-          {failure}
-        </p>
-      )}
-
-      <div className="mt-1 flex gap-1">
-        <Button
-          size="2xs"
-          onClick={() => {
-            setEditing(!editing);
-            setFailure(null);
-          }}
-        >
-          Edit
-        </Button>
-        <Button
-          size="2xs"
-          disabled={busy}
-          aria-label={drawing.hidden ? `Show drawing ${drawing.id}` : `Hide drawing ${drawing.id}`}
-          // The card stays open afterwards with this button flipped: hiding is undoable, and the nearest
-          // way back has to be where the action happened rather than in the list.
-          onClick={() => void act(() => drawings.patch(drawing.id, { hidden: !drawing.hidden }))}
-        >
-          {drawing.hidden ? "Show" : "Hide"}
-        </Button>
-        <Button
-          size="2xs"
-          disabled={busy}
-          aria-label={`Remove drawing ${drawing.id}`}
-          // The selection is not put down here: the object leaving the list is what does that, and a
-          // removal that failed must not look like one that worked.
-          onClick={() => void act(() => drawings.remove(drawing.id))}
-        >
-          Remove
-        </Button>
-      </div>
-
-      {editing && (
-        <DrawingEditor
-          drawing={drawing}
-          busy={busy}
-          onSubmit={async (patch) => {
-            if (await act(() => drawings.patch(drawing.id, patch))) setEditing(false);
-          }}
-        />
-      )}
+      <DrawingControls
+        drawing={drawing}
+        drawings={drawings}
+        extra={
+          drawing.note === null ? (
+            <Button size="2xs" aria-label={`Add a note to drawing ${drawing.id}`} onClick={onOpenNote}>
+              Add note
+            </Button>
+          ) : (
+            <Button size="2xs" aria-label={`Read the note of drawing ${drawing.id}`} onClick={onOpenNote}>
+              Note ¶
+            </Button>
+          )
+        }
+      />
     </div>
   );
 }

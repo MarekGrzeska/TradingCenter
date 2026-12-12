@@ -6,6 +6,7 @@ import type { AgentChartDrawing } from "../agent/agentApi";
 import type { ChartDrawings } from "./Chart";
 import { cardPosition } from "./cardPosition";
 import { DrawingCard } from "./DrawingCard";
+import { DrawingNoteDialog } from "./DrawingNoteDialog";
 import { DrawingList } from "./DrawingList";
 
 function drawing(
@@ -13,6 +14,7 @@ function drawing(
   geometry: AgentChartDrawing["geometry"],
   label: string | null = null,
   hidden = false,
+  note: string | null = null,
 ): AgentChartDrawing {
   return {
     id,
@@ -20,6 +22,7 @@ function drawing(
     geometry,
     label,
     color: null,
+    note,
     hidden,
     createdAt: 1767398400,
     updatedAt: 1767398400,
@@ -254,10 +257,17 @@ describe("DrawingList — hiding without removing", () => {
 describe("DrawingCard — the same object, beside the chart", () => {
   function show(drawn: AgentChartDrawing, chartDrawings: ChartDrawings = props()) {
     const onClose = vi.fn();
+    const onOpenNote = vi.fn();
     render(
-      <DrawingCard drawing={drawn} drawings={chartDrawings} at={{ x: 100, y: 100 }} onClose={onClose} />,
+      <DrawingCard
+        drawing={drawn}
+        drawings={chartDrawings}
+        at={{ x: 100, y: 100 }}
+        onClose={onClose}
+        onOpenNote={onOpenNote}
+      />,
     );
-    return { onClose };
+    return { onClose, onOpenNote };
   }
 
   it("describes the object: its shape, its price, its caption and when it was drawn", () => {
@@ -298,5 +308,61 @@ describe("DrawingCard — the same object, beside the chart", () => {
     expect(corner.left).toBeGreaterThanOrEqual(0);
     expect(corner.top).toBeGreaterThanOrEqual(0);
     expect(cardPosition(null, pane)).toEqual({ left: 12, top: 12 });
+  });
+});
+
+describe("DrawingNoteDialog — an object with a note, read whole", () => {
+  const FOMC = drawing(
+    4,
+    { kind: "span", start: 1765238400, end: 1765324800 },
+    "FOMC",
+    false,
+    "**Decyzja:** bez zmian\n\nKonferencja o 20:30.",
+  );
+
+  it("shows the span's two moments and the note rendered, and takes the note away with an empty one", async () => {
+    const patch = vi.fn(async () => null);
+    render(<DrawingNoteDialog drawing={FOMC} drawings={props({ patch })} editing={false} onClose={vi.fn()} />);
+
+    const dialog = screen.getByRole("dialog", { name: "FOMC" });
+    expect(dialog).toHaveTextContent("time span");
+    expect(dialog).toHaveTextContent("2025-12-09 01:00 CET – 2025-12-10 01:00 CET");
+    expect(screen.getByText("Decyzja:").tagName).toBe("STRONG");
+
+    await userEvent.click(screen.getByText("Edit"));
+    await userEvent.clear(screen.getByLabelText("Note of drawing 4"));
+    await userEvent.click(screen.getByText("Save"));
+    expect(patch).toHaveBeenCalledWith(4, { note: "" });
+  });
+
+  it("says a failed save and keeps what was typed", async () => {
+    const patch = vi.fn(async () => "the module refused it");
+    render(<DrawingNoteDialog drawing={FOMC} drawings={props({ patch })} editing={false} onClose={vi.fn()} />);
+
+    await userEvent.click(screen.getByText("Edit"));
+    await userEvent.type(screen.getByLabelText("Note of drawing 4"), " Dopisek.");
+    await userEvent.click(screen.getByText("Save"));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("the module refused it");
+    expect(screen.getByLabelText("Note of drawing 4")).toHaveValue("**Decyzja:** bez zmian\n\nKonferencja o 20:30. Dopisek.");
+  });
+
+  it("closes on Escape", async () => {
+    const onClose = vi.fn();
+    render(<DrawingNoteDialog drawing={FOMC} drawings={props()} editing={false} onClose={onClose} />);
+
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("opens from the card's Add note with the note field ready", async () => {
+    const patch = vi.fn(async () => null);
+    render(<DrawingNoteDialog drawing={A_LEVEL} drawings={props({ patch })} editing onClose={vi.fn()} />);
+
+    // Typed straight away, without a click: the dialog's own focus must not take it off the field.
+    expect(screen.getByLabelText("Note of drawing 1")).toHaveFocus();
+    await userEvent.keyboard("CPI 3,1%");
+    await userEvent.click(screen.getByText("Save"));
+    expect(patch).toHaveBeenCalledWith(1, { note: "CPI 3,1%" });
   });
 });

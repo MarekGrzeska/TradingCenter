@@ -129,7 +129,9 @@ export type AgentDrawingGeometry =
       kind: "trendline";
       a: { time: number; price: number };
       b: { time: number; price: number };
-    };
+    }
+  /** A stretch of time with no price; `end` null is a single moment. */
+  | { kind: "span"; start: number; end: number | null };
 
 export interface AgentChartDrawing {
   id: number;
@@ -137,6 +139,8 @@ export interface AgentChartDrawing {
   geometry: AgentDrawingGeometry;
   label: string | null;
   color: string | null;
+  /** Markdown read whole on a click; null when the drawing carries none. */
+  note: string | null;
   /** Whether the chart draws it. Hidden is not removed: the object keeps everything else it has and comes
    *  back exactly as it was. */
   hidden: boolean;
@@ -152,7 +156,12 @@ export interface AgentDrawingPatch {
   bottom?: number;
   aPrice?: number;
   bPrice?: number;
+  /** A span's moments, in epoch seconds. */
+  start?: number;
+  end?: number;
   label?: string;
+  /** An empty string takes the note away. */
+  note?: string;
   /** Hiding travels this route rather than one of its own: it is a correction of the
    *  drawing like any other, and an absent field keeps meaning "leave it". */
   hidden?: boolean;
@@ -284,7 +293,7 @@ type RawDrawing = Wire["ChartDrawingOut"];
 function mapDrawingGeometry(raw: RawDrawing["geometry"]): AgentDrawingGeometry | null {
   // A `kind` this terminal has no shape for is skipped, not thrown on: a module deployed ahead of the
   // terminal may publish a fourth shape, and one unknown object must not take the whole read down. The
-  // `string` widening is that case written into the type — the generated union knows only three.
+  // `string` widening is that case written into the type — the generated union knows only four.
   const kind: string = raw.kind;
   if (kind === "level" && raw.kind === "level") {
     return {
@@ -309,6 +318,13 @@ function mapDrawingGeometry(raw: RawDrawing["geometry"]): AgentDrawingGeometry |
       b: { time: parseIsoToEpochSeconds(raw.b.time), price: raw.b.price },
     };
   }
+  if (kind === "span" && raw.kind === "span") {
+    return {
+      kind: "span",
+      start: parseIsoToEpochSeconds(raw.start),
+      end: raw.end == null ? null : parseIsoToEpochSeconds(raw.end),
+    };
+  }
   return null;
 }
 
@@ -321,6 +337,7 @@ function mapDrawing(raw: RawDrawing): AgentChartDrawing | null {
     geometry,
     label: raw.label,
     color: raw.color,
+    note: raw.note ?? null,
     // An absent field reads as lit, never as an object to leave off the chart: a terminal deployed ahead
     // of the module would otherwise draw an empty instrument for the length of one deploy.
     hidden: raw.hidden ?? false,
@@ -338,7 +355,10 @@ function drawingPatchToWire(
   if (patch.bottom !== undefined) wire.bottom = patch.bottom;
   if (patch.aPrice !== undefined) wire.a_price = patch.aPrice;
   if (patch.bPrice !== undefined) wire.b_price = patch.bPrice;
+  if (patch.start !== undefined) wire.start = new Date(patch.start * 1000).toISOString();
+  if (patch.end !== undefined) wire.end = new Date(patch.end * 1000).toISOString();
   if (patch.label !== undefined) wire.label = patch.label;
+  if (patch.note !== undefined) wire.note = patch.note;
   if (patch.hidden !== undefined) wire.hidden = patch.hidden;
   return wire;
 }

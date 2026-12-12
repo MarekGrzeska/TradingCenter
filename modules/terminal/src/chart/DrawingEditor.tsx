@@ -1,26 +1,36 @@
 import { useState } from "react";
 import type { AgentChartDrawing, AgentDrawingPatch } from "../agent/agentApi";
-import { priceFields } from "./drawingFields";
+import { warsawDateTimeEpochSeconds, warsawDateTimeInput } from "../ui/formatTime";
+import { priceFields, timeFields } from "./drawingFields";
 import { Button } from "../ui/Button";
 
-/**
- * Built from `priceFields`, so a shape offers only its own roles — a field that can only be refused is a form
- * that lies. One component for the list and the card, because "Save" has to mean the same thing in both.
- */
+/** The module's own limit, said here so a long note is refused before the round trip rather than after it. */
+const MAX_NOTE_CHARS = 4000;
+
+/** Only the shape's own fields, since a field that can only be refused is a form that lies. One component for the
+ *  list, the card and the note dialog, because "Save" has to mean the same thing in all three. */
 export function DrawingEditor({
   drawing,
   busy,
   onSubmit,
+  noteFirst = false,
 }: {
   drawing: AgentChartDrawing;
   busy: boolean;
   onSubmit(patch: AgentDrawingPatch): Promise<void>;
+  /** Opened to write a note: the note field takes the focus and comes first. */
+  noteFirst?: boolean;
 }) {
   const fields = priceFields(drawing);
+  const moments = timeFields(drawing);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((field) => [field.role, String(field.value)])),
   );
+  const [times, setTimes] = useState<Record<string, string>>(() =>
+    Object.fromEntries(moments.map((field) => [field.role, warsawDateTimeInput(field.value)])),
+  );
   const [label, setLabel] = useState(drawing.label ?? "");
+  const [note, setNote] = useState(drawing.note ?? "");
 
   function build(): AgentDrawingPatch | string {
     const patch: AgentDrawingPatch = {};
@@ -32,16 +42,39 @@ export function DrawingEditor({
       // caption alone into a write of the prices too.
       if (value !== field.value) patch[field.role] = value;
     }
+    for (const field of moments) {
+      const value = warsawDateTimeEpochSeconds(times[field.role] ?? "");
+      if (value === null) return `${field.label} must be a date and a time`;
+      // Compared at the input's own precision, so a moment stored with seconds is not "moved" by being shown.
+      if (warsawDateTimeInput(value) !== warsawDateTimeInput(field.value)) patch[field.role] = value;
+    }
     const trimmed = label.trim();
     if (trimmed !== (drawing.label ?? "")) {
       if (trimmed === "") return "A caption cannot be blank — leave the old one or type a new one";
       patch.label = trimmed;
     }
+    const written = note.trim();
+    if (written.length > MAX_NOTE_CHARS) return `A note holds at most ${MAX_NOTE_CHARS} characters`;
+    if (written !== (drawing.note ?? "")) patch.note = written;
     if (Object.keys(patch).length === 0) return "Nothing was changed";
     return patch;
   }
 
   const [problem, setProblem] = useState<string | null>(null);
+
+  const noteField = (
+    <label key="note" className="flex flex-col gap-0.5 text-[10px] text-ink-muted">
+      <span>Note (Markdown)</span>
+      <textarea
+        aria-label={`Note of drawing ${drawing.id}`}
+        value={note}
+        autoFocus={noteFirst}
+        rows={noteFirst ? 8 : 3}
+        onChange={(event) => setNote(event.target.value)}
+        className="w-full rounded border border-border bg-sunken px-1 py-0.5 font-mono text-xs text-ink"
+      />
+    </label>
+  );
 
   return (
     <form
@@ -57,6 +90,7 @@ export function DrawingEditor({
         void onSubmit(built);
       }}
     >
+      {noteFirst && noteField}
       {fields.map((field) => (
         <label key={field.role} className="flex items-center gap-2 text-[10px] text-ink-muted">
           <span className="w-12">{field.label}</span>
@@ -70,6 +104,18 @@ export function DrawingEditor({
           />
         </label>
       ))}
+      {moments.map((field) => (
+        <label key={field.role} className="flex items-center gap-2 text-[10px] text-ink-muted">
+          <span className="w-12">{field.label}</span>
+          <input
+            type="datetime-local"
+            aria-label={`${field.label} of drawing ${drawing.id}`}
+            value={times[field.role] ?? ""}
+            onChange={(event) => setTimes({ ...times, [field.role]: event.target.value })}
+            className="w-40 rounded border border-border bg-sunken px-1 text-xs text-ink"
+          />
+        </label>
+      ))}
       <label className="flex items-center gap-2 text-[10px] text-ink-muted">
         <span className="w-12">Caption</span>
         <input
@@ -80,6 +126,7 @@ export function DrawingEditor({
           className="w-40 rounded border border-border bg-sunken px-1 text-xs text-ink"
         />
       </label>
+      {!noteFirst && noteField}
       {problem !== null && <p className="text-[10px] text-critical">{problem}</p>}
       <Button
         size="2xs"

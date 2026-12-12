@@ -287,13 +287,15 @@ export interface components {
              */
             created_at: string;
             /** Geometry */
-            geometry: components["schemas"]["ChartLevelOut"] | components["schemas"]["ChartZoneOut"] | components["schemas"]["ChartTrendlineOut"];
+            geometry: components["schemas"]["ChartLevelOut"] | components["schemas"]["ChartZoneOut"] | components["schemas"]["ChartTrendlineOut"] | components["schemas"]["ChartSpanOut"];
             /** Hidden */
             hidden: boolean;
             /** Id */
             id: number;
             /** Label */
             label: string | null;
+            /** Note */
+            note: string | null;
             /** Symbol */
             symbol: string;
             /**
@@ -375,6 +377,25 @@ export interface components {
             visible_from?: string | null;
             /** Visible To */
             visible_to?: string | null;
+        };
+        /**
+         * ChartSpanOut
+         * @description A stretch of time with no price. `start`/`end` rather than the zone's `from`/`to`: `from` needs an alias in
+         *     Python, and a span's pair is the whole shape rather than an optional bound on one.
+         */
+        ChartSpanOut: {
+            /** End */
+            end: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "span";
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
         /** ChartTrendlineOut */
         ChartTrendlineOut: {
@@ -462,8 +483,8 @@ export interface components {
         };
         /**
          * PatchDrawingIn
-         * @description What the operator may correct by hand: the prices and the caption. Not `kind` and not `symbol` — a
-         *     level that became a zone is a different drawing. One field per price *role*, not per column.
+         * @description What the operator may correct by hand: the prices, a span's moments, the caption and the note. Not `kind` and
+         *     not `symbol` — a level that became a zone is a different drawing. One field per *role*, not per column.
          */
         PatchDrawingIn: {
             /**
@@ -481,15 +502,30 @@ export interface components {
              * @description a zone's lower price
              */
             bottom?: number | null;
+            /**
+             * End
+             * @description a span's end; a span without one cannot be given one here
+             */
+            end?: string | null;
             /** Hidden */
             hidden?: boolean | null;
             /** Label */
             label?: string | null;
             /**
+             * Note
+             * @description Markdown up to 4000 characters; an empty string takes the note away
+             */
+            note?: string | null;
+            /**
              * Price
              * @description a level's price
              */
             price?: number | null;
+            /**
+             * Start
+             * @description a span's start
+             */
+            start?: string | null;
             /**
              * Top
              * @description a zone's upper price

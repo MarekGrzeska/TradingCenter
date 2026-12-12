@@ -19,11 +19,12 @@ from ..models import (
     ChartDrawing,
     ChartDrawingGeometry,
     ChartLevel,
+    ChartSpan,
     ChartTrendline,
     ChartTrendlinePoint,
     ChartZone,
 )
-from ..store import MAX_DRAWING_ID, MAX_DRAWINGS_PER_SYMBOL
+from ..store import MAX_DRAWING_ID, MAX_DRAWINGS_PER_SYMBOL, MAX_NOTE_CHARS
 from .chart import DRAWING_COLORS, ChartRefusal, read_json
 from .client import ToolDescriptor, ToolOutcome, ToolOutcomeKind, ToolServer
 
@@ -41,8 +42,13 @@ _LABEL_SCHEMA = {
     "type": "string",
     "description": "short caption drawn next to the object, e.g. 'weekly high'",
 }
+_NOTE_SCHEMA = {
+    "type": "string",
+    "description": f"optional Markdown, up to {MAX_NOTE_CHARS} characters, saying why the drawing stands "
+    "there — e.g. the reading against the consensus; the operator opens it by clicking the drawing",
+}
 
-# Three shapes, discriminated by `kind`, each with its own field names. A model handed `price_a`/`price_b`
+# Four shapes, discriminated by `kind`, each with its own field names. A model handed `price_a`/`price_b`
 # confuses them; one handed `top`/`bottom` cannot.
 _LEVEL_SCHEMA = {
     "type": "object",
@@ -57,6 +63,7 @@ _LEVEL_SCHEMA = {
         },
         "label": _LABEL_SCHEMA,
         "color": _COLOR_SCHEMA,
+        "note": _NOTE_SCHEMA,
     },
     "required": ["kind", "price"],
     "additionalProperties": False,
@@ -78,6 +85,7 @@ _ZONE_SCHEMA = {
         },
         "label": _LABEL_SCHEMA,
         "color": _COLOR_SCHEMA,
+        "note": _NOTE_SCHEMA,
     },
     "required": ["kind", "top", "bottom"],
     "additionalProperties": False,
@@ -100,8 +108,28 @@ _TRENDLINE_SCHEMA = {
         "b": {**_POINT_SCHEMA, "description": "the later point; its time must be after a's"},
         "label": _LABEL_SCHEMA,
         "color": _COLOR_SCHEMA,
+        "note": _NOTE_SCHEMA,
     },
     "required": ["kind", "a", "b"],
+    "additionalProperties": False,
+}
+
+_SPAN_SCHEMA = {
+    "type": "object",
+    "description": "a stretch of time with no price, across the whole height of the chart: a decision "
+    "day, a data release, an earnings week; without `end` it is a single moment, drawn as a vertical line",
+    "properties": {
+        "kind": {"const": "span"},
+        "start": {"type": "string", "description": "when it begins, ISO 8601 with a UTC offset"},
+        "end": {
+            "type": "string",
+            "description": "optional end, ISO 8601 with a UTC offset; must be after `start`",
+        },
+        "label": _LABEL_SCHEMA,
+        "color": _COLOR_SCHEMA,
+        "note": _NOTE_SCHEMA,
+    },
+    "required": ["kind", "start"],
     "additionalProperties": False,
 }
 
@@ -118,8 +146,9 @@ DRAW_TOOL = ToolDescriptor(
         "puts it back exactly as it was: prefer `hide` when the operator wants a cleaner "
         "chart rather than the drawing gone, because hiding is undoable and removing is "
         "not — a removed drawing takes its id, its caption and the moment it was made "
-        "with it. Use it when the operator asks to mark, note or keep a "
-        "price; call list_chart_drawings first when you need the ids of what is already "
+        "with it. `annotate` writes or replaces the note of a drawing that already stands, "
+        "keeping its id. Use it when the operator asks to mark, note or keep a "
+        "price or a moment; call list_chart_drawings first when you need the ids of what is already "
         "there. A drawing is something the operator wanted kept — it is not the output "
         "of levels_near_price, which recomputes support and resistance from the archive "
         "on every call."
@@ -134,7 +163,7 @@ DRAW_TOOL = ToolDescriptor(
             "add": {
                 "type": "array",
                 "description": "drawings to put on the chart; omit or [] to only remove",
-                "items": {"oneOf": [_LEVEL_SCHEMA, _ZONE_SCHEMA, _TRENDLINE_SCHEMA]},
+                "items": {"oneOf": [_LEVEL_SCHEMA, _ZONE_SCHEMA, _TRENDLINE_SCHEMA, _SPAN_SCHEMA]},
             },
             "remove": {
                 "type": "array",
@@ -154,6 +183,20 @@ DRAW_TOOL = ToolDescriptor(
                 "type": "array",
                 "description": "ids of hidden drawings to put back on the chart",
                 "items": {"type": "integer"},
+            },
+            "annotate": {
+                "type": "array",
+                "description": "notes to write on drawings that already stand; an empty `note` "
+                "takes the note away. The drawing keeps its id, shape and everything else",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer", "description": "as given by list_chart_drawings"},
+                        "note": _NOTE_SCHEMA,
+                    },
+                    "required": ["id", "note"],
+                    "additionalProperties": False,
+                },
             },
         },
         "required": ["symbol"],
@@ -233,6 +276,21 @@ def _as_text(raw: Any, field: str) -> str | None:
     return collapsed or None
 
 
+def _as_note(raw: Any, field: str) -> str | None:
+    """Unlike a label, a note keeps its line breaks: it is Markdown, and paragraphs are most of what that means."""
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ChartRefusal(f"`{field}` must be text.")
+    note = raw.strip()
+    if len(note) > MAX_NOTE_CHARS:
+        raise ChartRefusal(
+            f"`{field}` is {len(note)} characters and a note holds at most {MAX_NOTE_CHARS}. "
+            "Shorten it; nothing was changed."
+        )
+    return note or None
+
+
 def _as_color(raw: Any) -> str | None:
     if raw is None:
         return None
@@ -262,6 +320,7 @@ def _as_geometry(item: Any, index: int) -> ChartDrawingGeometry:
     kind = item.get("kind")
     label = _as_text(item.get("label"), f"{where}.label")
     color = _as_color(item.get("color"))
+    note = _as_note(item.get("note"), f"{where}.note")
 
     if kind == "level":
         return ChartLevel(
@@ -269,6 +328,7 @@ def _as_geometry(item: Any, index: int) -> ChartDrawingGeometry:
             at=_optional_time(item, "at", f"{where}.at"),
             label=label,
             color=color,
+            note=note,
         )
     if kind == "zone":
         top = _as_price(item.get("top"), f"{where}.top")
@@ -294,6 +354,7 @@ def _as_geometry(item: Any, index: int) -> ChartDrawingGeometry:
             to=end,
             label=label,
             color=color,
+            note=note,
         )
     if kind == "trendline":
         a = _as_point(item.get("a"), f"{where}.a")
@@ -304,11 +365,30 @@ def _as_geometry(item: Any, index: int) -> ChartDrawingGeometry:
                 f"`b.time` ({b.time.isoformat()}) is not after `a.time` "
                 f"({a.time.isoformat()})."
             )
-        return ChartTrendline(a=a, b=b, label=label, color=color)
+        return ChartTrendline(a=a, b=b, label=label, color=color, note=note)
+    if kind == "span":
+        priced = sorted(key for key in ("price", "top", "bottom", "a", "b") if key in item)
+        if priced:
+            raise ChartRefusal(
+                f"{where} is a span, which carries no price, but it was given "
+                + ", ".join(f"`{key}`" for key in priced)
+                + ". Leave the price out, or use a 'level' or a 'zone'."
+            )
+        if item.get("start") is None:
+            raise ChartRefusal(f"{where} is a span without a `start`: say when it begins.")
+        start = _as_time(item["start"], f"{where}.start")
+        end = _optional_time(item, "end", f"{where}.end")
+        if end is not None and end <= start:
+            raise ChartRefusal(
+                f"{where} ends before it starts: `end` ({end.isoformat()}) is not after "
+                f"`start` ({start.isoformat()}). Leave `end` out for a single moment."
+            )
+        return ChartSpan(start=start, end=end, label=label, color=color, note=note)
 
     raise ChartRefusal(
         f"{where} has no recognised `kind`: use 'level' (a `price`), 'zone' (a `top` and "
-        "a `bottom`) or 'trendline' (two points `a` and `b`)."
+        "a `bottom`), 'trendline' (two points `a` and `b`) or 'span' (a `start` and an "
+        "optional `end`, no price)."
     )
 
 
@@ -318,6 +398,23 @@ def _as_additions(raw: Any) -> list[ChartDrawingGeometry]:
     if not isinstance(raw, list):
         raise ChartRefusal("`add` must be a list of drawings.")
     return [_as_geometry(item, index) for index, item in enumerate(raw)]
+
+
+def _as_annotations(raw: Any) -> dict[int, str | None]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, list):
+        raise ChartRefusal("`annotate` must be a list of objects with an `id` and a `note`.")
+    notes: dict[int, str | None] = {}
+    for index, item in enumerate(raw):
+        where = f"`annotate[{index}]`"
+        if not isinstance(item, dict) or "id" not in item or "note" not in item:
+            raise ChartRefusal(f"{where} must be an object with an `id` and a `note`.")
+        [drawing_id] = _as_ids([item["id"]], f"{where}.id")
+        if drawing_id in notes:
+            raise ChartRefusal(f"#{drawing_id} is annotated twice in one call; send one note for it.")
+        notes[drawing_id] = _as_note(item["note"], f"{where}.note")
+    return notes
 
 
 def _as_ids(raw: Any, field: str) -> list[int]:
@@ -365,6 +462,10 @@ def _geometry_text(geometry: ChartDrawingGeometry) -> str:
         body = f"level at {geometry.price:g}"
     elif isinstance(geometry, ChartZone):
         body = f"zone {geometry.bottom:g}-{geometry.top:g}"
+    elif isinstance(geometry, ChartSpan):
+        body = f"span from {geometry.start.isoformat()}" + (
+            f" to {geometry.end.isoformat()}" if geometry.end is not None else ""
+        )
     else:
         body = f"trend line {geometry.a.price:g} to {geometry.b.price:g}"
     return body + (f" ({geometry.label})" if geometry.label else "")
@@ -393,6 +494,7 @@ def _confirmation(
     removed: list[int],
     hidden: list[int],
     shown: list[int],
+    annotated: dict[int, str | None],
     symbol: str,
     total: int,
 ) -> str:
@@ -408,6 +510,13 @@ def _confirmation(
         parts.append("hid " + ", ".join(f"#{drawing_id}" for drawing_id in sorted(hidden)))
     if shown:
         parts.append("showed " + ", ".join(f"#{drawing_id}" for drawing_id in sorted(shown)))
+    # Apart, as hiding is from removing: the model tells the operator which of the two happened.
+    written = sorted(drawing_id for drawing_id, note in annotated.items() if note is not None)
+    cleared = sorted(drawing_id for drawing_id, note in annotated.items() if note is None)
+    if written:
+        parts.append("wrote the note of " + ", ".join(f"#{drawing_id}" for drawing_id in written))
+    if cleared:
+        parts.append("took the note off " + ", ".join(f"#{drawing_id}" for drawing_id in cleared))
     return (
         f"{'; '.join(parts)} on {symbol}. It now carries {total} "
         f"{'drawing' if total == 1 else 'drawings'}."
@@ -429,6 +538,10 @@ def _drawing_as_json(drawing: ChartDrawing) -> dict[str, Any]:
             body["from"] = geometry.from_.isoformat()
         if geometry.to is not None:
             body["to"] = geometry.to.isoformat()
+    elif isinstance(geometry, ChartSpan):
+        body = {"kind": "span", "start": geometry.start.isoformat()}
+        if geometry.end is not None:
+            body["end"] = geometry.end.isoformat()
     else:
         body = {
             "kind": "trendline",
@@ -440,6 +553,8 @@ def _drawing_as_json(drawing: ChartDrawing) -> dict[str, Any]:
         **body,
         "label": geometry.label,
         "color": geometry.color,
+        # Whole, never shortened: a model appending a reading to it sends back what it read.
+        "note": geometry.note,
         # Without this the model hides what is already hidden, and cannot answer what the operator is
         # actually looking at.
         "hidden": drawing.hidden,
@@ -477,19 +592,22 @@ class DrawOnChartTool:
             removals = _as_ids(arguments.get("remove"), "remove")
             to_hide = _as_ids(arguments.get("hide"), "hide")
             to_show = _as_ids(arguments.get("show"), "show")
+            notes = _as_annotations(arguments.get("annotate"))
         except ChartRefusal as err:
             return refuse(str(err))
 
-        if not additions and not removals and not to_hide and not to_show:
+        if not additions and not removals and not to_hide and not to_show and not notes:
             return refuse(
                 "nothing to do: send `add` with drawings to make, `remove` with ids to "
-                "delete, `hide` or `show` with ids to take off the chart or put back."
+                "delete, `hide` or `show` with ids to take off the chart or put back, "
+                "`annotate` with notes to write."
             )
 
-        # Two orders about one drawing have no outcome the model could have predicted. Every pair of the
-        # three lists: `remove` beside `hide` would refuse the hiding as "no drawing with that id".
-        named_in = {"remove": removals, "hide": to_hide, "show": to_show}
-        for first, second in combinations(named_in, 2):
+        # Two orders about one drawing have no outcome the model could have predicted, so every pair is refused —
+        # except a note beside `hide`/`show`: writing on a drawing hidden in the same call has a foreseeable outcome.
+        named_in = {"remove": removals, "hide": to_hide, "show": to_show, "annotate": list(notes)}
+        pairs = [pair for pair in combinations(named_in, 2) if pair not in {("hide", "annotate"), ("show", "annotate")}]
+        for first, second in pairs:
             shared = sorted(set(named_in[first]) & set(named_in[second]))
             if not shared:
                 continue
@@ -532,6 +650,17 @@ class DrawOnChartTool:
                 # drawings the instrument carries, so neither belongs in that count.
                 hidden = await _switch(conn, symbol, to_hide, hidden=True)
                 shown = await _switch(conn, symbol, to_show, hidden=False)
+                annotated = (
+                    await store.set_drawing_notes(conn, symbol=symbol, notes=notes) if notes else []
+                )
+                unannotated = sorted(set(notes) - set(annotated))
+                if unannotated:
+                    raise ChartRefusal(
+                        f"cannot write a note — no drawing on {symbol} with "
+                        f"{'id' if len(unannotated) == 1 else 'ids'} "
+                        + ", ".join(f"#{drawing_id}" for drawing_id in unannotated)
+                        + ". Call list_chart_drawings to see what is there now; nothing was changed."
+                    )
                 standing = await store.count_drawings(conn, symbol=symbol)
                 if standing + len(additions) > MAX_DRAWINGS_PER_SYMBOL:
                     raise ChartRefusal(
@@ -552,7 +681,7 @@ class DrawOnChartTool:
 
         return ToolOutcome(
             ToolOutcomeKind.OK,
-            _confirmation(added, removed, hidden, shown, symbol, total),
+            _confirmation(added, removed, hidden, shown, {i: notes[i] for i in annotated}, symbol, total),
             elapsed(),
         )
 

@@ -12,7 +12,7 @@ import asyncpg
 from pydantic import BaseModel, Field
 
 from .. import store
-from ..models import ChartDrawingGeometry, ChartLevel, ChartTrendline, ChartZone
+from ..models import ChartDrawingGeometry, ChartLevel, ChartSpan, ChartTrendline, ChartZone
 from .client import ToolOutcome, ToolOutcomeKind
 
 NAME = "drawing_distance"
@@ -21,8 +21,11 @@ DESCRIPTION = (
     "for a notification rule to compare with a threshold. `drawing_id` is the id list_chart_drawings gives; `symbol` "
     "must be the instrument it stands on. distance = price - drawing (0 inside a zone, measured to the nearer edge "
     "outside it); a trend line is extended through its two points to now. above/below/inside are 1 or 0: a rule on "
-    "`above` gt 0 fires when the price crosses the drawing upwards. Reads only."
+    "`above` gt 0 fires when the price crosses the drawing upwards. A time span has no price and is refused. Reads only."
 )
+
+
+_SPAN_REFUSAL = "a time span has no price to measure the distance from; point the rule at a level, a zone or a trend line"
 
 
 class DrawingRefused(Exception):
@@ -68,6 +71,8 @@ def line_at(geometry: ChartLevel | ChartTrendline, now: datetime) -> float:
 def measure(geometry: ChartDrawingGeometry, price: float, now: datetime) -> dict[str, Any]:
     """The numbers of `DrawingDistanceOut` that depend on the drawing. A drawing's bounds in time change nothing: a zone
     that ended yesterday is still its two prices."""
+    if isinstance(geometry, ChartSpan):
+        raise DrawingRefused(_SPAN_REFUSAL)
     if isinstance(geometry, ChartZone):
         distance = price - geometry.top if price > geometry.top else price - geometry.bottom if price < geometry.bottom else 0.0
         shape = {"line": None, "top": geometry.top, "bottom": geometry.bottom, "inside": int(distance == 0.0)}
@@ -98,6 +103,9 @@ class DrawingDistance:
             raise DrawingRefused(f"there is no drawing {drawing_id}: it was removed, or the id is not one list_chart_drawings gave")
         if drawing.symbol != symbol:
             raise DrawingRefused(f"drawing {drawing_id} stands on {drawing.symbol}, not on {symbol}")
+        if isinstance(drawing.geometry, ChartSpan):
+            # Before the price is asked for: a silent archive would otherwise make this read as "no numbers this time".
+            raise DrawingRefused(_SPAN_REFUSAL)
         at = now or datetime.now(UTC)
         same = {"symbol": symbol, "drawing_id": drawing_id, "kind": drawing.geometry.kind, "label": drawing.geometry.label, "hidden": drawing.hidden}
         last = await self._last_price(symbol)

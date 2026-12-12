@@ -26,6 +26,7 @@ export const t = {
     hide: "Ukryj",
     cancel: "Anuluj",
     label: "Etykieta",
+    note: "Notatka (Markdown)",
     commandApplied: "Agent ustawił wykres",
     skipped: "Pominięto",
   },

@@ -24,6 +24,7 @@ import {
 import type { MarketDataSource } from "../data/source";
 import { readChartColors, type ChartColors } from "@tradingcenter/chart";
 import { DrawingCard } from "./DrawingCard";
+import { DrawingNoteDialog } from "./DrawingNoteDialog";
 import {
   MAX_VISIBLE_BARS,
   MIN_VISIBLE_BARS,
@@ -160,11 +161,17 @@ export function Chart({
     [allObjects],
   );
 
-  // State of the *screen*, and of this slot's screen alone — not of the instrument. Two slots showing
-  // US100 show the same objects, and the operator points at one of them in one of the slots.
-  const [selected, setSelected] = useState<{ id: number; at: { x: number; y: number } | null } | null>(
-    null,
-  );
+  // This slot's screen, not the instrument's. `view` is fixed when the object is picked, so a note the agent writes
+  // meanwhile does not swap the card the operator is typing in for the dialog.
+  const [selected, setSelected] = useState<{
+    id: number;
+    at: { x: number; y: number } | null;
+    view: "card" | "note" | "writing-note";
+  } | null>(null);
+  const allObjectsRef = useRef(allObjects);
+  useEffect(() => {
+    allObjectsRef.current = allObjects;
+  }, [allObjects]);
   const selectedId = selected?.id ?? null;
   // From the whole list, not from what is drawn: hiding the picked object leaves its card open with the
   // button flipped, because the nearest way to undo has to be where the action happened.
@@ -361,7 +368,8 @@ export function Chart({
         setSelected(null);
         return;
       }
-      setSelected({ id, at: param.point ? { x: param.point.x, y: param.point.y } : null });
+      const noted = allObjectsRef.current.some((drawing) => drawing.id === id && drawing.note !== null);
+      setSelected({ id, at: param.point ? { x: param.point.x, y: param.point.y } : null, view: noted ? "note" : "card" });
     };
 
     chart.subscribeClick(onClick);
@@ -614,7 +622,7 @@ export function Chart({
         selectedId={selectedId}
         // Picked from the list, so there is no click on the chart to sit beside — the
         // card takes its own corner (`DrawingCard.cardPosition`).
-        onSelectDrawing={(id) => setSelected(id === null ? null : { id, at: null })}
+        onSelectDrawing={(id) => setSelected(id === null ? null : { id, at: null, view: "card" })}
         feed={feed}
         older={older}
       />
@@ -641,12 +649,26 @@ export function Chart({
             />
           </div>
         )}
-        {drawings && selectedDrawing && (
+        {drawings && selectedDrawing && selected && selected.view !== "card" && (
+          <DrawingNoteDialog
+            // Keyed by the object: an editor opened for one must not carry its typed fields onto the next one picked.
+            key={selectedDrawing.id}
+            drawing={selectedDrawing}
+            drawings={drawings}
+            editing={selected.view === "writing-note" && selectedDrawing.note === null}
+            onClose={() => setSelected(null)}
+          />
+        )}
+        {drawings && selectedDrawing && selected?.view === "card" && (
           <DrawingCard
+            key={selectedDrawing.id}
             drawing={selectedDrawing}
             drawings={drawings}
             at={selected?.at ?? null}
             onClose={() => setSelected(null)}
+            onOpenNote={() =>
+              setSelected((current) => current && { ...current, view: selectedDrawing.note === null ? "writing-note" : "note" })
+            }
           />
         )}
         <FeedOverlay feed={feed} symbol={symbol} resolution={resolution} />

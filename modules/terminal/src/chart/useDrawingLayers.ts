@@ -4,11 +4,12 @@ import type { AgentChartDrawing } from "../agent/agentApi";
 import { RayPrimitive } from "@tradingcenter/chart";
 import { TrendlinePrimitive, type DrawnTrendline } from "@tradingcenter/chart";
 import { ZonePrimitive } from "@tradingcenter/chart";
+import { SpanPrimitive, drawingCaption } from "@tradingcenter/chart";
 import { drawingColorFor, drawingColorFromToken, readChartColors, type ChartColors } from "@tradingcenter/chart";
 import type { Emphasis, MarkPalette } from "@tradingcenter/chart";
 
 /**
- * The objects standing on this instrument — levels, zones and trendlines — on primitives and a lifecycle
+ * The objects standing on this instrument — levels, zones, trendlines and time spans — on primitives and a lifecycle
  * of their own, and on three triggers that must not be one: the list, the newest close, the picked-out id.
  */
 export function useDrawingLayers({
@@ -30,7 +31,7 @@ export function useDrawingLayers({
   // Deliberately not the indicator maps above: that cleanup detaches whatever it does not recognise, and
   // a resolution change empties its results (design.md, "Rysunki i wskaźniki dzielą prymitywy, ale nie cykl życia").
   const drawingPrimitivesRef = useRef<
-    Map<number, RayPrimitive | ZonePrimitive | TrendlinePrimitive>
+    Map<number, RayPrimitive | ZonePrimitive | TrendlinePrimitive | SpanPrimitive>
   >(new Map());
   // The newest close, for a primitive built after the last candle arrived — the effect
   // that pushes it to the others runs on a different trigger than the one that builds them.
@@ -61,6 +62,25 @@ export function useDrawingLayers({
       const marks = { weight: "drawing" as const, objectId: String(drawing.id), palette };
       const existing = drawingPrimitivesRef.current.get(drawing.id);
       const geometry = drawing.geometry;
+      const label = drawingCaption(drawing.label, drawing.note !== null);
+
+      if (geometry.kind === "span") {
+        const span = existing instanceof SpanPrimitive ? existing : new SpanPrimitive(color, marks);
+        if (span !== existing) {
+          if (existing) priceSeries.detachPrimitive(existing);
+          priceSeries.attachPrimitive(span);
+          drawingPrimitivesRef.current.set(drawing.id, span);
+        }
+        span.setColor(color);
+        span.setSpans([
+          {
+            start: geometry.start as UTCTimestamp,
+            end: geometry.end === null ? null : (geometry.end as UTCTimestamp),
+            label,
+          },
+        ]);
+        return;
+      }
 
       if (geometry.kind === "level") {
         const ray = existing instanceof RayPrimitive ? existing : new RayPrimitive(color, marks);
@@ -74,7 +94,7 @@ export function useDrawingLayers({
         // Epoch 0 rather than the oldest drawn bar's time: `timeToX` snaps a moment with no bar to the
         // nearest one, so this follows the left edge as the pager reaches back instead of freezing at it.
         const from = geometry.at ?? 0;
-        ray.setLevels([{ time: from as UTCTimestamp, price: geometry.price, label: drawing.label }]);
+        ray.setLevels([{ time: from as UTCTimestamp, price: geometry.price, label }]);
         return;
       }
 
@@ -98,7 +118,7 @@ export function useDrawingLayers({
             top: geometry.top,
             bottom: geometry.bottom,
             direction: null,
-            label: drawing.label,
+            label,
           },
         ]);
         return;
@@ -118,7 +138,7 @@ export function useDrawingLayers({
         to: geometry.b.time as UTCTimestamp,
         fromPrice: geometry.a.price,
         toPrice: geometry.b.price,
-        label: drawing.label,
+        label,
         color: null,
       };
       line.setLines([drawn]);

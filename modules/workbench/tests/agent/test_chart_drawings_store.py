@@ -9,7 +9,7 @@ import asyncpg
 import pytest
 
 from agent import store
-from agent.models import ChartLevel, ChartTrendline, ChartTrendlinePoint, ChartZone
+from agent.models import ChartLevel, ChartSpan, ChartTrendline, ChartTrendlinePoint, ChartZone
 
 pytestmark = pytest.mark.db
 
@@ -320,3 +320,109 @@ async def test_count_counts_hidden_drawings_too(db) -> None:
     await store.set_drawings_hidden(db, symbol="US100", ids=[written[0].id], hidden=True)
 
     assert await store.count_drawings(db, symbol="US100") == 2
+
+
+async def test_a_span_survives_the_round_trip_without_a_price(db) -> None:
+    session_id = await _session(db)
+    start = datetime(2026, 12, 9, 0, 0, tzinfo=UTC)
+    end = datetime(2026, 12, 10, 0, 0, tzinfo=UTC)
+    await store.add_drawings(
+        db,
+        session_id=session_id,
+        symbol="US100",
+        geometries=[ChartSpan(start=start, end=end, label="FOMC", note="**Decyzja:** bez zmian")],
+    )
+
+    [read] = await store.list_drawings(db, symbol="US100")
+    assert isinstance(read.geometry, ChartSpan)
+    assert (read.geometry.start, read.geometry.end) == (start, end)
+    assert read.geometry.note == "**Decyzja:** bez zmian"
+    row = await db.fetchrow("SELECT price_a, price_b FROM chart_drawings WHERE id = $1", read.id)
+    assert (row["price_a"], row["price_b"]) == (None, None)
+
+
+async def test_a_span_ending_before_it_starts_is_refused_by_the_database(db) -> None:
+    session_id = await _session(db)
+    same = datetime(2026, 12, 9, 14, 30, tzinfo=UTC)
+
+    with pytest.raises(asyncpg.CheckViolationError):
+        await store.add_drawings(
+            db, session_id=session_id, symbol="US100", geometries=[ChartSpan(start=same, end=same)]
+        )
+
+
+@pytest.mark.parametrize(
+    ("kind", "price_a"),
+    [("span", 21500.0), ("level", None), ("zone", None), ("trendline", None)],
+)
+async def test_a_price_is_what_separates_a_span_from_the_other_shapes(db, kind, price_a) -> None:
+    # A span with a price, or a priced shape without one — the column went nullable, the shapes did not.
+    with pytest.raises(asyncpg.CheckViolationError):
+        await db.execute(
+            "INSERT INTO chart_drawings (symbol, kind, time_a, price_a, time_b, price_b) VALUES ($1, $2, $3, $4, $5, $6)",
+            "US100",
+            kind,
+            datetime(2026, 12, 9, tzinfo=UTC),
+            price_a,
+            datetime(2026, 12, 10, tzinfo=UTC) if kind in ("zone", "trendline") else None,
+            21600.0 if kind in ("zone", "trendline") else None,
+        )
+
+
+async def test_a_note_past_its_limit_is_refused_by_the_database(db) -> None:
+    session_id = await _session(db)
+
+    with pytest.raises(asyncpg.CheckViolationError):
+        await store.add_drawings(
+            db,
+            session_id=session_id,
+            symbol="US100",
+            geometries=[ChartLevel(price=21500.0, note="x" * (store.MAX_NOTE_CHARS + 1))],
+        )
+
+
+async def test_a_note_is_written_and_taken_away_keeping_the_drawing(db) -> None:
+    session_id = await _session(db)
+    [written] = await store.add_drawings(
+        db, session_id=session_id, symbol="US100", geometries=[ChartLevel(price=21500.0, label="CPI")]
+    )
+
+    noted = await store.update_drawing(
+        db, drawing_id=written.id, price_a=None, price_b=None, label=None, set_note=True, note="odczyt 3,1%"
+    )
+    assert noted is not None and noted.geometry.note == "odczyt 3,1%"
+    kept = await store.update_drawing(db, drawing_id=written.id, price_a=None, price_b=None, label=None)
+    assert kept is not None and kept.geometry.note == "odczyt 3,1%"
+    cleared = await store.update_drawing(
+        db, drawing_id=written.id, price_a=None, price_b=None, label=None, set_note=True, note=None
+    )
+    assert cleared is not None
+    assert cleared.geometry.note is None
+    assert (cleared.id, cleared.created_at, cleared.geometry.label) == (written.id, written.created_at, "CPI")
+
+
+async def test_update_moves_a_spans_end(db) -> None:
+    session_id = await _session(db)
+    start = datetime(2026, 12, 9, tzinfo=UTC)
+    [written] = await store.add_drawings(
+        db, session_id=session_id, symbol="US100", geometries=[ChartSpan(start=start)]
+    )
+    later = datetime(2026, 12, 10, tzinfo=UTC)
+
+    moved = await store.update_drawing(
+        db, drawing_id=written.id, price_a=None, price_b=None, label=None, time_b=later
+    )
+    assert moved is not None and isinstance(moved.geometry, ChartSpan)
+    assert (moved.geometry.start, moved.geometry.end) == (start, later)
+
+
+async def test_set_notes_ignores_an_id_belonging_to_another_symbol(db) -> None:
+    session_id = await _session(db)
+    [ours] = await store.add_drawings(db, session_id=session_id, symbol="US100", geometries=[ChartLevel(price=1.0)])
+    [theirs] = await store.add_drawings(db, session_id=session_id, symbol="GOLD", geometries=[ChartLevel(price=2.0)])
+
+    written = await store.set_drawing_notes(db, symbol="US100", notes={ours.id: "a", theirs.id: "b"})
+
+    assert written == [ours.id]
+    [gold] = await store.list_drawings(db, symbol="GOLD")
+    assert gold.geometry.note is None

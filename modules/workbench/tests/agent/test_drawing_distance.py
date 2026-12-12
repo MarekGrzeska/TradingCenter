@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from agent import store
-from agent.models import ChartLevel, ChartTrendline, ChartTrendlinePoint, ChartZone
+from agent.models import ChartLevel, ChartSpan, ChartTrendline, ChartTrendlinePoint, ChartZone
 from agent.tools import ToolOutcome, ToolOutcomeKind
 from agent.tools.drawing_distance import line_at, measure
 from alerts import conditions
@@ -84,15 +84,18 @@ async def test_the_catalogue_offers_the_distance_with_its_numbers_and_a_hidden_d
 
 
 @pytest.mark.db
-async def test_a_drawing_that_is_gone_or_another_instruments_is_refused(db, pool) -> None:
+async def test_a_drawing_that_is_gone_another_instruments_or_a_span_is_refused(db, pool) -> None:
     on_eurusd = await _drawn(db, "EURUSD", ChartLevel(price=1.10))
+    on_span = await _drawn(db, "US100", ChartSpan(start=MONDAY))
     tools = AlertTools({"chart": build_alert_server(pool, Archive())})
 
     gone = await tools.call("drawing_distance", {"symbol": "US100", "drawing_id": 999})
     elsewhere = await tools.call("drawing_distance", {"symbol": "US100", "drawing_id": on_eurusd})
+    a_span = await tools.call("drawing_distance", {"symbol": "US100", "drawing_id": on_span})
 
     assert gone.kind == "refused" and "there is no drawing 999" in gone.text
     assert elsewhere.kind == "refused" and "stands on EURUSD" in elsewhere.text
+    assert a_span.kind == "refused" and "time span has no price" in a_span.text
 
 
 @pytest.mark.db

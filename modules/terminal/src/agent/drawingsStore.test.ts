@@ -15,6 +15,7 @@ function level(
     geometry: { kind: "level", price, at: null },
     label: null,
     color: null,
+    note: null,
     hidden,
     createdAt: 1767398400,
     updatedAt: 1767398400,

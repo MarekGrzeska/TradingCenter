@@ -27,7 +27,8 @@ from . import tool_surface
 from .config import Settings
 
 INSTRUCTIONS = (
-    "The objects drawn on the operator's charts: levels, zones and trend lines, one set per instrument, "
+    "The objects drawn on the operator's charts: levels, zones, trend lines and time spans, each with an optional "
+    "note, one set per instrument, "
     "shown on every chart of that symbol in the terminal and kept until removed. The same drawings the "
     "conversation makes and reads. Read them with list_chart_drawings before removing or hiding anything."
 )
@@ -46,8 +47,9 @@ def build_chart_server(pool: asyncpg.Pool, archive: Any) -> FastMCP:
             remove: list[int] | None = None,
             hide: list[int] | None = None,
             show: list[int] | None = None,
+            annotate: list[dict[str, Any]] | None = None,
         ) -> str:
-            arguments = {"symbol": symbol, "add": add, "remove": remove, "hide": hide, "show": show}
+            arguments = {"symbol": symbol, "add": add, "remove": remove, "hide": hide, "show": show, "annotate": annotate}
             # No session: a drawing made from outside belongs to no conversation, which the column already allows.
             return _answer(await draw.call(arguments, session_id=None))
 
@@ -66,7 +68,7 @@ def build_chart_server(pool: asyncpg.Pool, archive: Any) -> FastMCP:
             description=LIST_DRAWINGS_TOOL.description,
             annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True),
         )
-        # The conversation's own schemas rather than the signatures': `add` is a union of three shapes, each with
+        # The conversation's own schemas rather than the signatures': `add` is a union of four shapes, each with
         # its own field names, and a client handed `list[object]` would not know them.
         schemas = {d.name: d.input_schema for d in (DRAW_TOOL, LIST_DRAWINGS_TOOL)}
         for tool in mcp._tool_manager.list_tools():
