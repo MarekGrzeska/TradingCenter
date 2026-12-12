@@ -123,10 +123,12 @@ export class RayPrimitive extends MarkPrimitive<RayRenderItem> {
   setLevels(levels: readonly RayLevel[]): void {
     this.levels = levels;
     this.rebuildAxisViews();
+    this.repaint();
   }
 
   setColor(color: string): void {
     this.color = color;
+    this.repaint();
   }
 
   /**

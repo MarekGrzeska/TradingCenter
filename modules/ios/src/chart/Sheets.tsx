@@ -1,5 +1,5 @@
-// The three sheets the chart opens: the instruments (with a search), the indicators (chosen from the archive's catalogue,
-// params edited as numbers) and one drawing (its prices and label, saved or deleted through the drawings contract).
+// The chart's three sheets: instruments (with a search), indicators (from the archive's catalogue) and one drawing
+// (its prices or moments, label and note, saved or deleted through the drawings contract).
 import { useState, type ReactNode } from "react";
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Button } from "../components/ui.tsx";
@@ -7,7 +7,8 @@ import type { components } from "../data/contract.agent.generated.ts";
 import { defaultParams, newKey, type CatalogueEntry, type Selection } from "../market/indicators.ts";
 import { t } from "../strings.ts";
 import { colors, radius, space, type } from "../theme.ts";
-import { editToPatch, priceFields, type Drawing } from "./drawings.ts";
+import { Markdown } from "../agent/Markdown.tsx";
+import { editToPatch, momentText, priceFields, timeFields, type Drawing } from "./drawings.ts";
 
 /** `scroll` false for a sheet that holds a list of its own: a list inside a scroller loses its virtualization. */
 export function Sheet({ title, onClose, children, scroll = true }: { title: string; onClose(): void; children: ReactNode; scroll?: boolean }) {
@@ -163,8 +164,12 @@ export function DrawingSheet({
   onClose(): void;
 }) {
   const fields = priceFields(drawing);
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.role, String(f.value)])));
+  const moments = timeFields(drawing);
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries([...fields.map((f) => [f.role, String(f.value)]), ...moments.map((f) => [f.role, momentText(f.value)])]),
+  );
   const [label, setLabel] = useState(drawing.label ?? "");
+  const [note, setNote] = useState(drawing.note ?? "");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -183,6 +188,17 @@ export function DrawingSheet({
 
   return (
     <Sheet title={drawing.label ?? `${drawing.geometry.kind} #${drawing.id}`} onClose={onClose}>
+      {drawing.note === null ? null : (
+        <View style={{ backgroundColor: colors.surface2, borderRadius: radius.small, padding: space.m }}>
+          <Markdown text={drawing.note} />
+        </View>
+      )}
+      {moments.map((field) => (
+        <View key={field.role}>
+          <Text style={{ ...type.small, color: colors.muted }}>{field.label}</Text>
+          <TextInput accessibilityLabel={field.label} placeholder="RRRR-MM-DD GG:MM" value={values[field.role] ?? ""} onChangeText={(v) => setValues({ ...values, [field.role]: v })} style={fieldStyle} />
+        </View>
+      ))}
       {fields.map((field) => (
         <View key={field.role}>
           <Text style={{ ...type.small, color: colors.muted }}>{field.label}</Text>
@@ -193,6 +209,10 @@ export function DrawingSheet({
         <Text style={{ ...type.small, color: colors.muted }}>{t.chart.label}</Text>
         <TextInput accessibilityLabel={t.chart.label} value={label} onChangeText={setLabel} style={fieldStyle} />
       </View>
+      <View>
+        <Text style={{ ...type.small, color: colors.muted }}>{t.chart.note}</Text>
+        <TextInput accessibilityLabel={t.chart.note} multiline value={note} onChangeText={setNote} style={{ ...fieldStyle, minHeight: 96, textAlignVertical: "top" }} />
+      </View>
       {problem === null ? null : <Text accessibilityRole="alert" style={{ color: colors.down }}>{problem}</Text>}
       <View style={{ flexDirection: "row", gap: space.m }}>
         <View style={{ flex: 1 }}>
@@ -200,7 +220,7 @@ export function DrawingSheet({
             label={t.chart.save}
             disabled={busy}
             onPress={() => {
-              const edit = editToPatch(drawing, values, label);
+              const edit = editToPatch(drawing, values, label, note);
               if (!edit.ok) return setProblem(edit.reason);
               if (Object.keys(edit.patch).length === 0) return onClose();
               void run(() => onSave(edit.patch));

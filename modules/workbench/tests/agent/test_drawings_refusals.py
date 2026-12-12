@@ -105,6 +105,36 @@ def _tool() -> DrawOnChartTool:
             # sending the model after a wrong id rather than at its own two lists.
             id="removing and hiding one id at once is refused by name",
         ),
+        pytest.param(
+            {"symbol": "US100", "add": [{"kind": "span", "start": "2026-12-09T14:30:00Z", "end": "2026-12-09T14:30:00Z"}]},
+            ["ends before it starts", "2026-12-09T14:30:00+00:00"],
+            id="a span whose end is not after its start names both moments",
+        ),
+        pytest.param(
+            {"symbol": "US100", "add": [{"kind": "span", "start": "2026-12-09T00:00:00Z", "price": 21500.0}]},
+            ["carries no price", "`price`"],
+            id="a span given a price",
+        ),
+        pytest.param(
+            {"symbol": "US100", "add": [{"kind": "span"}]},
+            ["`start`"],
+            id="a span without a start",
+        ),
+        pytest.param(
+            {"symbol": "US100", "add": [{"kind": "level", "price": 21500.0, "note": "x" * 4001}]},
+            ["4001", "4000"],
+            id="a note past its limit says how many characters are allowed",
+        ),
+        pytest.param(
+            {"symbol": "US100", "remove": [7], "annotate": [{"id": 7, "note": "CPI"}]},
+            ["#7", "`remove`", "`annotate`"],
+            id="removing and annotating one id at once is refused by name",
+        ),
+        pytest.param(
+            {"symbol": "US100", "annotate": [{"id": 7}]},
+            ["`id` and a `note`"],
+            id="an annotation without a note",
+        ),
     ],
 )
 async def test_a_call_that_cannot_be_carried_out_is_refused_in_a_sentence(
@@ -135,3 +165,11 @@ def test_the_tool_offers_hide_and_show_beside_remove() -> None:
     assert {"add", "remove", "hide", "show"} <= properties.keys()
     # The one distinction the model has to carry away from this schema.
     assert "without deleting" in properties["hide"]["description"]
+
+
+def test_every_shape_offers_a_note_and_annotate_takes_one() -> None:
+    properties = DRAW_TOOL.input_schema["properties"]
+    shapes = properties["add"]["items"]["oneOf"]
+    assert [shape["properties"]["kind"]["const"] for shape in shapes] == ["level", "zone", "trendline", "span"]
+    assert all("note" in shape["properties"] for shape in shapes)
+    assert properties["annotate"]["items"]["required"] == ["id", "note"]

@@ -1,4 +1,4 @@
-"""Levels, zones and trend lines left on an instrument — objects, not a log."""
+"""Levels, zones, trend lines and time spans left on an instrument — objects, not a log."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from ..models import (
     ChartDrawing,
     ChartDrawingGeometry,
     ChartLevel,
+    ChartSpan,
     ChartTrendline,
     ChartTrendlinePoint,
     ChartZone,
@@ -30,7 +31,7 @@ MAX_DRAWING_ID = 2**63 - 1
 
 _SELECT_DRAWING_COLUMNS = (
     "id, symbol, session_id, kind, time_a, price_a, time_b, price_b, label, color, "
-    "hidden, created_at, updated_at"
+    "note, hidden, created_at, updated_at"
 )
 
 _SELECT_DRAWINGS_BY_SYMBOL = f"""
@@ -44,8 +45,8 @@ _COUNT_DRAWINGS_BY_SYMBOL = "SELECT count(*) AS n FROM chart_drawings WHERE symb
 
 _INSERT_DRAWING = f"""
     INSERT INTO chart_drawings
-        (session_id, symbol, kind, time_a, price_a, time_b, price_b, label, color)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        (session_id, symbol, kind, time_a, price_a, time_b, price_b, label, color, note)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
     RETURNING {_SELECT_DRAWING_COLUMNS}
 """
 
@@ -76,6 +77,10 @@ _UPDATE_DRAWING = f"""
            price_b = COALESCE($3, price_b),
            label = COALESCE($4, label),
            hidden = COALESCE($5, hidden),
+           time_a = COALESCE($6, time_a),
+           time_b = COALESCE($7, time_b),
+           -- A flag rather than COALESCE: taking a note away is a correction too, and NULL cannot say it.
+           note = CASE WHEN $8 THEN $9 ELSE note END,
            updated_at = now()
      WHERE id = $1
     RETURNING {_SELECT_DRAWING_COLUMNS}
@@ -91,15 +96,25 @@ _SET_DRAWINGS_HIDDEN = """
 """
 
 
+_SET_DRAWING_NOTE = """
+    UPDATE chart_drawings
+       SET note = $3, updated_at = now()
+     WHERE symbol = $1 AND id = $2
+    RETURNING id
+"""
+
+
 def _geometry_to_columns(
     geometry: ChartDrawingGeometry,
-) -> tuple[str, datetime | None, float, datetime | None, float | None]:
+) -> tuple[str, datetime | None, float | None, datetime | None, float | None]:
     """The domain shape, flattened to the four columns the database actually has — the mirror of
     `_geometry_from_row` below. `kind` says which fields the other three mean."""
     if isinstance(geometry, ChartLevel):
         return "level", geometry.at, geometry.price, None, None
     if isinstance(geometry, ChartZone):
         return "zone", geometry.from_, geometry.bottom, geometry.to, geometry.top
+    if isinstance(geometry, ChartSpan):
+        return "span", geometry.start, None, geometry.end, None
     return "trendline", geometry.a.time, geometry.a.price, geometry.b.time, geometry.b.price
 
 
@@ -114,6 +129,8 @@ def _geometry_from_row(row: asyncpg.Record) -> ChartDrawingGeometry:
             a=ChartTrendlinePoint(time=row["time_a"], price=row["price_a"]),
             b=ChartTrendlinePoint(time=row["time_b"], price=row["price_b"]),
         )
+    if kind == "span":
+        return ChartSpan(start=row["time_a"], end=row["time_b"])
     raise ValueError(f"unknown drawing kind in storage: {kind!r}")
 
 
@@ -122,7 +139,7 @@ def _drawing_from_row(row: asyncpg.Record) -> ChartDrawing:
         id=row["id"],
         symbol=row["symbol"],
         session_id=row["session_id"],
-        geometry=_geometry_from_row(row).model_copy(update={"label": row["label"], "color": row["color"]}),
+        geometry=_geometry_from_row(row).model_copy(update={"label": row["label"], "color": row["color"], "note": row["note"]}),
         hidden=row["hidden"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -165,6 +182,7 @@ async def add_drawings(
             price_b,
             geometry.label,
             geometry.color,
+            geometry.note,
         )
         written.append(_drawing_from_row(row))
     return written
@@ -204,10 +222,16 @@ async def update_drawing(
     price_b: float | None,
     label: str | None,
     hidden: bool | None = None,
+    time_a: datetime | None = None,
+    time_b: datetime | None = None,
+    set_note: bool = False,
+    note: str | None = None,
 ) -> ChartDrawing | None:
-    """`None` on any field leaves it as it is — the same convention `PatchSessionIn` uses. `conn.fetchrow`,
-    not `fetch_one`: an id nobody has is an expected outcome here, not a broken invariant."""
-    row = await conn.fetchrow(_UPDATE_DRAWING, drawing_id, price_a, price_b, label, hidden)
+    """`None` leaves a field as it is, except `note`, which `set_note` writes even as `None`. `fetchrow`, not
+    `fetch_one`: an id nobody has is an expected outcome here, not a broken invariant."""
+    row = await conn.fetchrow(
+        _UPDATE_DRAWING, drawing_id, price_a, price_b, label, hidden, time_a, time_b, set_note, note
+    )
     return None if row is None else _drawing_from_row(row)
 
 
@@ -218,3 +242,13 @@ async def set_drawings_hidden(
     keeps its id, its moment and its geometry, so showing it again gives back exactly what was there."""
     rows = await conn.fetch(_SET_DRAWINGS_HIDDEN, symbol, list(ids), hidden)
     return [row["id"] for row in rows]
+
+
+async def set_drawing_notes(conn: Conn, *, symbol: str, notes: dict[int, str | None]) -> list[int]:
+    """The ids whose note was written — same contract as `remove_drawings`. One statement per id: each carries
+    its own text, and `annotate` lists are as short as `add` lists."""
+    written: list[int] = []
+    for drawing_id, note in notes.items():
+        if await conn.fetchval(_SET_DRAWING_NOTE, symbol, drawing_id, note) is not None:
+            written.append(drawing_id)
+    return written

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button } from "./Button";
 
@@ -44,16 +44,18 @@ export function ModalShell({
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // Read at the first render, before a child's `autoFocus` moves focus inside: closing gives it back there, or the
+  // operator lands at the top of the document and a keyboard walk through the table starts over.
+  const [opener] = useState(() => document.activeElement);
 
   useEffect(() => {
-    // Where focus was before this opened, so it can be given back — otherwise closing drops the operator at the top
-    // of the document and a keyboard walk through the table starts over.
-    const opener = document.activeElement;
-    panelRef.current?.focus();
+    const panel = panelRef.current;
+    // A field inside that took focus itself is where the operator is meant to type; the panel would take it away.
+    if (panel && !panel.contains(document.activeElement)) panel.focus();
     return () => {
       if (opener instanceof HTMLElement) opener.focus();
     };
-  }, []);
+  }, [opener]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {

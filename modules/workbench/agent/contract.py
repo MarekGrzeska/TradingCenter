@@ -12,12 +12,14 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_va
 
 from .claude_code import CLAUDE_CODE_DISPLAY_NAME, CLAUDE_CODE_MODEL_ID, Engine, engine_of
 from .models import (
+    MAX_NOTE_CHARS,
     ChartCommand,
     ChartDrawing,
     ChartFocus,
     ChartIndicator,
     ChartLevel,
     ChartSnapshot,
+    ChartSpan,
     ChartZone,
     Message,
     PromptRevision,
@@ -353,8 +355,17 @@ class ChartTrendlineOut(BaseModel):
     b: ChartPointOut
 
 
+class ChartSpanOut(BaseModel):
+    """A stretch of time with no price. `start`/`end` rather than the zone's `from`/`to`: `from` needs an alias in
+    Python, and a span's pair is the whole shape rather than an optional bound on one."""
+
+    kind: Literal["span"] = "span"
+    start: datetime
+    end: datetime | None
+
+
 ChartGeometryOut = Annotated[
-    ChartLevelOut | ChartZoneOut | ChartTrendlineOut, Field(discriminator="kind")
+    ChartLevelOut | ChartZoneOut | ChartTrendlineOut | ChartSpanOut, Field(discriminator="kind")
 ]
 
 
@@ -367,6 +378,8 @@ class ChartDrawingOut(BaseModel):
     geometry: ChartGeometryOut
     label: str | None
     color: str | None
+    # Markdown, read whole on a click; null when the drawing carries none.
+    note: str | None
     # Whether the chart draws it. A hidden drawing is published like any other: the list in the terminal
     # is the only way back to it, and a read that left it out would hide it for good.
     hidden: bool
@@ -383,6 +396,8 @@ class ChartDrawingOut(BaseModel):
             shape = ChartZoneOut(
                 top=geometry.top, bottom=geometry.bottom, from_=geometry.from_, to=geometry.to
             )
+        elif isinstance(geometry, ChartSpan):
+            shape = ChartSpanOut(start=geometry.start, end=geometry.end)
         else:
             shape = ChartTrendlineOut(
                 a=ChartPointOut(time=geometry.a.time, price=geometry.a.price),
@@ -394,6 +409,7 @@ class ChartDrawingOut(BaseModel):
             geometry=shape,
             label=geometry.label,
             color=geometry.color,
+            note=geometry.note,
             hidden=drawing.hidden,
             created_at=drawing.created_at,
             updated_at=drawing.updated_at,
@@ -401,15 +417,22 @@ class ChartDrawingOut(BaseModel):
 
 
 class PatchDrawingIn(BaseModel):
-    """What the operator may correct by hand: the prices and the caption. Not `kind` and not `symbol` — a
-    level that became a zone is a different drawing. One field per price *role*, not per column."""
+    """What the operator may correct by hand: the prices, a span's moments, the caption and the note. Not `kind` and
+    not `symbol` — a level that became a zone is a different drawing. One field per *role*, not per column."""
 
     price: float | None = Field(default=None, description="a level's price")
     top: float | None = Field(default=None, description="a zone's upper price")
     bottom: float | None = Field(default=None, description="a zone's lower price")
     a_price: float | None = Field(default=None, description="a trend line's first price")
     b_price: float | None = Field(default=None, description="a trend line's second price")
+    start: datetime | None = Field(default=None, description="a span's start")
+    end: datetime | None = Field(default=None, description="a span's end; a span without one cannot be given one here")
     label: str | None = None
+    note: str | None = Field(
+        default=None,
+        max_length=MAX_NOTE_CHARS,
+        description=f"Markdown up to {MAX_NOTE_CHARS} characters; an empty string takes the note away",
+    )
     # Hiding is a correction of the drawing like any other, so it rides this route. `None` keeps meaning
     # "leave it", which lets a price correction travel without saying anything about visibility.
     hidden: bool | None = None
@@ -421,6 +444,13 @@ class PatchDrawingIn(BaseModel):
             return None
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"{info.field_name} must be a price above zero")
+        return value
+
+    @field_validator("start", "end")
+    @classmethod
+    def _carries_an_offset(cls, value: datetime | None, info: ValidationInfo) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError(f"{info.field_name} must carry a UTC offset, e.g. 2026-12-09T14:30:00Z")
         return value
 
     @field_validator("label")
@@ -447,6 +477,9 @@ class PatchDrawingIn(BaseModel):
                 self.b_price,
                 self.label,
                 self.hidden,
+                self.start,
+                self.end,
+                self.note,
             )
         ):
             raise ValueError("this request changes nothing")

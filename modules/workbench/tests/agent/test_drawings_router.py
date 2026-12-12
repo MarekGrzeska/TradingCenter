@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent import store
-from agent.models import ChartLevel, ChartTrendline, ChartTrendlinePoint, ChartZone
+from agent.models import ChartLevel, ChartSpan, ChartTrendline, ChartTrendlinePoint, ChartZone
 from workbench.app import app
 
 pytestmark = pytest.mark.db
@@ -252,3 +252,41 @@ async def test_hiding_a_drawing_that_is_not_there_is_a_404(db) -> None:
         response = client.patch(f"/drawings/{written.id + 99}", json={"hidden": True})
 
     assert response.status_code == 404
+
+
+async def test_a_span_is_published_with_its_moments_and_its_note_and_its_end_moves(db) -> None:
+    written = await _draw(
+        db,
+        geometry=ChartSpan(start=datetime(2026, 12, 9, tzinfo=UTC), end=datetime(2026, 12, 10, tzinfo=UTC), note="FOMC"),
+    )
+
+    with TestClient(app) as client:
+        [published] = client.get("/drawings", params={"symbol": "US100"}).json()
+        moved = client.patch(f"/drawings/{written.id}", json={"end": "2026-12-11T00:00:00Z", "note": "FOMC, dwa dni"})
+
+    assert published["geometry"] == {"kind": "span", "start": "2026-12-09T00:00:00Z", "end": "2026-12-10T00:00:00Z"}
+    assert published["note"] == "FOMC"
+    assert moved.status_code == 200
+    assert moved.json()["id"] == written.id
+    assert moved.json()["geometry"]["end"] == "2026-12-11T00:00:00Z"
+    assert moved.json()["note"] == "FOMC, dwa dni"
+
+
+async def test_an_empty_note_takes_the_note_away(db) -> None:
+    written = await _draw(db, geometry=ChartLevel(price=21500.0, note="CPI 3,1%"))
+
+    with TestClient(app) as client:
+        corrected = client.patch(f"/drawings/{written.id}", json={"note": ""}).json()
+
+    assert corrected["note"] is None
+    assert corrected["geometry"]["price"] == 21500.0
+
+
+async def test_a_span_s_moments_are_refused_on_a_priced_shape(db) -> None:
+    written = await _draw(db)  # a level
+
+    with TestClient(app) as client:
+        response = client.patch(f"/drawings/{written.id}", json={"start": "2026-12-09T00:00:00Z"})
+
+    assert response.status_code == 422
+    assert "start" in response.json()["detail"]

@@ -154,10 +154,12 @@ export class ZonePrimitive extends MarkPrimitive<ZoneRenderItem> {
   setZones(zones: readonly DrawnZone[]): void {
     this.zones = zones;
     this.rebuildAxisViews();
+    this.repaint();
   }
 
   setColors(colors: ZoneColors): void {
     this.colors = colors;
+    this.repaint();
   }
 
   /** The band's own rectangle is the tolerance — a shape with an area needs no margin

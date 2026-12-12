@@ -129,10 +129,12 @@ export class TrendlinePrimitive extends MarkPrimitive<TrendlineRenderItem> {
   setLines(lines: readonly DrawnTrendline[]): void {
     this.lines = lines;
     this.rebuildAxisViews();
+    this.repaint();
   }
 
   setColor(color: string): void {
     this.color = color;
+    this.repaint();
   }
 
   /** The tolerance band around the segment itself, not around the whole line it lies on:

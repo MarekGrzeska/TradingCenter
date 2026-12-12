@@ -3,12 +3,14 @@ and no POST, because drawing with the mouse is a different change. Nothing here 
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from .. import store
 from ..auth import current_principal
 from ..contract import ChartDrawingOut, PatchDrawingIn
-from ..models import ChartDrawing, ChartLevel, ChartTrendline, ChartZone
+from ..models import ChartDrawing, ChartLevel, ChartSpan, ChartTrendline, ChartZone
 
 router = APIRouter()
 
@@ -24,8 +26,11 @@ async def list_drawings(
     return [ChartDrawingOut.from_drawing(drawing) for drawing in drawings]
 
 
-def _resolve_prices(drawing: ChartDrawing, patch: PatchDrawingIn) -> tuple[float | None, float | None]:
-    """The patch's human-named prices, turned into the two columns storage keeps — and refused when they
+_Columns = tuple[float | None, float | None, datetime | None, datetime | None]
+
+
+def _resolve_geometry(drawing: ChartDrawing, patch: PatchDrawingIn) -> _Columns:
+    """The patch's human-named prices and moments, turned into the columns storage keeps — and refused when they
     name a role this shape does not have. Checked against the drawing as it stands, not the patch alone."""
     geometry = drawing.geometry
 
@@ -40,12 +45,30 @@ def _resolve_prices(drawing: ChartDrawing, patch: PatchDrawingIn) -> tuple[float
                     "level": "`price`",
                     "zone": "`top` and `bottom`",
                     "trendline": "`a_price` and `b_price`",
+                    "span": "`start` and `end`",
                 }[geometry.kind],
             )
 
+    if isinstance(geometry, ChartSpan):
+        reject("price", "top", "bottom", "a_price", "b_price")
+        if patch.end is not None and geometry.end is None:
+            raise HTTPException(
+                422, "this span is a single moment and has no end to move; ask the agent to redraw it as a stretch"
+            )
+        start = patch.start if patch.start is not None else geometry.start
+        end = patch.end if patch.end is not None else geometry.end
+        if end is not None and end <= start:
+            raise HTTPException(
+                422,
+                f"a span's end ({end.isoformat()}) must stay after its start ({start.isoformat()}); "
+                "send both if you mean to move it past itself.",
+            )
+        return None, None, patch.start, patch.end
+
+    reject("start", "end")
     if isinstance(geometry, ChartLevel):
         reject("top", "bottom", "a_price", "b_price")
-        return patch.price, None
+        return patch.price, None, None, None
 
     if isinstance(geometry, ChartZone):
         reject("price", "a_price", "b_price")
@@ -57,11 +80,11 @@ def _resolve_prices(drawing: ChartDrawing, patch: PatchDrawingIn) -> tuple[float
                 f"a zone's top ({top:g}) must stay above its bottom ({bottom:g}); "
                 "send both if you mean to move the band past itself.",
             )
-        return patch.bottom, patch.top
+        return patch.bottom, patch.top, None, None
 
     assert isinstance(geometry, ChartTrendline)
     reject("price", "top", "bottom")
-    return patch.a_price, patch.b_price
+    return patch.a_price, patch.b_price, None, None
 
 
 @router.patch("/drawings/{drawing_id}")
@@ -78,7 +101,7 @@ async def patch_drawing(
         standing = await store.lock_drawing(conn, drawing_id=drawing_id)
         if standing is None:
             raise HTTPException(404, f"no drawing #{drawing_id}")
-        price_a, price_b = _resolve_prices(standing, patch)
+        price_a, price_b, time_a, time_b = _resolve_geometry(standing, patch)
         corrected = await store.update_drawing(
             conn,
             drawing_id=drawing_id,
@@ -86,6 +109,10 @@ async def patch_drawing(
             price_b=price_b,
             label=patch.label,
             hidden=patch.hidden,
+            time_a=time_a,
+            time_b=time_b,
+            set_note=patch.note is not None,
+            note=(patch.note or "").strip() or None,
         )
     # The row is locked for the whole transaction, so it cannot have gone between the
     # read and the write — this is the type narrowing, not a race being handled.

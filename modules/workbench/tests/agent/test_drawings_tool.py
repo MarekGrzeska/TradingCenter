@@ -282,6 +282,7 @@ async def test_the_read_carries_ids_shapes_and_labels(db, pool) -> None:
         "price": 21500.0,
         "label": "weekly high",
         "color": "--color-up",
+        "note": None,
         "hidden": False,
         "created_at": written[0].created_at.isoformat(),
     }
@@ -450,3 +451,71 @@ async def test_the_read_says_which_drawings_are_hidden(db, pool) -> None:
     outcome = await _read(pool).call({"symbol": "US100"})
 
     assert [d["hidden"] for d in json.loads(outcome.text)["drawings"]] == [True, False]
+
+
+async def test_a_span_with_a_note_is_drawn_and_read_back_whole(db, pool) -> None:
+    note = "**Decyzja:** bez zmian\n\nKonferencja o 20:30."
+    outcome = await _draw(pool).call(
+        {
+            "symbol": "US100",
+            "add": [
+                {"kind": "span", "start": "2026-12-09T00:00:00Z", "end": "2026-12-10T00:00:00Z", "label": "FOMC", "note": note},
+                {"kind": "span", "start": "2026-12-10T13:30:00Z", "label": "CPI"},
+            ],
+        },
+        session_id=None,
+    )
+    assert outcome.kind is ToolOutcomeKind.OK, outcome.text
+
+    read = json.loads((await _read(pool).call({"symbol": "US100"})).text)["drawings"]
+    assert {key: read[0][key] for key in ("kind", "start", "end", "note")} == {
+        "kind": "span",
+        "start": "2026-12-09T00:00:00+00:00",
+        "end": "2026-12-10T00:00:00+00:00",
+        "note": note,
+    }
+    assert "price" not in read[0]
+    assert "end" not in read[1] and read[1]["note"] is None
+
+
+async def test_annotate_writes_and_takes_away_a_note_keeping_the_drawing(db, pool) -> None:
+    session = await _session(db)
+    [level] = await store.add_drawings(db, session_id=session.id, symbol="US100", geometries=[ChartLevel(price=21500.0)])
+
+    written = await _draw(pool).call({"symbol": "US100", "annotate": [{"id": level.id, "note": "odczyt 3,1%"}]}, session_id=None)
+    assert written.kind is ToolOutcomeKind.OK, written.text
+    [noted] = await store.list_drawings(db, symbol="US100")
+    assert (noted.id, noted.created_at, noted.geometry.note) == (level.id, level.created_at, "odczyt 3,1%")
+
+    taken = await _draw(pool).call({"symbol": "US100", "annotate": [{"id": level.id, "note": ""}]}, session_id=None)
+    [cleared] = await store.list_drawings(db, symbol="US100")
+    assert cleared.geometry.note is None
+    # The model repeats this to the operator, so a deleted note must not read as a written one.
+    assert f"took the note off #{level.id}" in taken.text and "wrote" not in taken.text
+
+
+async def test_a_note_can_be_written_on_a_drawing_hidden_in_the_same_call(db, pool) -> None:
+    session = await _session(db)
+    [level] = await store.add_drawings(db, session_id=session.id, symbol="US100", geometries=[ChartLevel(price=21500.0)])
+
+    outcome = await _draw(pool).call(
+        {"symbol": "US100", "hide": [level.id], "annotate": [{"id": level.id, "note": "CPI"}]}, session_id=None
+    )
+
+    assert outcome.kind is ToolOutcomeKind.OK, outcome.text
+    [both] = await store.list_drawings(db, symbol="US100")
+    assert (both.hidden, both.geometry.note) == (True, "CPI")
+
+
+async def test_annotating_an_id_that_is_not_there_takes_back_the_whole_call(db, pool) -> None:
+    session = await _session(db)
+    [level] = await store.add_drawings(db, session_id=session.id, symbol="US100", geometries=[ChartLevel(price=21500.0)])
+
+    outcome = await _draw(pool).call(
+        {"symbol": "US100", "hide": [level.id], "annotate": [{"id": level.id + 1000, "note": "x"}]}, session_id=None
+    )
+
+    assert outcome.kind is ToolOutcomeKind.REFUSED
+    assert f"#{level.id + 1000}" in outcome.text
+    [untouched] = await store.list_drawings(db, symbol="US100")
+    assert untouched.hidden is False

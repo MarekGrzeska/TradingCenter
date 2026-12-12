@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ChartDrawings } from "./Chart";
 import { DrawingEditor } from "./DrawingEditor";
+import { NOTE_MARK } from "@tradingcenter/chart";
 import { priceSummary, shapeLabel } from "./drawingFields";
 import { formatInstant } from "../ui/formatTime";
 import { Button } from "../ui/Button";
@@ -109,6 +110,11 @@ export function DrawingList({ drawings, selectedId, onSelect }: DrawingListProps
                     <span className="text-xs text-ink">{priceSummary(drawing)}</span>
                     {drawing.label && (
                       <span className="truncate text-xs text-ink-muted">{drawing.label}</span>
+                    )}
+                    {drawing.note !== null && (
+                      <span className="text-xs text-secondary" title="carries a note" aria-label="carries a note">
+                        {NOTE_MARK}
+                      </span>
                     )}
                     <span className="ml-auto flex gap-1">
                       <Button

@@ -632,6 +632,7 @@ describe("agentApi drawings", () => {
         geometry: { kind: "level", price: 21500, at: 1767430800 },
         label: "weekly high",
         color: "--color-up",
+        note: null,
         hidden: false,
         createdAt: 1767398400,
         updatedAt: 1767398400,
@@ -673,6 +674,28 @@ describe("agentApi drawings", () => {
       a: { time: 1767398400, price: 21000 },
       b: { time: 1767484800, price: 21400 },
     });
+  });
+
+  it("maps a span's two moments and its note, and sends a span's correction as instants", async () => {
+    let body: unknown;
+    server.use(
+      http.get(`${HTTP_BASE}/drawings`, () =>
+        HttpResponse.json([
+          raw({ geometry: { kind: "span", start: "2026-01-03T00:00:00Z", end: null }, note: "**CPI**" }),
+        ]),
+      ),
+      http.patch(`${HTTP_BASE}/drawings/7`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(raw());
+      }),
+    );
+
+    const [drawing] = await api().listDrawings("US100", new AbortController().signal);
+    await api().patchDrawing(7, { start: 1767430800, note: "" }, new AbortController().signal);
+
+    expect(drawing.geometry).toEqual({ kind: "span", start: 1767398400, end: null });
+    expect(drawing.note).toBe("**CPI**");
+    expect(body).toEqual({ start: "2026-01-03T09:00:00.000Z", note: "" });
   });
 
   it("skips a kind it has no shape for rather than dropping the whole read", async () => {

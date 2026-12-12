@@ -76,6 +76,11 @@ export abstract class MarkPrimitive<Item> implements ISeriesPrimitive<Time> {
   setEmphasis(emphasis: Emphasis): void {
     if (this.emphasis === emphasis) return;
     this.emphasis = emphasis;
+    this.repaint();
+  }
+
+  /** Every setter calls this: with the market closed no tick repaints the pane, so an edit would wait for the mouse. */
+  protected repaint(): void {
     this.requestUpdate?.();
   }
 

@@ -16,6 +16,7 @@ import {
 } from "lightweight-charts";
 import {
   candlestickColors,
+  drawingCaption,
   drawingColorFor,
   drawingColorFromToken,
   indicatorColorFromToken,
@@ -28,6 +29,7 @@ import {
   RayPrimitive,
   readChartColors,
   reachesBack,
+  SpanPrimitive,
   toCandlestick,
   TrendlinePrimitive,
   windowStillCovers,
@@ -87,7 +89,7 @@ function restyle(): void {
 }
 
 // ── drawings ────────────────────────────────────────────────────────────────────────────────────────────────────────
-type DrawingPrimitive = RayPrimitive | ZonePrimitive | TrendlinePrimitive;
+type DrawingPrimitive = RayPrimitive | ZonePrimitive | TrendlinePrimitive | SpanPrimitive;
 const drawingPrimitives = new Map<number, DrawingPrimitive>();
 let drawings: DrawingItem[] = [];
 let selected: number | null = null;
@@ -103,11 +105,16 @@ function drawDrawings(): void {
     const color = drawingColorFromToken(c, drawing.color) ?? drawingColorFor(drawing.id, c);
     const marks = { weight: "drawing" as const, objectId: String(drawing.id), palette };
     const geometry = drawing.geometry;
+    const label = drawingCaption(drawing.label, drawing.note != null);
     let primitive: DrawingPrimitive;
-    if (geometry.kind === "level") {
+    if (geometry.kind === "span") {
+      const span = new SpanPrimitive(color, marks);
+      span.setSpans([{ start: geometry.start as UTCTimestamp, end: geometry.end === null ? null : (geometry.end as UTCTimestamp), label }]);
+      primitive = span;
+    } else if (geometry.kind === "level") {
       const ray = new RayPrimitive(color, marks);
       // Epoch 0 when it has no start: the ray follows the left edge as older candles arrive.
-      ray.setLevels([{ time: (geometry.at ?? 0) as UTCTimestamp, price: geometry.price, label: drawing.label }]);
+      ray.setLevels([{ time: (geometry.at ?? 0) as UTCTimestamp, price: geometry.price, label }]);
       primitive = ray;
     } else if (geometry.kind === "zone") {
       const zoneColors = { bullish: color, bearish: color, neutral: color };
@@ -119,7 +126,7 @@ function drawDrawings(): void {
           top: geometry.top,
           bottom: geometry.bottom,
           direction: null,
-          label: drawing.label,
+          label,
         },
       ]);
       primitive = zone;
@@ -131,7 +138,7 @@ function drawDrawings(): void {
           to: geometry.b.time as UTCTimestamp,
           fromPrice: geometry.a.price,
           toPrice: geometry.b.price,
-          label: drawing.label,
+          label,
           color: null,
         },
       ]);

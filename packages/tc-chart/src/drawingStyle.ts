@@ -51,6 +51,23 @@ const CHIP_PAD_Y = 2;
 /** Between the chip's lower edge and the line it belongs to. */
 const CHIP_GAP = 3;
 
+/** How far below the pane's top edge a caption's line has to sit for the plate above it to fit — for a shape
+ *  with no price of its own, which puts its caption at the top. */
+export function chipClearance(ratio: number): number {
+  return (CHIP_FONT_PX + 2 * CHIP_PAD_Y + CHIP_GAP + 2) * ratio;
+}
+
+/** The mark a drawing carrying a note wears in its caption, so the operator sees without clicking that
+ *  there is something to read (`terminal-chart` spec, "Znak notatki"). */
+export const NOTE_MARK = "¶";
+
+/** The caption a drawing is drawn with: its label, marked when it carries a note, and the mark alone in the
+ *  label's place when it has none. One definition for the terminal and the iPhone app's chart page. */
+export function drawingCaption(label: string | null | undefined, hasNote: boolean): string | null {
+  if (!hasNote) return label || null;
+  return label ? `${label} ${NOTE_MARK}` : NOTE_MARK;
+}
+
 export interface StrokeSpec {
   lineWidth: number;
   dash: number[];

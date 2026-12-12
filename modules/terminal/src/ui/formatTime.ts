@@ -180,3 +180,21 @@ export function warsawMidnightEpochSeconds(dateInput: string): number {
   const offsetMinutes = warsawOffsetMinutesAt(utcGuessMs);
   return Math.floor((utcGuessMs - offsetMinutes * 60_000) / 1000);
 }
+
+/** An instant as the `YYYY-MM-DDTHH:mm` a `datetime-local` input holds, in Warsaw wall time like every other
+ *  time the terminal shows. */
+export function warsawDateTimeInput(epochSeconds: number): string {
+  const epochMs = epochSeconds * 1000;
+  return new Date(epochMs + warsawOffsetMinutesAt(epochMs) * 60_000).toISOString().slice(0, 16);
+}
+
+/** The inverse of `warsawDateTimeInput`; `null` for an input that is not a moment. The offset is read twice
+ *  because the first guess can land on the wrong side of a daylight-saving change. */
+export function warsawDateTimeEpochSeconds(input: string): number | null {
+  // Shape first: `Date.parse` is lenient enough to turn fragments of a date into one.
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input)) return null;
+  const wallMs = Date.parse(`${input}:00Z`);
+  if (Number.isNaN(wallMs)) return null;
+  const first = wallMs - warsawOffsetMinutesAt(wallMs) * 60_000;
+  return Math.floor((wallMs - warsawOffsetMinutesAt(first) * 60_000) / 1000);
+}

@@ -8,5 +8,6 @@ export * from "./MarkPrimitive";
 export * from "./RayPrimitive";
 export * from "./TrendlinePrimitive";
 export * from "./ZonePrimitive";
+export * from "./SpanPrimitive";
 export * from "./TimeProfilePrimitive";
 export * from "./liveTail";

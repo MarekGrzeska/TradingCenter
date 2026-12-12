@@ -93,6 +93,25 @@ async def test_a_level_drawn_over_the_wire_reads_back_with_no_conversation_behin
     assert [(d["kind"], d["price"], d["label"]) for d in drawings] == [("level", 27809, "cel 1")]
 
 
+async def test_a_span_and_its_note_travel_over_the_wire(pool) -> None:
+    span = {"kind": "span", "start": "2026-12-09T00:00:00Z", "end": "2026-12-10T00:00:00Z", "label": "FOMC"}
+    drawn, first = await _calls(
+        pool, OPERATOR_APP, ("draw_on_chart", {"symbol": "US100", "add": [span]}), ("list_chart_drawings", {"symbol": "US100"})
+    )
+    [listed] = json.loads(_result(first)["result"]["content"][0]["text"])["drawings"]
+    annotated, second = await _calls(
+        pool,
+        OPERATOR_APP,
+        ("draw_on_chart", {"symbol": "US100", "annotate": [{"id": listed["id"], "note": "bez zmian"}]}),
+        ("list_chart_drawings", {"symbol": "US100"}),
+    )
+
+    assert _result(drawn)["result"]["isError"] is False
+    assert _result(annotated)["result"]["isError"] is False
+    [read] = json.loads(_result(second)["result"]["content"][0]["text"])["drawings"]
+    assert (read["id"], read["kind"], read["note"]) == (listed["id"], "span", "bez zmian")
+
+
 async def test_a_refusal_arrives_as_an_error_the_client_can_read(pool) -> None:
     (answer,) = await _calls(pool, OPERATOR_APP, ("draw_on_chart", {"symbol": "US100"}))
 

@@ -210,6 +210,11 @@ class ChartCommand(BaseModel):
         )
 
 
+# The same number the table's `CHECK` holds: a note is a few paragraphs about why a drawing stands where it does,
+# not a document — that is what artifacts are for.
+MAX_NOTE_CHARS = 4000
+
+
 class ChartLevel(BaseModel):
     """A single price, optionally in effect only from a moment on. `kind` is what the store's four-column
     geometry discriminates on; `at` fills `time_a`, `price` fills `price_a`, and the rest stay null."""
@@ -219,6 +224,7 @@ class ChartLevel(BaseModel):
     at: datetime | None = None
     label: str | None = None
     color: str | None = None
+    note: str | None = None
 
 
 class ChartZone(BaseModel):
@@ -232,6 +238,7 @@ class ChartZone(BaseModel):
     to: datetime | None = None
     label: str | None = None
     color: str | None = None
+    note: str | None = None
 
 
 class ChartTrendlinePoint(BaseModel):
@@ -248,15 +255,28 @@ class ChartTrendline(BaseModel):
     b: ChartTrendlinePoint
     label: str | None = None
     color: str | None = None
+    note: str | None = None
+
+
+class ChartSpan(BaseModel):
+    """A stretch of time with no price — a decision day, a data release. `start` fills `time_a`, `end` fills
+    `time_b`; without an `end` it is one moment, drawn as a vertical line. Both price columns stay null."""
+
+    kind: Literal["span"] = "span"
+    start: datetime
+    end: datetime | None = None
+    label: str | None = None
+    color: str | None = None
+    note: str | None = None
 
 
 # What `draw_on_chart`'s `add` carries in, and what `store.add_drawings` takes — the
 # shape alone, without the identity the database hands out on insert.
-ChartDrawingGeometry = ChartLevel | ChartZone | ChartTrendline
+ChartDrawingGeometry = ChartLevel | ChartZone | ChartTrendline | ChartSpan
 
 
 class ChartDrawing(BaseModel):
-    """One drawing as stored: `geometry`'s own `kind` says which of the three shapes it is. `session_id`
+    """One drawing as stored: `geometry`'s own `kind` says which of the four shapes it is. `session_id`
     is nullable — a drawing outlives the session that made it."""
 
     id: int

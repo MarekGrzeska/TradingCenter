@@ -10,10 +10,14 @@ export type DrawingItem = {
   label: string | null;
   /** A palette token (`--color-drawing-2`); null lets the page pick one from the id. */
   color: string | null;
+  /** Markdown read in the sheet; the page only marks that there is one. */
+  note: string | null;
   geometry:
     | { kind: "level"; price: number; at: number | null }
     | { kind: "zone"; top: number; bottom: number; from: number | null; to: number | null }
-    | { kind: "trendline"; a: { time: number; price: number }; b: { time: number; price: number } };
+    | { kind: "trendline"; a: { time: number; price: number }; b: { time: number; price: number } }
+    /** A stretch of time with no price; `end` null is a single moment. */
+    | { kind: "span"; start: number; end: number | null };
 };
 
 /** One indicator, computed and ready to draw: the catalogue's rendering rules beside the archive's numbers. */

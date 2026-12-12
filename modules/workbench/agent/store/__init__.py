@@ -3,6 +3,7 @@ defect rather than only shortening files: `usage` was written in one place and a
 
 from __future__ import annotations
 
+from ..models import MAX_NOTE_CHARS
 from .chart_commands import chart_state_after, record_chart_command
 from .drawings import (
     MAX_DRAWING_ID,
@@ -14,6 +15,7 @@ from .drawings import (
     list_drawings,
     lock_drawing,
     remove_drawings,
+    set_drawing_notes,
     set_drawings_hidden,
     update_drawing,
 )
@@ -50,6 +52,7 @@ from .usage import (
 __all__ = [
     "MAX_DRAWINGS_PER_SYMBOL",
     "MAX_DRAWING_ID",
+    "MAX_NOTE_CHARS",
     "ContextLine",
     "TakenMessage",
     "add_drawings",
@@ -81,6 +84,7 @@ __all__ = [
     "record_tool_calls",
     "record_usage",
     "remove_drawings",
+    "set_drawing_notes",
     "set_drawings_hidden",
     "set_session_model",
     "set_session_title",

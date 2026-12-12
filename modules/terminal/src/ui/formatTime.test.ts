@@ -6,6 +6,8 @@ import {
   formatInstant,
   formatTickMark,
   todayInWarsaw,
+  warsawDateTimeEpochSeconds,
+  warsawDateTimeInput,
   warsawMidnightEpochSeconds,
 } from "./formatTime";
 
@@ -77,5 +79,15 @@ describe("warsawMidnightEpochSeconds", () => {
 
   it("round-trips with todayInWarsaw's own shape", () => {
     expect(() => warsawMidnightEpochSeconds(todayInWarsaw())).not.toThrow();
+  });
+});
+
+describe("warsawDateTimeInput / warsawDateTimeEpochSeconds", () => {
+  it("round-trips a moment through the input in Warsaw wall time, winter and summer", () => {
+    // 2026-12-09 13:30 UTC is 14:30 in Warsaw (CET); 2026-07-15 12:30 UTC is 14:30 (CEST).
+    expect(warsawDateTimeInput(1796823000)).toBe("2026-12-09T14:30");
+    expect(warsawDateTimeEpochSeconds("2026-12-09T14:30")).toBe(1796823000);
+    expect(warsawDateTimeEpochSeconds("2026-07-15T14:30")).toBe(1784118600);
+    expect(warsawDateTimeEpochSeconds("")).toBeNull();
   });
 });
