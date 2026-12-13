@@ -1,12 +1,15 @@
 import { Button } from "../ui/Button";
-import { NO_RUN_FILTER, runFilterActive, timeframesOf, type RunFilter } from "./order";
+import { groupsOf, NO_RUN_FILTER, runFilterActive, STATUS_LABEL, STATUSES, tagsOf, timeframesOf, type RunFilter } from "./order";
 import { interval } from "./present";
 import type { StrategyItem } from "./strategiesApi";
 
 const input = "rounded border border-border bg-sunken px-2 py-1 text-xs text-ink placeholder:text-ink-faint";
 
-/** The filters above the runs. With one strategy picked its name and interval are already decided, so only the range
- *  and the results are offered. */
+/** The values in use, and the one chosen even when nobody carries it any more — it still narrows the runs. */
+const offered = (inUse: string[], chosen: string) => (chosen === "" || inUse.includes(chosen) ? inUse : [chosen, ...inUse]);
+
+/** The filters above the runs. With one strategy picked its name, interval and labels are already decided, so only the
+ *  range and the results are offered. */
 export function RunFilters({
   filter,
   onChange,
@@ -42,6 +45,34 @@ export function RunFilters({
               </option>
             ))}
           </select>
+          {offered(groupsOf(strategies), filter.group).length > 0 && (
+            <select aria-label="Grupa strategii" className={input} value={filter.group} onChange={set("group")}>
+              <option value="">każda grupa</option>
+              {offered(groupsOf(strategies), filter.group).map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          )}
+          <select aria-label="Stan strategii" className={input} value={filter.status} onChange={set("status")}>
+            <option value="">każdy stan</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABEL[s]}
+              </option>
+            ))}
+          </select>
+          {offered(tagsOf(strategies), filter.tag).length > 0 && (
+            <select aria-label="Tag strategii" className={input} value={filter.tag} onChange={set("tag")}>
+              <option value="">każdy tag</option>
+              {offered(tagsOf(strategies), filter.tag).map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          )}
         </>
       )}
       <label className="flex items-center gap-1" title="zakres backtestu mieści się w tych dniach">

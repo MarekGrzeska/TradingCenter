@@ -6,6 +6,7 @@ import { createAgentActivityStore } from "../agent/agentActivity";
 import { MarketDataError } from "../data/types";
 import { BacktestsView } from "./BacktestsView";
 import { Refused, type ComparedRun, type RunItem, type StrategiesApi, type StrategyItem } from "./strategiesApi";
+import { UNLABELLED } from "../test/strategyLabels";
 
 /** The Backtests tab from the operator's seat: runs of every strategy by name, the form of the one picked, and an absent package. */
 
@@ -21,6 +22,7 @@ const strategy = (id: number, name: string): StrategyItem => ({
   archivedAt: null,
   trials: 1,
   conversationId: null,
+  ...UNLABELLED,
 });
 
 const run = (id: number, strategyId: number): RunItem => ({

@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAgentActivityStore, type AgentActivityStore } from "../agent/agentActivity";
 import type { AgentApi, AgentSession } from "../agent/agentApi";
 import { createAgentChatStore, STORAGE_KEY } from "../agent/agentChatStore";
@@ -10,8 +10,10 @@ import type { AgentStreamEvent } from "../agent/stream";
 import { strategyInView } from "../agent/strategyInView";
 import type { ArchiveAdmin } from "../data/source";
 import { MarketDataError } from "../data/types";
+import { LIST_VIEW_KEY } from "./listView";
 import { StrategiesView } from "./StrategiesView";
-import type { CostProfile, Revision, StrategiesApi, StrategyItem } from "./strategiesApi";
+import { Refused, type CostProfile, type Revision, type StrategiesApi, type StrategyItem } from "./strategiesApi";
+import { UNLABELLED } from "../test/strategyLabels";
 
 /**
  * The tab from the operator's seat: a strategy opens with its summary, an absent package says which setting enables it,
@@ -32,6 +34,7 @@ const item: StrategyItem = {
   archivedAt: null,
   trials: 3,
   conversationId: null,
+  ...UNLABELLED,
 };
 
 const revision = (n: number, name = "US100 pullback"): Revision => ({
@@ -131,6 +134,7 @@ describe("StrategiesView", () => {
     const entry = await screen.findByRole("button", { name: /US100 pullback/ });
     expect(entry).toHaveTextContent("h4");
     expect(entry).not.toHaveTextContent("HOUR_4");
+    expect(entry).toHaveTextContent("agent");
     await userEvent.click(entry);
 
     expect(await screen.findByText("US100, decyzje na zamknięciu świecy h1.")).toBeInTheDocument();
@@ -249,5 +253,73 @@ describe("StrategiesView", () => {
     await userEvent.click(screen.getByRole("button", { name: "Porzuć zmiany" }));
     expect(api.discardDraft).toHaveBeenCalledWith(7, expect.anything());
     await waitFor(() => expect(strategyInView()?.draft).toBeNull());
+  });
+});
+
+describe("StrategiesView labels", () => {
+  beforeEach(() => localStorage.removeItem(LIST_VIEW_KEY));
+
+  const other: StrategyItem = { ...item, id: 8, name: "GOLD breakout", symbol: "GOLD" };
+  const view = (api: StrategiesApi) =>
+    render(<MemoryRouter><StrategiesView api={api} pairs={pairs} activity={createAgentActivityStore()} /></MemoryRouter>);
+
+  it("sets a group for the selected strategies, which move into its section", async () => {
+    const api = fakeApi({ strategies: vi.fn(async () => [item, other]), setLabels: vi.fn(async () => []) });
+    view(api);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "zaznacz US100 pullback" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "zaznacz GOLD breakout" }));
+
+    vi.mocked(api.strategies).mockImplementation(async () => [item, other].map((s) => ({ ...s, group: "Koniec dnia" })));
+    await userEvent.type(screen.getByRole("combobox", { name: "Grupa zaznaczonych" }), "Koniec dnia");
+    await userEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Ustaw grupę" }));
+
+    expect(api.setLabels).toHaveBeenCalledWith([7, 8], { group: "Koniec dnia" }, expect.anything());
+    const section = await screen.findByRole("region", { name: "Koniec dnia" });
+    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("changes only the selected strategies the filters still show", async () => {
+    const api = fakeApi({ strategies: vi.fn(async () => [{ ...item, tags: ["x"] }, other]), setLabels: vi.fn(async () => []) });
+    view(api);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "zaznacz US100 pullback" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "zaznacz GOLD breakout" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filtr tagu" }), "x");
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Stan zaznaczonych" }), "rejected");
+
+    expect(api.setLabels).toHaveBeenCalledWith([7], { status: "rejected" }, expect.anything());
+  });
+
+  it("shows a refusal with the strategy it names and leaves the list as it was", async () => {
+    const reason = "strategy 7 „US100 pullback” would have 13 tags; a strategy has at most 12";
+    const api = fakeApi({
+      setLabels: vi.fn(async () => {
+        throw new Refused("the labels cannot be set; nothing was changed", [{ path: "add_tags", message: reason, column: null, hint: null }]);
+      }),
+    });
+    view(api);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "zaznacz US100 pullback" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Tag zaznaczonych" }), "momentum");
+    await userEvent.click(screen.getByRole("button", { name: "Dodaj tag" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(reason);
+    expect(api.strategies).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the filters that leave nothing instead of showing an empty list", async () => {
+    view(fakeApi({ strategies: vi.fn(async () => [{ ...item, tags: ["wybicie"] }, other]) }));
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Filtr tagu" }), "wybicie");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filtr instrumentu" }), "GOLD");
+
+    expect(screen.getByText("Żadna strategia nie pasuje: tag „wybicie”, instrument GOLD.")).toBeInTheDocument();
+  });
+
+  it("comes back split by status with the rejected section collapsed, as the operator left it", async () => {
+    localStorage.setItem(LIST_VIEW_KEY, JSON.stringify({ by: "status", collapsed: ["status:rejected"], filter: { showRejected: true } }));
+    view(fakeApi({ strategies: vi.fn(async (): Promise<StrategyItem[]> => [{ ...item, status: "watch" }, { ...other, status: "rejected" }]) }));
+
+    expect(await screen.findByRole("button", { name: /^odrzucona \d+$/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /^obserwacja \d+$/ })).toHaveAttribute("aria-expanded", "true");
   });
 });

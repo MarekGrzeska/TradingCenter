@@ -25,6 +25,7 @@ REST_PATHS: tuple[str, ...] = (
     "/language",
     "/validate",
     "/strategies",
+    "/strategies/labels",
     "/strategies/{strategy_id}",
     "/strategies/{strategy_id}/revisions",
     "/strategies/{strategy_id}/revisions/{n}",

@@ -21,6 +21,8 @@ export type Costs = Schemas["CostModel"];
 export type RunStatus = Schemas["RunOut"]["status"];
 export type CostsSource = Schemas["HeadlineOut"]["costs_source"];
 export type Author = "operator" | "agent";
+export type StrategyStatus = Schemas["StrategyOut"]["status"];
+export type Origin = Schemas["StrategyOut"]["origin"];
 
 export interface Problem {
   path: string;
@@ -42,6 +44,33 @@ export interface StrategyItem {
   trials: number;
   /** The conversation the strategy is written in, in the agent's sessions. */
   conversationId: number | null;
+  group: string | null;
+  /** The operator's description of where it stands; nothing acts on it. */
+  status: StrategyStatus;
+  tags: string[];
+  /** Who created it — set then, never changed. */
+  origin: Origin;
+  originAutomation: string | null;
+  originRunId: number | null;
+  /** The newest finished run, by the numbers its entry among the runs carries; null until one is done. */
+  latestRun: LatestRun | null;
+}
+
+export interface LatestRun {
+  runId: number;
+  trades: number | null;
+  returnPct: number | null;
+  annualReturnPct: number | null;
+  sharpe: number | null;
+  finishedAt: Date | null;
+}
+
+/** What one label write changes: `group` undefined leaves it, "" takes it away; tags are added and taken away. */
+export interface LabelChange {
+  group?: string;
+  status?: StrategyStatus;
+  addTags?: string[];
+  removeTags?: string[];
 }
 
 export interface CostProfile {
@@ -203,6 +232,8 @@ export interface StrategiesApi {
   ): Promise<{ revision: number; created: boolean }>;
   setArchived(strategyId: number, archived: boolean, signal: AbortSignal): Promise<void>;
   setConversation(strategyId: number, conversationId: number | null, signal: AbortSignal): Promise<void>;
+  /** All of them or none; `Refused` names each strategy that does not exist or would break a rule. */
+  setLabels(strategyIds: number[], change: LabelChange, signal: AbortSignal): Promise<StrategyItem[]>;
   /** The agent's draft of a strategy — `null` for the new one not saved yet — or null when there is none. */
   draft(strategyId: number | null, signal: AbortSignal): Promise<Draft | null>;
   discardDraft(strategyId: number | null, signal: AbortSignal): Promise<void>;
@@ -244,6 +275,22 @@ function mapStrategy(raw: Schemas["StrategyOut"]): StrategyItem {
     archivedAt: raw.archived_at ? new Date(raw.archived_at) : null,
     trials: raw.trials,
     conversationId: raw.conversation_id,
+    group: raw.group,
+    status: raw.status,
+    tags: raw.tags,
+    origin: raw.origin,
+    originAutomation: raw.origin_automation,
+    originRunId: raw.origin_run_id,
+    latestRun: raw.latest_run
+      ? {
+          runId: raw.latest_run.run_id,
+          trades: raw.latest_run.trades,
+          returnPct: raw.latest_run.return_pct,
+          annualReturnPct: raw.latest_run.annual_return_pct,
+          sharpe: raw.latest_run.sharpe,
+          finishedAt: raw.latest_run.finished_at ? new Date(raw.latest_run.finished_at) : null,
+        }
+      : null,
   };
 }
 
@@ -455,6 +502,27 @@ export function createStrategiesApi(httpBase: string, identity: Identity = noIde
         method: "PUT",
         body: { conversation_id: conversationId },
       });
+    },
+
+    async setLabels(strategyIds, change, signal) {
+      const body: Schemas["LabelsIn"] = {
+        strategy_ids: strategyIds,
+        ...(change.group === undefined ? {} : { group: change.group }),
+        ...(change.status === undefined ? {} : { status: change.status }),
+        add_tags: change.addTags ?? [],
+        remove_tags: change.removeTags ?? [],
+      };
+      try {
+        const raw = await http.json<Schemas["StrategyOut"][]>(`${httpBase}/strategies/labels`, { signal, method: "POST", body });
+        return raw.map(mapStrategy);
+      } catch (cause: unknown) {
+        // A strategy that does not exist answers 404, a broken rule 422, both with the problems that name the strategy.
+        if (cause instanceof MarketDataError && (cause.kind === "refused" || cause.kind === "not-found")) {
+          const problems = problemsOf(cause.problem);
+          if (problems.length > 0) throw new Refused(cause.message, problems);
+        }
+        throw cause;
+      }
     },
 
     async costs(symbol, signal) {

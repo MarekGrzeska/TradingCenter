@@ -25,14 +25,15 @@ from .market import flat, minutes, strategy
 EXPECTED = {
     "strategy_language", "list_strategies", "read_strategy", "validate_strategy", "draft_strategy", "save_strategy",
     "run_backtest", "read_backtest", "read_backtest_trades", "compare_runs", "delete_backtests", "strategy_signal",
-    "formula_value",
+    "formula_value", "label_strategy",
 }
 # Characters of the serialized `list_tools()` the conversation reads before every turn. Measured 8 827 on 25 October 2026
 # when the surface was written; 10 367 with draft_strategy, the ninth tool, the same day. The headroom is for a description
 # that has to say one more thing. 12 454 on 26 October 2026 with delete_backtests and read_backtest_trades, the eleventh;
 # 13 214 the same day with strategy_signal, the twelfth (CI on Linux measures a few per cent more than Windows);
-# 14 647 on 7 December 2026 with formula_value, the thirteenth.
-SURFACE_CEILING_CHARS = 16_000
+# 14 647 on 7 December 2026 with formula_value, the thirteenth; 17 437 on 13 December 2026 with label_strategy and the
+# labels, filters and groups in use on list_strategies.
+SURFACE_CEILING_CHARS = 19_000
 
 COSTS = CostModel(spread=1.0, slippage=0.0, overnight_long=0.0, overnight_short=0.0, rollover_hour=22)
 MINUTES = minutes(flat(0, 5 * 86400, 100.0))
@@ -53,7 +54,7 @@ async def _call(app, name: str, **arguments):
     return structured
 
 
-async def test_the_surface_is_the_thirteen_tools_and_none_sets_costs() -> None:
+async def test_the_surface_is_the_fourteen_tools_and_none_sets_costs() -> None:
     tools = await _app().state.mcp_server.list_tools()
 
     assert {t.name for t in tools} == EXPECTED
@@ -330,3 +331,23 @@ async def test_the_agent_reads_a_runs_trades_a_page_at_a_time_and_read_backtest_
     assert first["trades"][0]["initial_stop"] is None and first["trades"][0]["result_r"] is None
     assert first["trades"][0]["exit_reason"] == "when" and first["trades"][0]["costs"] == {}
     assert "entry_price" not in json.dumps(report)
+
+
+@pytest.mark.db
+async def test_the_agent_labels_strategies_without_a_revision_and_lists_them_by_label(pool) -> None:
+    app = _app(pool)
+    ids = [(await _call(app, "save_strategy", document=strategy(name=f"s{i}")))["strategy_id"] for i in range(3)]
+
+    labelled = await _call(app, "label_strategy", strategy_ids=ids[:2], group="Laboratorium", status="rejected")
+    with pytest.raises(ToolError, match="strategy 999 does not exist"):
+        await _call(app, "label_strategy", strategy_ids=[999], status="watch")
+    with pytest.raises(ToolError, match="less than or equal to"):
+        await _call(app, "label_strategy", strategy_ids=[2**64], status="watch")
+    narrowed = await _call(app, "list_strategies", group="laboratorium", status="rejected", limit=1)
+    read = await _call(app, "read_strategy", strategy_id=ids[0])
+
+    assert {(s["status"], s["group"]) for s in labelled["strategies"]} == {("rejected", "Laboratorium")}
+    assert narrowed["strategies"][0]["origin"] == "agent"
+    assert (len(narrowed["strategies"]), narrowed["matching"], narrowed["truncated"]) == (1, 2, True)
+    assert narrowed["groups"] == [{"name": "Laboratorium", "strategies": 2}]
+    assert (read["latest_revision"], read["trials"]) == (1, 0)

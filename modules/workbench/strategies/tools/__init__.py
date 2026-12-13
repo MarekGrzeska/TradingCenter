@@ -1,6 +1,6 @@
 """The tools the conversation reaches as functions (`strategies-tools`), and the three of them a team reaches too. They
-write strategy revisions and queue runs, and nothing else: the costs a run is made with are the operator's, set on the
-screen, and no tool reaches them."""
+write strategy revisions, labels and queued runs, and nothing else: the costs a run is made with are the operator's, set
+on the screen, and no tool reaches them."""
 
 from __future__ import annotations
 

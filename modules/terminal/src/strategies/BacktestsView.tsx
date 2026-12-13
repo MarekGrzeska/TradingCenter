@@ -140,7 +140,7 @@ export function BacktestsView({
 
   const names = new Map(list.value.map((s) => [s.id, s.name]));
   // Picking one strategy decides its name and interval; what was typed for them waits until "wszystkie" again.
-  const shown = filterRuns(runs.value, picked === null ? filter : { ...filter, name: "", timeframe: "" }, list.value);
+  const shown = filterRuns(runs.value, picked === null ? filter : { ...filter, name: "", timeframe: "", group: "", status: "", tag: "" }, list.value);
 
   function toggleSelected(id: number) {
     const next = new Set(selected);

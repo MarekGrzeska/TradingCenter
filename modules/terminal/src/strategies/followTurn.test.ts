@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterTurn, createdDuringTurn } from "./followTurn";
 import type { StrategyItem } from "./strategiesApi";
+import { UNLABELLED } from "../test/strategyLabels";
 
 const item = (id: number, author: "agent" | "operator", changedAt: number): StrategyItem => ({
   id,
@@ -14,6 +15,7 @@ const item = (id: number, author: "agent" | "operator", changedAt: number): Stra
   archivedAt: null,
   trials: 0,
   conversationId: null,
+  ...UNLABELLED,
 });
 
 describe("afterTurn", () => {

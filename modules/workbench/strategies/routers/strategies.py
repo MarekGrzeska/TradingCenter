@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query
 from fastapi.responses import JSONResponse
 
-from .. import changes, documents, drafts, store
+from .. import changes, documents, drafts, labels, store
 from ..archive import ArchiveUnavailable
 from ..contract import (
     ChangesOut,
     ConflictOut,
     ConversationIn,
     DraftOut,
+    LabelsIn,
     ProblemsOut,
     RevisionEntryOut,
     RevisionOut,
@@ -23,6 +25,7 @@ from ..contract import (
     ValidationOut,
 )
 from ..document import execution, execution_of
+from ..labels import OriginKind, Status
 from ..summary import summarize
 from .deps import BIGINT, INTEGER, archive, not_found, pool, refused
 
@@ -41,7 +44,7 @@ async def _checked(raw: dict[str, Any], reading):
 
 
 def _summary(s: store.Summary) -> StrategyOut:
-    return StrategyOut.model_validate(s.__dict__)
+    return StrategyOut.model_validate(asdict(s))
 
 
 def _revision(r: store.Revision) -> RevisionOut:
@@ -69,9 +72,40 @@ async def validate(raw: dict[str, Any] = _DOCUMENT, reading=Depends(archive)) ->
 
 
 @router.get("/strategies", response_model=list[StrategyOut])
-async def list_strategies(archived: bool = Query(False, description="list only the archived ones"), db=Depends(pool)):
+async def list_strategies(
+    archived: bool = Query(False, description="list only the archived ones"),
+    group: str | None = Query(None, max_length=200, description="this group, whatever its case"),
+    status: Status | None = Query(None),
+    tag: str | None = Query(None, max_length=200),
+    origin: OriginKind | None = Query(None),
+    symbol: str | None = Query(None, max_length=200),
+    name: str | None = Query(None, max_length=200, description="a piece of the name, whatever its case"),
+    db=Depends(pool),
+):
+    """Last changed first. Every filter given narrows the list, together with the others."""
+    where = store.Filter(group=group, status=status, tag=tag, origin=origin, symbol=symbol, name=name)
     async with db.acquire() as conn:
-        return [_summary(s) for s in await store.list_strategies(conn, archived=archived)]
+        return [_summary(s) for s in await store.list_strategies(conn, archived=archived, where=where)]
+
+
+@router.post(
+    "/strategies/labels", response_model=list[StrategyOut],
+    responses={404: {"model": ProblemsOut}, 422: {"model": ProblemsOut}},
+)
+async def set_labels(body: LabelsIn, db=Depends(pool)):
+    """Group, status and tags of 1 to 100 strategies, all of them or none — neither a revision nor a trial. Answers the
+    labels of every strategy named."""
+    change = labels.LabelChange(body.group, body.status, body.add_tags, body.remove_tags)
+    if problems := labels.check(change):
+        return refused("the labels cannot be set", problems)
+    async with db.acquire() as conn:
+        try:
+            changed = await store.set_labels(conn, body.strategy_ids, change)
+        except store.LabelsRefused as err:
+            return refused(
+                "the labels cannot be set; nothing was changed", err.all_problems(), status=404 if err.missing else 422
+            )
+    return [_summary(s) for s in changed]
 
 
 @router.post(
@@ -95,7 +129,7 @@ async def detail(strategy_id: int = ID, db=Depends(pool)) -> StrategyDetailOut:
             revision = await store.get_revision(conn, strategy_id)
         except store.NotFound:
             raise not_found(f"strategy {strategy_id}") from None
-    return StrategyDetailOut.model_validate(summary.__dict__ | {"revision": _revision(revision)})
+    return StrategyDetailOut.model_validate(asdict(summary) | {"revision": _revision(revision)})
 
 
 @router.post(
