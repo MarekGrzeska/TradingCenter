@@ -297,3 +297,22 @@ async def test_trades_csv_has_every_trade_across_pages_and_a_missing_run_is_a_40
     assert table[0][:4] == ["seq", "side", "entry_time_utc", "entry_time_warsaw"]
     assert [int(row[0]) for row in table[1:]] == list(range(154))
     assert bare.text.lstrip("\ufeff").count("\n") == 1 and missing.status_code == 404
+
+
+@pytest.mark.db
+async def test_labels_reach_the_list_its_filters_narrow_jointly_and_a_missing_strategy_changes_nothing(pool) -> None:
+    async with _client(pool) as client:
+        ids = [(await client.post("/strategies", json=strategy(name=f"s{i}"))).json()["strategy_id"] for i in range(3)]
+        set_ = await client.post("/strategies/labels", json={"strategy_ids": ids[:2], "group": "FOMC", "add_tags": ["X"]})
+        await client.post("/strategies/labels", json={"strategy_ids": ids[1:], "status": "candidate"})
+        missing = await client.post("/strategies/labels", json={"strategy_ids": [*ids, 999], "status": "rejected"})
+        unknown = await client.post("/strategies/labels", json={"strategy_ids": ids, "status": "odrzucona"})
+        both = (await client.get("/strategies", params={"group": "fomc", "status": "candidate"})).json()
+        listed = (await client.get("/strategies")).json()
+
+    assert set_.status_code == 200 and [(s["group"], s["tags"]) for s in set_.json()] == [("FOMC", ["x"])] * 2
+    assert missing.status_code == 404 and missing.json()["problems"][0]["message"] == "strategy 999 does not exist"
+    assert unknown.status_code == 422
+    assert [s["id"] for s in both] == [ids[1]]
+    assert {s["status"] for s in listed} == {"new", "candidate"}
+    assert {(s["origin"], s["latest_run"]) for s in listed} == {("operator", None)}

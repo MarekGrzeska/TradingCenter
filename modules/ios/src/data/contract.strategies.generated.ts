@@ -322,11 +322,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Strategies */
+        /**
+         * List Strategies
+         * @description Last changed first. Every filter given narrows the list, together with the others.
+         */
         get: operations["list_strategies_strategies_get"];
         put?: never;
         /** Create */
         post: operations["create_strategies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/strategies/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Labels
+         * @description Group, status and tags of 1 to 100 strategies, all of them or none — neither a revision nor a trial. Answers the
+         *     labels of every strategy named.
+         */
+        post: operations["set_labels_strategies_labels_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -785,6 +809,25 @@ export interface components {
             /** Signature */
             signature: string;
         };
+        /**
+         * LabelsIn
+         * @description Every field left out stays as it is; tags are added and taken away, never replaced.
+         */
+        LabelsIn: {
+            /** Add Tags */
+            add_tags?: string[];
+            /**
+             * Group
+             * @description at most 60 characters; an empty one takes it away
+             */
+            group?: string | null;
+            /** Remove Tags */
+            remove_tags?: string[];
+            /** Status */
+            status?: ("new" | "research" | "watch" | "candidate" | "demo" | "live" | "rejected") | null;
+            /** Strategy Ids */
+            strategy_ids: number[];
+        };
         /** LanguageOut */
         LanguageOut: {
             /** Constants */
@@ -837,6 +880,24 @@ export interface components {
             time: {
                 [key: string]: string;
             };
+        };
+        /**
+         * LatestRunOut
+         * @description The strategy's newest finished run, by the numbers its entry in `GET /runs` carries.
+         */
+        LatestRunOut: {
+            /** Annual Return Pct */
+            annual_return_pct: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Return Pct */
+            return_pct: number | null;
+            /** Run Id */
+            run_id: number;
+            /** Sharpe */
+            sharpe: number | null;
+            /** Trades */
+            trades: number | null;
         };
         /** MarginIn */
         MarginIn: {
@@ -1281,6 +1342,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Group
+             * @description one group or none; compared without the case
+             */
+            group: string | null;
             /** Id */
             id: number;
             /**
@@ -1290,12 +1356,38 @@ export interface components {
             latest_author: "operator" | "agent";
             /** Latest Revision */
             latest_revision: number;
+            /** @description null until a run of the strategy is done */
+            latest_run: components["schemas"]["LatestRunOut"] | null;
             /** Name */
             name: string;
+            /**
+             * Origin
+             * @description who created it — set then, never changed
+             * @enum {string}
+             */
+            origin: "operator" | "agent" | "automation";
+            /**
+             * Origin Automation
+             * @description the automation's name when the origin is `automation`
+             */
+            origin_automation: string | null;
+            /**
+             * Origin Run Id
+             * @description the automation's run when the origin is `automation`
+             */
+            origin_run_id: number | null;
             /** @description the latest revision */
             revision: components["schemas"]["RevisionOut"];
+            /**
+             * Status
+             * @description the operator's description of where it stands — nothing acts on it
+             * @enum {string}
+             */
+            status: "new" | "research" | "watch" | "candidate" | "demo" | "live" | "rejected";
             /** Symbol */
             symbol: string;
+            /** Tags */
+            tags: string[];
             /** Timeframe */
             timeframe: string;
             /**
@@ -1324,6 +1416,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Group
+             * @description one group or none; compared without the case
+             */
+            group: string | null;
             /** Id */
             id: number;
             /**
@@ -1333,10 +1430,36 @@ export interface components {
             latest_author: "operator" | "agent";
             /** Latest Revision */
             latest_revision: number;
+            /** @description null until a run of the strategy is done */
+            latest_run: components["schemas"]["LatestRunOut"] | null;
             /** Name */
             name: string;
+            /**
+             * Origin
+             * @description who created it — set then, never changed
+             * @enum {string}
+             */
+            origin: "operator" | "agent" | "automation";
+            /**
+             * Origin Automation
+             * @description the automation's name when the origin is `automation`
+             */
+            origin_automation: string | null;
+            /**
+             * Origin Run Id
+             * @description the automation's run when the origin is `automation`
+             */
+            origin_run_id: number | null;
+            /**
+             * Status
+             * @description the operator's description of where it stands — nothing acts on it
+             * @enum {string}
+             */
+            status: "new" | "research" | "watch" | "candidate" | "demo" | "live" | "rejected";
             /** Symbol */
             symbol: string;
+            /** Tags */
+            tags: string[];
             /** Timeframe */
             timeframe: string;
             /**
@@ -2157,6 +2280,14 @@ export interface operations {
             query?: {
                 /** @description list only the archived ones */
                 archived?: boolean;
+                /** @description this group, whatever its case */
+                group?: string | null;
+                status?: ("new" | "research" | "watch" | "candidate" | "demo" | "live" | "rejected") | null;
+                tag?: string | null;
+                origin?: ("operator" | "agent" | "automation") | null;
+                symbol?: string | null;
+                /** @description a piece of the name, whatever its case */
+                name?: string | null;
             };
             header?: never;
             path?: never;
@@ -2223,6 +2354,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    set_labels_strategies_labels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemsOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemsOut"];
+                };
             };
         };
     };

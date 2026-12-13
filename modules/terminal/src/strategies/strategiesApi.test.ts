@@ -59,4 +59,21 @@ describe("createStrategiesApi", () => {
     await expect(comparing).rejects.toMatchObject({ problems });
     expect(asked).toBe("?run_id=12&run_id=11");
   });
+
+  it("sends a label change as additions and removals and reads a missing strategy as a refusal naming it", async () => {
+    const problems = [{ path: "strategy_ids", message: "strategy 999 does not exist", column: null, hint: null }];
+    let sent: unknown = null;
+    server.use(
+      http.post(`${BASE}/strategies/labels`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ detail: "the labels cannot be set; nothing was changed", problems }, { status: 404 });
+      }),
+    );
+
+    const labelling = createStrategiesApi(BASE).setLabels([7, 999], { group: "", addTags: ["momentum"] }, signal());
+
+    await expect(labelling).rejects.toBeInstanceOf(Refused);
+    await expect(labelling).rejects.toMatchObject({ problems });
+    expect(sent).toEqual({ strategy_ids: [7, 999], group: "", add_tags: ["momentum"], remove_tags: [] });
+  });
 });

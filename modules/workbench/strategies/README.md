@@ -102,6 +102,26 @@ the price, financing for every rollover crossed (weekends too). `ENGINE_VERSION`
 that moves a result; the golden strategies (`tests/strategies/golden/`) refuse a moved result under the same number —
 re-record with `uv run python -m tests.strategies.golden.regenerate`.
 
+## Labels and origin
+
+A strategy carries three labels **on its row, outside the document** (`labels.py`, `strategy-groups-and-labels`): one
+group (a text, compared without the case — `FOMC` and `fomc` are one group, and a write takes the spelling already in
+use unless every strategy carrying it, archived ones aside, is relabelled, which is how a group is renamed; two writes
+of one group take turns under an advisory lock), one status of seven (`new`, `research`, `watch`, `candidate`, `demo`,
+`live`, `rejected`) and up to twelve tags, kept once each in lower case. A label changes no revision, no hash and no
+trial, and **no status starts or checks anything** — `demo` and `live` describe, they do not trade. `POST
+/strategies/labels` sets them on 1 to 100 strategies, all or none: tags are added and taken away, never replaced, so
+tagging twenty strategies keeps what each had.
+
+`origin` — `operator`, `agent` or `automation` with the automation's name and run — is set when the strategy is created
+and never changed; a strategy from before the labels took its first revision's author. The column keeps a default only
+so the previous image, which inserts without it, runs after a rollback.
+
+`GET /strategies` narrows by group, status, tag, origin, instrument and a piece of the name, jointly, and every item
+carries the numbers of its newest finished run (`latest_run`) — the headline `GET /runs` lists for it, read through
+`runs_by_strategy` and stopping at the first done one (`db-cost-check`, 13 December 2026: about 6 buffers a strategy,
+whatever its depth).
+
 ## Runs
 
 `POST /runs` checks the request (parameters in range, range under `STRATEGIES_MAX_EXECUTION_BARS` candles of the execution series) and queues it. The queue (`queue.py`) re-checks the revision against the archive as it is now, reads the data in this process —
@@ -148,7 +168,7 @@ parameters, costs, range, engine version, seed, and a fingerprint of every serie
 
 ## The conversation's tools
 
-Thirteen, in `tools/`, built into a FastMCP server the assembly hands to the conversation as functions. The alerts'
+Fourteen, in `tools/`, built into a FastMCP server the assembly hands to the conversation as functions. The alerts'
 catalogue gets a third server of one, `formula_value` (`mcp_app.ALERT_TOOLS`): one formula of the language computed
 **now** (`live.py`) — the formula checked as the one `let` of a document that trades nothing, so the position and the
 trade history are refused where the language already refuses them; every series read to the current period's end, its
@@ -161,7 +181,9 @@ deletes, since a schedule would spend the queue and the trial count on runs nobo
 `strategy_signal` is what the engine would do now for a named revision — `simulate` over the last 2 000 bars, read
 before what the last decision left in flight is settled (`signals.py`, `Result.in_flight`); no run, no trial, no write,
 and no balance: the team sizes the order from the account through `trading-mcp`. `strategy_language`, `list_strategies`, `read_strategy` and
-`validate_strategy` read; `draft_strategy` puts a document into the operator's editor as unsaved text — no revision,
+`validate_strategy` read — `list_strategies` with the list's filters, at most `limit` items (100 unless raised, 500 at
+most) with how many match, and every group in use whatever the filters, so the agent names a group from them;
+`label_strategy` sets labels as the route does, when the operator asks, and is not among a team's; `draft_strategy` puts a document into the operator's editor as unsaved text — no revision,
 no trial, one draft per strategy and one for the new strategy (`drafts.py`), ended by any saved revision; `save_strategy`
 writes a revision authored `agent`, and needs `based_on` — the revision the
 change was made to — or a newer one is a refusal; `run_backtest` queues a run marked `requested_by = agent`, with the

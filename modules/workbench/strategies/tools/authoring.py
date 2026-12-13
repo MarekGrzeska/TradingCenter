@@ -4,18 +4,21 @@ saved. Saving is the same check and the same store as `POST /strategies` — onl
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
-from .. import changes, costs_store, documents, drafts, runs, store
+from .. import changes, costs_store, documents, drafts, labels, runs, store
 from ..archive import ArchiveUnavailable
+from ..labels import OriginKind, Status
 from ..language import describe
 from ..summary import summarize
 from ._shared import READ_ONLY, WRITES, ToolContext, refusal
 
 RECENT_RUNS = 5
+LISTED = 100
+MAX_LISTED = 500
 
 HOW_TO_WRITE = [
     "A document is JSON with the sections listed; formulas are strings in Python's expression syntax.",
@@ -56,10 +59,35 @@ class StrategyItem(BaseModel):
     changed_at: datetime
     trials: int = Field(description="finished runs of every revision")
     archived: bool
+    group: str | None
+    status: str
+    tags: list[str]
+    origin: str
+    origin_automation: str | None
+
+
+class GroupInUse(BaseModel):
+    name: str
+    strategies: int
 
 
 class StrategiesOut(BaseModel):
     strategies: list[StrategyItem]
+    matching: int = Field(description="how many strategies the filters match")
+    truncated: bool = Field(description="true when more match than were listed; narrow the filters or raise limit")
+    groups: list[GroupInUse] = Field(description="every group in use, whatever the filters — name a group from these")
+
+
+class Labelled(BaseModel):
+    id: int
+    name: str
+    group: str | None
+    status: str
+    tags: list[str]
+
+
+class LabelsResult(BaseModel):
+    strategies: list[Labelled] = Field(description="every strategy named, as its labels now are")
 
 
 class RunLine(BaseModel):
@@ -113,15 +141,43 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         return {"language": language.model_dump(mode="json"), "how_to_write": HOW_TO_WRITE}
 
     @mcp.tool(annotations=READ_ONLY)
-    async def list_strategies(archived: bool = False) -> StrategiesOut:
-        """The operator's strategies, last changed first, with instrument, decision interval, latest revision and how
-        many runs each has had. `archived=true` lists only the archived ones."""
+    async def list_strategies(
+        archived: bool = False, group: str | None = None, status: Status | None = None, tag: str | None = None,
+        origin: OriginKind | None = None, symbol: str | None = None, name: str | None = None, limit: int = LISTED,
+    ) -> StrategiesOut:
+        """The operator's strategies, last changed first: instrument, interval, latest revision, runs had, group, status,
+        tags and origin. Filters narrow jointly; `name` is a piece of it; `archived=true` lists only archived ones. At
+        most `limit` (up to 500) are listed, with how many match, and every group in use."""
+        where = store.Filter(group=group, status=status, tag=tag, origin=origin, symbol=symbol, name=name)
         async with ctx.state.pool.acquire() as conn:
-            found = await store.list_strategies(conn, archived=archived)
-        return StrategiesOut(strategies=[
-            StrategyItem(**{k: getattr(s, k) for k in StrategyItem.model_fields if k != "archived"},
-                         archived=s.archived_at is not None)
-            for s in found
+            found = await store.list_strategies(conn, archived=archived, where=where)
+            groups = await store.groups_in_use(conn)
+        shown = found[: max(1, min(limit, MAX_LISTED))]
+        return StrategiesOut(
+            strategies=[_item(s) for s in shown], matching=len(found), truncated=len(shown) < len(found),
+            groups=[GroupInUse(name=g, strategies=n) for g, n in groups],
+        )
+
+    @mcp.tool(annotations=WRITES)
+    async def label_strategy(
+        strategy_ids: list[Annotated[int, Field(ge=1, le=2**63 - 1)]], group: str | None = None, status: Status | None = None,
+        add_tags: list[str] | None = None, remove_tags: list[str] | None = None,
+    ) -> LabelsResult:
+        """Sets the group, status or tags of 1 to 100 strategies, all or none, when the operator asks. No revision, no
+        trial. Take the group's name from list_strategies' groups in use; "" removes it. Tags are added and removed,
+        never replaced. A status describes; nothing acts on it."""
+        change = labels.LabelChange(group, status, add_tags or [], remove_tags or [])
+        if not 1 <= len(strategy_ids) <= labels.MAX_STRATEGIES:
+            raise refusal(f"name 1 to {labels.MAX_STRATEGIES} strategies")
+        if problems := labels.check(change):
+            raise refusal("the labels cannot be set; nothing was changed", problems)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                changed = await store.set_labels(conn, strategy_ids, change)
+            except store.LabelsRefused as err:
+                raise refusal("the labels cannot be set; nothing was changed", err.all_problems()) from None
+        return LabelsResult(strategies=[
+            Labelled(id=s.id, name=s.name, group=s.group, status=s.status, tags=s.tags) for s in changed
         ])
 
     @mcp.tool(annotations=READ_ONLY)
@@ -216,6 +272,12 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
             strategy_id=saved.strategy_id, revision=saved.revision, created=saved.created,
             summary=summarize(checked.canonical), changes=found if saved.created else [],
         )
+
+
+def _item(s: store.Summary) -> StrategyItem:
+    return StrategyItem(
+        **{k: getattr(s, k) for k in StrategyItem.model_fields if k != "archived"}, archived=s.archived_at is not None
+    )
 
 
 async def _check(ctx: ToolContext, document: dict[str, Any]):

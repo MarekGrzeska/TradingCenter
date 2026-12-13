@@ -123,3 +123,21 @@ test("ST-07 summarises a multi-timeframe condition and a no-entry limit in words
   await expect(summary).toContainText("EMA(20) na h4 powyżej EMA(50) na h4");
   await expect(summary).toContainText("od 18:00 UTC, czyli 19:00 zimą i 20:00 latem w Polsce");
 });
+
+test("ST-08 splits the list by group and moves the selected strategies into the group they are given", async ({ page, request }) => {
+  const names = [uniqueName("ST-08 a"), uniqueName("ST-08 b")];
+  for (const name of names) await createStrategy(request, strategyDocument(name));
+  const group = uniqueName("E2E grupa");
+  await page.goto("/strategies");
+  const list = page.getByRole("complementary", { name: "Strategie" });
+
+  await list.getByRole("combobox", { name: "Podział na sekcje" }).selectOption("group");
+  for (const name of names) await list.getByRole("checkbox", { name: `zaznacz ${name}` }).check();
+  const selection = list.getByRole("toolbar", { name: "Etykiety zaznaczonych" });
+  await selection.getByRole("combobox", { name: "Grupa zaznaczonych" }).fill(group);
+  await selection.getByRole("button", { name: "Ustaw grupę" }).click();
+
+  const section = list.getByRole("region", { name: group });
+  for (const name of names) await expect(section.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await expect(section.getByRole("button", { name: new RegExp(`^${group} 2$`) })).toBeVisible();
+});

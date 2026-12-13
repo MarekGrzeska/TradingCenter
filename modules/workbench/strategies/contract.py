@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .costs import CostModel
+from .labels import MAX_GROUP, MAX_STRATEGIES, MAX_TAGS, OriginKind, Status
 
 RunStatus = Literal["queued", "running", "done", "failed", "cancelled"]
 Requester = Literal["operator", "agent"]
@@ -207,6 +208,17 @@ class RunOut(BaseModel):
     provenance: dict | None
 
 
+class LatestRunOut(BaseModel):
+    """The strategy's newest finished run, by the numbers its entry in `GET /runs` carries."""
+
+    run_id: int
+    trades: int | None
+    return_pct: float | None
+    annual_return_pct: float | None
+    sharpe: float | None
+    finished_at: datetime | None
+
+
 class StrategyOut(BaseModel):
     id: int
     name: str
@@ -221,6 +233,25 @@ class StrategyOut(BaseModel):
     conversation_id: int | None = Field(
         description="the conversation this strategy is written in — an id in the agent's sessions, never read here"
     )
+    group: str | None = Field(description="one group or none; compared without the case")
+    status: Status = Field(description="the operator's description of where it stands — nothing acts on it")
+    tags: list[str]
+    origin: OriginKind = Field(description="who created it — set then, never changed")
+    origin_automation: str | None = Field(description="the automation's name when the origin is `automation`")
+    origin_run_id: int | None = Field(description="the automation's run when the origin is `automation`")
+    latest_run: LatestRunOut | None = Field(description="null until a run of the strategy is done")
+
+
+class LabelsIn(BaseModel):
+    """Every field left out stays as it is; tags are added and taken away, never replaced."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    strategy_ids: list[Annotated[int, Field(ge=1, le=2**63 - 1)]] = Field(min_length=1, max_length=MAX_STRATEGIES)
+    group: str | None = Field(default=None, description=f"at most {MAX_GROUP} characters; an empty one takes it away")
+    status: Status | None = None
+    add_tags: list[str] = Field(default_factory=list, max_length=MAX_TAGS)
+    remove_tags: list[str] = Field(default_factory=list, max_length=MAX_TAGS)
 
 
 class SummarySectionOut(BaseModel):

@@ -14,13 +14,14 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { UnreachableNotice } from "../ui/UnreachableNotice";
 import { afterTurn, createdDuringTurn, documentText } from "./followTurn";
 import { HistoryPanel } from "./HistoryPanel";
-import { timeframesOf, trials } from "./order";
-import { interval } from "./present";
+import { collapseKey, useListView } from "./listView";
+import { activeFilters, filterStrategies, groupsOf, sectionStrategies, symbolsOf, tagsOf, timeframesOf, trials } from "./order";
 import {
   createStrategiesApi,
   Refused,
   SaveConflict,
   type Health,
+  type LabelChange,
   type Language,
   type Draft,
   type Revision,
@@ -30,7 +31,9 @@ import {
 import { StrategyChat } from "./StrategyChat";
 import { createStrategyChatStore } from "./strategyChatStore";
 import { StrategyEditor } from "./StrategyEditor";
+import { BulkLabels, GROUPS_LIST_ID, LabelsPanel } from "./StrategyLabels";
 import { StrategyList } from "./StrategyList";
+import { StrategyListBar } from "./StrategyListBar";
 import { SummaryPanel } from "./SummaryPanel";
 import { useLiveValidation } from "./useLiveValidation";
 
@@ -71,8 +74,9 @@ export function StrategiesView({
   const chat = useMemo(() => chatStore ?? createStrategyChatStore(activity), [chatStore, activity]);
   const chatOwner = useRef<ChatOwner>(null);
   const [archived, setArchived] = useState(false);
-  const [query, setQuery] = useState("");
-  const [timeframe, setTimeframe] = useState("");
+  const [view, setView] = useListView();
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [labelFailure, setLabelFailure] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [base, setBase] = useState<Revision | null>(null);
@@ -328,6 +332,23 @@ export function StrategiesView({
     }
   }
 
+  /** All of them or none; a refusal is shown with the reason the package gave, and the list stays as it was. */
+  async function applyLabels(ids: number[], change: LabelChange): Promise<StrategyItem[] | null> {
+    setLabelFailure(null);
+    try {
+      const written = await client.setLabels(ids, change, signal());
+      list.reload();
+      return written;
+    } catch (cause: unknown) {
+      setLabelFailure(
+        cause instanceof Refused
+          ? `${cause.message}: ${cause.problems.map((p) => p.message).join("; ")}`
+          : messageOf(cause, "nie udało się ustawić etykiet"),
+      );
+      return null;
+    }
+  }
+
   if (health.status === "ready" && !present) {
     return (
       <section className="flex h-full min-h-0 flex-col gap-3 p-4">
@@ -342,6 +363,14 @@ export function StrategiesView({
 
   const open_ = list.value.find((s) => s.id === openId) ?? null;
   const valid = validation.valid === true && !validation.stale;
+  const { shown, hiddenRejected } = filterStrategies(list.value, view.filter);
+  const sections = sectionStrategies(shown, view.by, view.sort, view.sectionOrder);
+  const collapsed = new Set(
+    view.collapsed.filter((k) => k.startsWith(`${view.by}:`)).map((k) => k.slice(view.by.length + 1)),
+  );
+  // Only what the filters leave on screen: a selection the operator can no longer see is not one they meant to change.
+  const chosen = shown.filter((s) => selected.has(s.id)).map((s) => s.id);
+  const nothingMatches = list.status === "ready" && list.value.length > 0 && shown.length === 0;
 
   return (
     <section className="flex h-full min-h-0 gap-3 p-3">
@@ -378,38 +407,63 @@ export function StrategiesView({
             <span className="text-xs text-ink-muted">Otwórz strategię albo kliknij „Nowa…” i opisz ją w czacie obok edytora.</span>
           )}
         </div>
-        <div className={`flex items-center gap-3 text-xs ${editing ? "flex-wrap" : ""}`}>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="szukaj w nazwach"
-            aria-label="szukaj strategii"
-            className={`${editing ? "w-full" : "w-72"} rounded border border-border bg-panel px-2 py-1 text-ink placeholder:text-ink-faint`}
-          />
-          <select
-            aria-label="Interwał strategii"
-            value={timeframe}
-            onChange={(e) => setTimeframe(e.target.value)}
-            className="rounded border border-border bg-panel px-2 py-1 text-ink"
-          >
-            <option value="">każdy interwał</option>
-            {timeframesOf(list.value).map((tf) => (
-              <option key={tf} value={tf}>
-                {interval(tf)}
-              </option>
-            ))}
-          </select>
-          <label className="flex items-center gap-1 text-ink-muted">
-            <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> zarchiwizowane
-          </label>
-        </div>
+        <StrategyListBar
+          view={view}
+          onChange={setView}
+          groups={groupsOf(list.value)}
+          tags={tagsOf(list.value)}
+          symbols={symbolsOf(list.value)}
+          timeframes={timeframesOf(list.value)}
+          hiddenRejected={hiddenRejected}
+          narrow={editing}
+        />
+        <label className="flex items-center gap-1 text-xs text-ink-muted">
+          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> zarchiwizowane
+        </label>
+        <datalist id={GROUPS_LIST_ID}>
+          {groupsOf(list.value).map((g) => (
+            <option key={g} value={g} />
+          ))}
+        </datalist>
         {health.error !== null && <UnreachableNotice onRetry={health.reload}>{health.error}</UnreachableNotice>}
         {list.error !== null && <p className="text-xs text-critical">{list.error}</p>}
         {list.status === "ready" && list.value.length === 0 && (
           <p className="text-xs text-ink-muted">{archived ? "Nic nie jest zarchiwizowane." : "Nie ma jeszcze strategii."}</p>
         )}
-        <StrategyList strategies={list.value} query={query} timeframe={timeframe} openId={openId} wide={!editing} onOpen={(id) => void open(id)} />
+        {chosen.length > 0 && (
+          <BulkLabels count={chosen.length} onApply={(change) => applyLabels(chosen, change)} onClear={() => setSelected(new Set())} />
+        )}
+        {labelFailure !== null && (
+          <p role="alert" className="text-xs text-critical">
+            {labelFailure}
+          </p>
+        )}
+        {nothingMatches &&
+          (activeFilters(view.filter).length > 0 ? (
+            <p className="text-xs text-ink-muted">Żadna strategia nie pasuje: {activeFilters(view.filter).join(", ")}.</p>
+          ) : (
+            <p className="text-xs text-ink-muted">Wszystkie strategie są odrzucone i ukryte.</p>
+          ))}
+        <StrategyList
+          sections={sections}
+          collapsed={collapsed}
+          onCollapse={(key, collapse) => {
+            const at = collapseKey(view.by, key);
+            setView({ collapsed: collapse ? [...view.collapsed, at] : view.collapsed.filter((k) => k !== at) });
+          }}
+          selected={selected}
+          onSelect={(id, on) =>
+            setSelected((current) => {
+              const next = new Set(current);
+              if (on) next.add(id);
+              else next.delete(id);
+              return next;
+            })
+          }
+          openId={openId}
+          wide={!editing}
+          onOpen={(id) => void open(id)}
+        />
       </aside>
 
       {editing && (
@@ -447,6 +501,9 @@ export function StrategiesView({
                 </Button>
               )}
             </header>
+            {open_ !== null && (
+              <LabelsPanel key={`${open_.id}:${open_.group ?? ""}`} item={open_} onApply={(change) => applyLabels([open_.id], change)} />
+            )}
             {newer !== null && base !== null && (
               <p role="status" className="flex flex-wrap items-center gap-2 rounded bg-warning-soft px-3 py-1 text-sm text-warning">
                 Istnieje nowsza rewizja {newer}. Twoje zmiany nie zostały zapisane.
