@@ -1045,6 +1045,20 @@
     "/accounts": {
       "get": {
         "operationId": "accounts_accounts_get",
+        "parameters": [
+          {
+            "description": "the live account: every account of the login, the one this process trades marked active. Demo always lists every account",
+            "in": "query",
+            "name": "all",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "the live account: every account of the login, the one this process trades marked active. Demo always lists every account",
+              "title": "All",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1059,6 +1073,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Accounts",
@@ -1625,7 +1649,7 @@
         "operationId": "positions_positions_get",
         "parameters": [
           {
-            "description": "the account this request acts on; omitted, the active one. Naming an account never changes which one is active, and an account the provider does not list is a 400",
+            "description": "the account this read looks at; omitted, the active one. On the live account any account of the login may be read, while every write stays on the one this process trades",
             "in": "header",
             "name": "X-Capital-Account",
             "required": false,
@@ -1638,7 +1662,7 @@
                   "type": "null"
                 }
               ],
-              "description": "the account this request acts on; omitted, the active one. Naming an account never changes which one is active, and an account the provider does not list is a 400",
+              "description": "the account this read looks at; omitted, the active one. On the live account any account of the login may be read, while every write stays on the one this process trades",
               "title": "X-Capital-Account"
             }
           }
@@ -1862,7 +1886,7 @@
         "operationId": "working_orders_working_orders_get",
         "parameters": [
           {
-            "description": "the account this request acts on; omitted, the active one. Naming an account never changes which one is active, and an account the provider does not list is a 400",
+            "description": "the account this read looks at; omitted, the active one. On the live account any account of the login may be read, while every write stays on the one this process trades",
             "in": "header",
             "name": "X-Capital-Account",
             "required": false,
@@ -1875,7 +1899,7 @@
                   "type": "null"
                 }
               ],
-              "description": "the account this request acts on; omitted, the active one. Naming an account never changes which one is active, and an account the provider does not list is a 400",
+              "description": "the account this read looks at; omitted, the active one. On the live account any account of the login may be read, while every write stays on the one this process trades",
               "title": "X-Capital-Account"
             }
           }

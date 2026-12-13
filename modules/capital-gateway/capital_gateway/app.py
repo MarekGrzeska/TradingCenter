@@ -246,6 +246,23 @@ async def account_adapter(
     return await pool.for_account(account)
 
 
+async def account_reader(
+    request: Request,
+    account: str | None = Header(
+        default=None,
+        alias=ACCOUNT_HEADER,
+        description=(
+            "the account this read looks at; omitted, the active one. On the live account any account of the login "
+            "may be read, while every write stays on the one this process trades"
+        ),
+    ),
+) -> CapitalAdapter:
+    pool: SessionPool = request.app.state.pool
+    if not account:
+        return pool.default
+    return await pool.for_account(account, read=True)
+
+
 def _is_live(request: Request) -> bool:
     return request.app.state.settings.is_live
 
@@ -308,11 +325,22 @@ async def capabilities(a: CapitalAdapter = Depends(adapter)):
 
 
 @app.get("/accounts", tags=["accounts"], response_model=list[Account])
-async def accounts(request: Request, a: CapitalAdapter = Depends(adapter)):
+async def accounts(
+    request: Request,
+    a: CapitalAdapter = Depends(adapter),
+    whole_login: bool = Query(
+        default=False,
+        alias="all",
+        description=(
+            "the live account: every account of the login, the one this process trades marked active. "
+            "Demo always lists every account"
+        ),
+    ),
+):
     every = await a.list_accounts()
-    if not _is_live(request):
+    if not _is_live(request) or whole_login:
         return every
-    # The live login reaches more accounts than this process trades; a screen or a team offered another would fail later.
+    # By default only what can be traded: a tool or a team offered another live account would be refused at the order.
     pinned = request.app.state.settings.live_account_id
     return [account for account in every if account.id == pinned]
 
@@ -479,7 +507,7 @@ async def history(
 
 
 @app.get("/positions", tags=["trading"], response_model=list[Position])
-async def positions(a: CapitalAdapter = Depends(account_adapter)):
+async def positions(a: CapitalAdapter = Depends(account_reader)):
     return await a.list_positions()
 
 
@@ -561,7 +589,7 @@ async def update_position(
 
 
 @app.get("/working-orders", tags=["trading"], response_model=list[WorkingOrder])
-async def working_orders(a: CapitalAdapter = Depends(account_adapter)):
+async def working_orders(a: CapitalAdapter = Depends(account_reader)):
     """Resting LIMIT and STOP orders on the named account, or on the active one."""
     return await a.list_working_orders()
 

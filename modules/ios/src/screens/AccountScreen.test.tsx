@@ -14,7 +14,12 @@ const ACCOUNTS = [
   { id: "a2", name: "Demo B", currency: "USD", balance: 500, available: 500, pnl: 0, active: false },
 ];
 const POSITION = { id: "p1", symbol: "US100", direction: "BUY", size: 1, open_level: 21000, pnl: -4, currency: "USD" };
-const LIVE_ACCOUNT = [{ id: "L1", name: "Live", currency: "EUR", balance: 2000, available: 1800, pnl: 0, active: true }];
+const LIVE_ACCOUNTS = [
+  { id: "L1", name: "Live", currency: "EUR", balance: 2000, available: 1800, pnl: 0, active: true },
+  { id: "L2", name: "Oszczędności", currency: "PLN", balance: 700, available: 700, pnl: 0, active: false },
+];
+const OTHER_LIVE_POSITIONS = [{ id: "op1", symbol: "DE40", direction: "BUY", size: 1, open_level: 19000, pnl: 2, currency: "PLN" }];
+const onL2 = (init?: unknown) => (init as { headers?: Record<string, string> } | undefined)?.headers?.["X-Capital-Account"] === "L2";
 const LIVE_POSITIONS = [
   { id: "lp1", symbol: "US100", direction: "BUY", size: 1, open_level: 21000, pnl: 5, currency: "EUR" },
   { id: "lp2", symbol: "GOLD", direction: "SELL", size: 2, open_level: 2300, pnl: -1, currency: "EUR" },
@@ -25,7 +30,12 @@ function demoGateway() {
   return fakeHttp({ "/accounts": ACCOUNTS, "/positions": [POSITION], "PUT /accounts/active": ACCOUNTS[1] });
 }
 function liveGateway(closeAll: unknown = { items: [{ kind: "position", id: "lp1", symbol: "US100", status: "CLOSED" }, { kind: "position", id: "lp2", symbol: "GOLD", status: "REJECTED", reason: "rynek zamknięty" }, { kind: "working_order", id: "lo1", symbol: "EURUSD", status: "CANCELLED" }] }) {
-  return fakeHttp({ "/accounts": LIVE_ACCOUNT, "/positions": LIVE_POSITIONS, "/working-orders": LIVE_ORDERS, "POST /positions/close-all": closeAll });
+  return fakeHttp({
+    "/accounts?all=true": LIVE_ACCOUNTS,
+    "/positions": (init?: unknown) => (onL2(init) ? OTHER_LIVE_POSITIONS : LIVE_POSITIONS),
+    "/working-orders": (init?: unknown) => (onL2(init) ? [] : LIVE_ORDERS),
+    "POST /positions/close-all": closeAll,
+  });
 }
 
 afterEach(() => {
@@ -111,6 +121,17 @@ describe("AccountScreen — live", () => {
     expect(screen.getByText("zamknięta")).toBeTruthy();
     expect(screen.getByText("anulowane")).toBeTruthy();
     await waitFor(() => expect(live.calls.filter((c) => c.path === "/positions").length).toBeGreaterThan(readsBefore));
+  });
+
+  it("shows every live account, and another one's positions read only with no way to close them", async () => {
+    await renderScreen(<AccountScreen />, { gateway: demoGateway(), liveGateway: liveGateway() });
+    expect(await screen.findByText("system może tu handlować")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Konto Oszczędności" }));
+
+    expect(await screen.findByText("DE40")).toBeTruthy();
+    expect(screen.getByText(/system nie może handlować na tym koncie/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Zamknij wszystko" })).toBeNull();
   });
 
   it("shows no live account where the build does not know its address", async () => {

@@ -32,13 +32,15 @@ export function useDemoAccounts(selectedId: string | null) {
   return { api, accounts, positions, chosen };
 }
 
-export function useLiveAccount() {
+/** `viewingId` null follows the traded account; another one is only ever read. */
+export function useLiveAccounts(viewingId: string | null) {
   const { liveGateway } = useApp();
   const api = useMemo(() => (liveGateway === null ? null : createLiveApi(liveGateway)), [liveGateway]);
   const visible = useIsFocused();
   const on = visible && api !== null;
+  const viewing = viewingId ?? "traded";
   const accounts = useQuery({ queryKey: ["live", "accounts"], queryFn: ({ signal }) => api!.accounts(signal), enabled: on, refetchInterval: pollWhile(on) });
-  const positions = useQuery({ queryKey: ["live", "positions"], queryFn: ({ signal }) => api!.positions(signal), enabled: on, refetchInterval: pollWhile(on) });
-  const orders = useQuery({ queryKey: ["live", "orders"], queryFn: ({ signal }) => api!.workingOrders(signal), enabled: on, refetchInterval: pollWhile(on) });
+  const positions = useQuery({ queryKey: ["live", "positions", viewing], queryFn: ({ signal }) => api!.positions(signal, viewingId), enabled: on, refetchInterval: pollWhile(on) });
+  const orders = useQuery({ queryKey: ["live", "orders", viewing], queryFn: ({ signal }) => api!.workingOrders(signal, viewingId), enabled: on, refetchInterval: pollWhile(on) });
   return { api, accounts, positions, orders };
 }

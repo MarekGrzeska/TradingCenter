@@ -266,6 +266,83 @@ def test_the_accounts_list_is_the_one_account_this_process_trades(live: TestClie
 
 
 @respx.mock
+def test_the_whole_login_is_listed_when_asked_with_the_traded_one_active(live: TestClient) -> None:
+    _logged_in()
+    accounts = [{"accountId": ACCOUNT, "accountName": "USD"}, {"accountId": "L2", "accountName": "PLN"}]
+    respx.get(f"{API}/accounts").mock(return_value=httpx.Response(200, json={"accounts": accounts}))
+    listed = live.get("/accounts", params={"all": "true"}, headers=KEY).json()
+    assert [(a["id"], a["active"]) for a in listed] == [(ACCOUNT, True), ("L2", False)]
+
+
+def _two_sessions() -> None:
+    """Each login its own CST; a session switched to L2 reads L2's positions, every other one the traded account's."""
+    logins = iter(range(1, 10))
+    on_l2: set[str] = set()
+
+    def login(request: httpx.Request) -> httpx.Response:
+        cst = f"c{next(logins)}"
+        return httpx.Response(200, headers={"CST": cst, "X-SECURITY-TOKEN": "s"}, json={"currentAccountId": ACCOUNT})
+
+    def switch(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content)["accountId"] == "L2":
+            on_l2.add(request.headers["CST"])
+        return httpx.Response(200, json={})
+
+    def positions(request: httpx.Request) -> httpx.Response:
+        deal = "on-l2" if request.headers["CST"] in on_l2 else "on-l1"
+        row = {"position": {"dealId": deal, "direction": "BUY", "size": 0.1}, "market": {"epic": "US100"}}
+        return httpx.Response(200, json={"positions": [row]})
+
+    accounts = [{"accountId": ACCOUNT, "accountName": "USD"}, {"accountId": "L2", "accountName": "PLN"}]
+    respx.post(f"{API}/session").mock(side_effect=login)
+    respx.put(f"{API}/session").mock(side_effect=switch)
+    respx.get(f"{API}/session").mock(return_value=httpx.Response(200, json={"accountId": ACCOUNT}))
+    respx.get(f"{API}/accounts").mock(return_value=httpx.Response(200, json={"accounts": accounts}))
+    respx.get(f"{API}/positions").mock(side_effect=positions)
+
+
+@respx.mock
+def test_another_live_account_is_read_without_moving_the_traded_one(live: TestClient) -> None:
+    _two_sessions()
+    other = live.get("/positions", headers={**KEY, "X-Capital-Account": "L2"})
+    traded = live.get("/positions", headers=KEY)
+    assert [p["id"] for p in other.json()] == ["on-l2"]
+    assert [p["id"] for p in traded.json()] == ["on-l1"]
+
+
+@respx.mock
+def test_an_account_outside_the_login_is_refused_even_for_a_read(live: TestClient) -> None:
+    _two_sessions()
+    response = live.get("/positions", headers={**KEY, "X-Capital-Account": "L9"})
+    assert response.status_code == 400
+    assert "L9" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("POST", "/orders", _order()),
+        ("DELETE", "/positions/p1", None),
+        ("PUT", "/positions/p1", {"stop_level": 1}),
+        ("DELETE", "/working-orders/w1", None),
+        ("POST", "/positions/close-all", None),
+    ],
+    ids=["order", "close", "amend", "cancel", "close-all"],
+)
+@respx.mock
+def test_no_write_reaches_another_live_account_even_after_it_was_read(
+    live: TestClient, method: str, path: str, body: dict | None
+) -> None:
+    _two_sessions()
+    live.get("/positions", headers={**KEY, "X-Capital-Account": "L2"})
+    before = len(respx.calls)
+    response = live.request(method, path, json=body, headers={**KEY, "X-Capital-Account": "L2"})
+    assert response.status_code == 400
+    assert ACCOUNT in response.json()["detail"]
+    assert len(respx.calls) == before
+
+
+@respx.mock
 def test_close_all_names_the_outcome_of_each(live: TestClient) -> None:
     _logged_in()
     positions = [
