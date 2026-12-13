@@ -1,0 +1,558 @@
+<title>Dane opcyjne dla US100: dostawcy i koszty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+  td.n { white-space: nowrap; }
+  .src { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; max-width: 86ch; }
+  .src li { font-size: 14.5px; line-height: 1.5; padding-left: 14px; border-left: 3px solid var(--line); }
+  .src li .tag { margin-right: 6px; }
+  h3.sub { font-family: var(--head); font-weight: 700; font-size: 20px; letter-spacing: -0.018em; color: var(--ink); margin: 30px 0 10px; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Przegląd · grudzień 2026</span>
+    <h1>Dane opcyjne dla US100</h1>
+    <p class="lede">Kto sprzedaje dane o opcjach, ile to kosztuje i co z nich wynika dla naszych strategii. Wniosek: <b>zacząć od zera dolarów</b>, bo darmowy indeks VXN już dziś przewiduje zakres następnego dnia lepiej niż ATR, a płacić dopiero za dzienny łańcuch opcji, czyli <b>30–80 USD miesięcznie</b>.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>12 grudnia 2026</span>
+      <span>ceny sprawdzane <b>12.12.2026</b></span>
+      <span>jeden własny pomiar: <b>VXN a US100, 2016–2026</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">0 USD</div><div class="l">dzienna historia VXN od 2009 roku, plik z Cboe pobrany dziś</div></div>
+      <div class="cell"><div class="v">30–80</div><div class="l">USD miesięcznie za dzienny łańcuch z grekami i otwartymi pozycjami</div></div>
+      <div class="cell"><div class="v">0,44</div><div class="l">R² prognozy zakresu następnego dnia z VXN poza próbą; z ATR 0,38</div></div>
+      <div class="cell"><div class="v">79%</div><div class="l">dni, w których US100 zmieścił się w ruchu wycenionym przez VXN</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Wniosek</div>
+      <h2>Trzy stopnie, każdy z własną ceną</h2>
+      <p class="intro">Dane opcyjne to nie jeden produkt. Najtańsza ich warstwa jest darmowa i od razu użyteczna, środkowa kosztuje tyle co abonament telefoniczny, a najdroższa ma sens dopiero wtedy, gdy środkowa pokaże, że poziomy z opcji dają przewagę na naszych świecach.</p>
+      <p><strong>Stopień zerowy</strong> to indeksy zmienności: VXN dla Nasdaq 100, VIX i VIX1D dla S&amp;P 500. Jedna liczba dziennie, za darmo. Daje oczekiwany zakres dnia i lepszą miarę do rozmiaru pozycji niż ATR. To już zmierzyłem, wynik jest w sekcji 05.</p>
+      <p><strong>Stopień pierwszy</strong> to dzienny łańcuch opcji na QQQ i NDX: cena, zmienność implikowana, greki i otwarte pozycje każdej opcji. Z niego liczy się samemu to, co dziś przepisujemy ręcznie z artykułów PSV: ścianę call, ścianę put, punkt zmiany znaku gammy i wyceniony ruch. Koszt: 30–80 USD miesięcznie.</p>
+      <p><strong>Stopień drugi</strong> to dane w ciągu dnia, pojedyncze transakcje i gotowe poziomy liczone co minutę. Koszt: 150–600 USD miesięcznie. <span class="hl">Nie ma jeszcze dowodu, że ten wydatek się zwraca</span>, i bez stopnia pierwszego nie da się go zdobyć.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Rodzaje danych</div>
+      <h2>Pięć rodzajów danych, pięć rzędów ceny</h2>
+      <p>Cenniki dostawców różnią się dziesięciokrotnie, bo sprzedają różne rzeczy pod tą samą nazwą. Warto je rozdzielić, zanim padnie pytanie „który dostawca”.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Rodzaj</th><th>Co zawiera</th><th>Jak często</th><th>Do czego służy</th><th class="n">USD / mies.</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Indeksy zmienności</b></td><td>VXN, VIX, VIX1D: jedna liczba</td><td>dzień</td><td>zakres dnia, rozmiar pozycji</td><td class="n">0</td></tr>
+            <tr><td><b>Łańcuch na koniec dnia</b></td><td>każda opcja: cena, IV, greki, wolumen, otwarte pozycje</td><td>dzień</td><td>poziomy gammy, wyceniony ruch, skośność, backtest poziomów</td><td class="n">0–80</td></tr>
+            <tr><td><b>Łańcuch w ciągu dnia</b></td><td>to samo, migawka co minutę lub co 15 minut</td><td>minuta</td><td>opcje jednodniowe, przesuwanie się poziomów</td><td class="n">80–600</td></tr>
+            <tr><td><b>Transakcje i przepływ</b></td><td>każda transakcja z oznaczeniem strony</td><td>tick</td><td>kto kupuje, a kto wystawia</td><td class="n">100–4 000</td></tr>
+            <tr><td><b>Gotowe poziomy</b></td><td>ściany, gamma flip i ekspozycja policzone przez dostawcę</td><td>minuta–dzień</td><td>to samo bez własnych obliczeń</td><td class="n">50–350</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Jedna rzecz porządkuje cały wybór: <strong>otwarte pozycje są publikowane raz dziennie</strong>, przed następną sesją. Poziomy liczone z otwartych pozycji są więc z natury danymi dziennymi. Wszystko, co dostawca pokazuje „na żywo”, to model dokładany do wczorajszych pozycji na podstawie dzisiejszego wolumenu. Dlatego dzienny łańcuch wystarcza na pierwszy, uczciwy test.</p>
+      <h3 class="sub">Trzy rynki opcji na ten sam indeks</h3>
+      <p>Nasz instrument to CFD na US100, a opcje, które go poruszają, handlują się w trzech miejscach. Opcje na <strong>QQQ</strong> (ETF) są najpłynniejsze wśród mniejszych rachunków i to ich ceny wykonania podaje PSV. Opcje na <strong>NDX</strong> (sam indeks) mają duże nominały i rozliczają się gotówką. Obie grupy są w zbiorczym strumieniu OPRA, który sprzedaje większość dostawców. Opcje na <strong>kontrakt NQ</strong> handlują się na CME i wymagają osobnego strumienia; bezpłatnie widać je w narzędziach QuikStrike i w dziennym biuletynie CME, ale bez API. Każdy poziom i tak trzeba przeliczyć na CFD przez zmierzony basis, tak jak robi to skill <code>psv-us100</code>.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Dostawcy</div>
+      <h2>Kto, za ile i z czym</h2>
+      <p>Ceny miesięczne przy płatności co miesiąc, dla użytkownika indywidualnego. Znacznik mówi, skąd liczba: przeczytana dziś na stronie dostawcy albo wzięta z porównywarek, gdy strona nie dała się odczytać.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 860 424" style="min-width:680px" role="img" aria-label="Zakres miesięcznych cen planów indywidualnych u jedenastu dostawców danych opcyjnych. Dane surowe i łańcuchy: Cboe pliki indeksów 0 dolarów, Massive 29 do 199, MarketData.app 30 do 250, ThetaData 40 do 160, Alpaca 0 do 99, Databento 199, ORATS 199 do 899. Gotowe poziomy i przepływ: GEXBot 50 do 350, Unusual Whales 99 do 375, MenthorQ 129, SpotGamma 99 do 299.">
+            <g font-family="Karla, sans-serif">
+              <g stroke="currentColor" stroke-width="1" opacity="0.18">
+                <line x1="324" y1="30" x2="324" y2="394"></line>
+                <line x1="448" y1="30" x2="448" y2="394"></line>
+                <line x1="572" y1="30" x2="572" y2="394"></line>
+                <line x1="696" y1="30" x2="696" y2="394"></line>
+              </g>
+              <line x1="200" y1="30" x2="200" y2="394" stroke="currentColor" stroke-width="1" opacity="0.5"></line>
+              <g font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7" text-anchor="middle">
+                <text x="200" y="412">0</text><text x="324" y="412">200</text><text x="448" y="412">400</text><text x="572" y="412">600</text><text x="696" y="412">800 USD</text>
+              </g>
+
+              <text x="12" y="24" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.1em">DANE SUROWE I ŁAŃCUCHY</text>
+              <g font-size="13.5" fill="currentColor" text-anchor="end">
+                <text x="188" y="51">Cboe, pliki indeksów</text>
+                <text x="188" y="81">Massive (d. Polygon)</text>
+                <text x="188" y="111">MarketData.app</text>
+                <text x="188" y="141">ThetaData</text>
+                <text x="188" y="171">Alpaca</text>
+                <text x="188" y="201">Databento</text>
+                <text x="188" y="231">ORATS</text>
+              </g>
+              <g fill="#14306b">
+                <rect x="196" y="39" width="8" height="16"><title>Cboe, pliki indeksów: 0 USD</title></rect>
+                <rect x="218" y="69" width="105" height="16"><title>Massive: 29–199 USD</title></rect>
+                <rect x="219" y="99" width="136" height="16"><title>MarketData.app: 30–250 USD</title></rect>
+                <rect x="225" y="129" width="74" height="16"><title>ThetaData: 40–160 USD</title></rect>
+                <rect x="200" y="159" width="61" height="16"><title>Alpaca: 0–99 USD</title></rect>
+                <rect x="319" y="189" width="8" height="16"><title>Databento Standard: 199 USD</title></rect>
+                <rect x="323" y="219" width="434" height="16"><title>ORATS: 199–899 USD</title></rect>
+              </g>
+              <g font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">
+                <text x="212" y="52">0</text>
+                <text x="331" y="82">29–199</text>
+                <text x="363" y="112">30–250</text>
+                <text x="307" y="142">40–160</text>
+                <text x="269" y="172">0–99</text>
+                <text x="335" y="202">199, wyższe plany od 1 500</text>
+                <text x="765" y="232">199–899</text>
+              </g>
+
+              <text x="12" y="268" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.1em">GOTOWE POZIOMY I PRZEPŁYW</text>
+              <g font-size="13.5" fill="currentColor" text-anchor="end">
+                <text x="188" y="295">GEXBot</text>
+                <text x="188" y="325">Unusual Whales API</text>
+                <text x="188" y="355">MenthorQ</text>
+                <text x="188" y="385">SpotGamma</text>
+              </g>
+              <g fill="#14306b">
+                <rect x="231" y="283" width="186" height="16"><title>GEXBot: 50–350 USD</title></rect>
+                <rect x="261" y="313" width="171" height="16"><title>Unusual Whales API: 99–375 USD</title></rect>
+                <rect x="276" y="343" width="8" height="16"><title>MenthorQ: 129 USD</title></rect>
+                <rect x="261" y="373" width="124" height="16"><title>SpotGamma: 99–299 USD</title></rect>
+              </g>
+              <g font-size="12" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">
+                <text x="425" y="296">50–350</text>
+                <text x="440" y="326">99–375</text>
+                <text x="292" y="356">129, kontrakty +39</text>
+                <text x="393" y="386">99–299</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 1</b> — zakres miesięcznych cen planów indywidualnych, od najtańszego do najdroższego planu każdego dostawcy. Wszystko, czego potrzeba na dwa pierwsze stopnie, mieści się w lewej ćwiartce wykresu.</figcaption>
+      </figure>
+
+      <h3 class="sub">Dane surowe i łańcuchy</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dostawca i plan</th><th class="n">USD / mies.</th><th>Co daje</th><th>Historia</th><th>Uwagi</th><th>Źródło ceny</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Cboe</b>, pliki indeksów</td><td class="n">0</td><td>VXN, VIX, VIX1D: dzienne OHLC w CSV</td><td>VXN od 09.2009, VIX1D od 05.2022</td><td>pobrane dziś skryptem, działa</td><td><span class="tag ok">sprawdzone</span></td></tr>
+            <tr class="void"><td>Cboe, opóźniony łańcuch</td><td class="n">0</td><td>cały łańcuch w JSON, nieudokumentowany</td><td>brak</td><td>dziś odpowiada skryptowi kodem 403; nie budować na tym</td><td><span class="tag stop">odmowa</span></td></tr>
+            <tr><td><b>Massive</b> Starter</td><td class="n">29</td><td>łańcuch opóźniony o 15 min, bieżące greki, IV i otwarte pozycje; opcje indeksowe w cenie</td><td>2 lata cen</td><td>bez historii greków i otwartych pozycji</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>Massive</b> Developer</td><td class="n">79</td><td>jak wyżej oraz transakcje</td><td>4 lata</td><td>nadal opóźnienie 15 min</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>Massive</b> Advanced</td><td class="n">199</td><td>czas rzeczywisty, kwotowania, historia greków i otwartych pozycji, gotowe: ekspozycja gamma, ściany, gamma flip</td><td>5+ lat</td><td>tylko dla nieprofesjonalistów</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>MarketData.app</b> Starter</td><td class="n">30</td><td>łańcuch opóźniony o 15 min: bid/ask, otwarte pozycje, IV, greki</td><td>5 lat łańcuchów</td><td>12 USD przy umowie rocznej; plan darmowy: 100 kredytów dziennie, dane z wczoraj, rok historii</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>MarketData.app</b> Trader</td><td class="n">75</td><td>czas rzeczywisty</td><td>bez limitu</td><td>strona nie mówi, czy obejmuje opcje indeksowe</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>ThetaData</b> Value</td><td class="n">40</td><td>czas rzeczywisty, świece minutowe</td><td>6 lat</td><td>ceny samych indeksów w osobnym planie; tylko użytek osobisty</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>ThetaData</b> Standard / Pro</td><td class="n">80 / 160</td><td>każde kwotowanie NBBO</td><td>10 / 14 lat</td><td>cennik nie wymienia greków wprost</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>Alpaca</b></td><td class="n">0 / 99</td><td>darmowy strumień orientacyjny; pełna OPRA w płatnym planie</td><td>od 02.2024</td><td>otwarte pozycje z osobnego punktu API</td><td><span class="tag att">z porównywarek</span></td></tr>
+            <tr><td><b>Databento</b> Standard</td><td class="n">199</td><td>OPRA na żywo; statystyki z otwartymi pozycjami; opcje na NQ w osobnym planie CME</td><td>świece i statystyki od 04.2013, kwotowania 12 mies.</td><td>bez greków i IV, liczy się samemu; 125 USD kredytu na start; historia też na zużycie</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>ORATS</b> Delayed</td><td class="n">199</td><td>greki, powierzchnie IV, wyceniony ruch, ponad 500 wskaźników</td><td>koniec dnia od 2007 w każdym planie</td><td>20 tys. zapytań; Live 299, Intraday 599 (minutowe od 08.2020)</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>Cboe DataShop</b></td><td class="n">wycena</td><td>pliki: migawka 15:45 i zamknięcie, otwarte pozycje, greki za dopłatą</td><td>od 01.2012</td><td>porównywarka podaje do 300 USD za miesiąc danych całego rynku</td><td><span class="tag att">z porównywarek</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Gotowe poziomy i przepływ</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dostawca</th><th class="n">USD / mies.</th><th>Co daje</th><th>API</th><th>Uwagi</th><th>Źródło ceny</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Unusual Whales</b></td><td class="n">99 / 150 / 375</td><td>każda transakcja z oznaczeniem strony, ekspozycja gamma dla każdego instrumentu</td><td>REST i WebSocket</td><td>historia 1–2 lata; najdroższy plan liczy gammę S&amp;P 500 co minutę</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>GEXBot</b></td><td class="n">50–350</td><td>ekspozycja gamma dla ponad 56 instrumentów</td><td>REST w płatnych planach, WebSocket i historia w najdroższym</td><td>lista instrumentów do potwierdzenia</td><td><span class="tag att">z wyszukiwarki</span></td></tr>
+            <tr><td><b>MenthorQ</b></td><td class="n">129</td><td>poziomy na akcje, ETF-y i indeksy; kontrakty za dopłatą 39 USD</td><td>strona nie wymienia</td><td>dziesięć integracji z platformami wykresów</td><td><span class="tag ok">ze strony</span></td></tr>
+            <tr><td><b>SpotGamma</b></td><td class="n">99 / 299</td><td>poziomy dla głównych indeksów, w wyższym planie przepływ na żywo</td><td>strona nie wymienia</td><td>plan instytucjonalny od 1 999 USD</td><td><span class="tag ok">ze strony</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Dla nas liczy się kolumna „API”. MenthorQ i SpotGamma sprzedają ekran i wtyczki do platform, nie dane, które da się zapisać w archiwum i przetestować. Z gotowych poziomów zostają więc Unusual Whales, GEXBot i najwyższy plan Massive.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Zastosowania</div>
+      <h2>Sześć zastosowań, od pewnych do spekulacyjnych</h2>
+      <p>Kolejność jest od tego, co mierzalne i tanie, do tego, co drogie i oparte na założeniach.</p>
+      <div class="fails">
+        <div class="fail ok">
+          <h3>Rozmiar pozycji i zakres dnia <span class="tag ok">zmierzone</span></h3>
+          <p>Zmienność implikowana mówi, jak duży ruch rynek wycenia na jutro. Na naszych świecach przewiduje zakres następnego dnia lepiej niż ATR z 14 dni. Dane: darmowy VXN. Szczegóły w sekcji 05.</p>
+        </div>
+        <div class="fail">
+          <h3>Wyceniony ruch jako cel i granica <span class="tag att">do sprawdzenia</span></h3>
+          <p>Cena pary call i put przy bieżącym kursie daje przedział na dzień, tydzień albo konkretne wydarzenie. PSV podaje go codziennie; z dziennego łańcucha policzymy go sami dla każdej sesji od 2024 roku i sprawdzimy, jak często dzień kończy się w środku i co dzieje się po wyjściu.</p>
+        </div>
+        <div class="fail">
+          <h3>Poziomy z otwartych pozycji <span class="tag att">do sprawdzenia</span></h3>
+          <p>Ściana call, ściana put i punkt zmiany znaku gammy jako opór, wsparcie i granica reżimu. Dowody są słabe: nie znalazłem niezależnego testu z poziomami kontrolnymi, a trzy darmowe serwisy w wynikach wyszukiwania z 8–10 grudnia pokazywały ścianę call S&amp;P 500 na 7 000, 7 300 i 7 500, bo każdy liczy inaczej. Mając własny łańcuch, liczymy jedną metodą i porównujemy z poziomami losowymi w tej samej odległości.</p>
+        </div>
+        <div class="fail">
+          <h3>Znak gammy jako filtr strategii <span class="tag att">do sprawdzenia</span></h3>
+          <p>Przy dodatniej gammie dealerzy tłumią ruch, przy ujemnej go wzmacniają. To hipoteza z poprzedniego przeglądu: nogi odwracające i nogi z ruchem powinny zamieniać się wynikami po dwóch stronach tego punktu. Potrzebna jedna flaga na dzień, czyli dzienny łańcuch.</p>
+        </div>
+        <div class="fail">
+          <h3>Kalendarz wydarzeń <span class="tag att">do sprawdzenia</span></h3>
+          <p>Ruch wyceniony na dzień FOMC, CPI albo wyników dużej spółki, zestawiony z ruchem rzeczywistym. Nasze badanie FOMC pokazało, że sama reakcja nic nie mówi; pytanie, czy mówi coś relacja reakcji do tego, co było wycenione.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Przepływ w ciągu dnia <span class="tag stop">na koniec</span></h3>
+          <p>Kto kupuje opcje jednodniowe i po której stronie stoi dealer w tej minucie. Wymaga strumienia transakcji i modelu, który zgaduje stronę każdej z nich. Najdroższe, najmniej pewne i niemożliwe do sprawdzenia wstecz bez kupienia historii.</p>
+        </div>
+      </div>
+      <p style="margin-top:20px">Ograniczenie wspólne dla punktów trzeciego, czwartego i szóstego: nikt nie sprzedaje wiedzy, kto jest po drugiej stronie opcji. Ekspozycja gamma zakłada, że dealerzy mają kupione opcje call i wystawione put. To model. Dostawcy, którzy piszą o „prawdziwej” gammie, zgadują stronę z ceny transakcji względem kwotowania.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Pomiar</div>
+      <h2>Pierwszy wynik za zero dolarów</h2>
+      <p class="intro">Wziąłem dzienne zamknięcia VXN z pliku Cboe i dzienne świece US100 z naszego archiwum: 2 731 sesji od lutego 2016 do 10 grudnia 2026. Pytanie: co VXN z dzisiaj mówi o jutrze.</p>
+      <p>VXN to zmienność roczna wyceniona w opcjach na Nasdaq 100. Podzielony przez pierwiastek z 252 daje ruch jednego dnia o wielkości jednego odchylenia standardowego. W piątek 11 grudnia VXN zamknął się na 31,02, co oznacza około 1,95% dziennie, czyli mniej więcej 515 punktów przy kursie 26 323.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Co mierzę</th><th class="n">Wynik</th><th>Co to znaczy</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Dni, w których zamknięcie zmieściło się w jednym odchyleniu</td><td class="n">78,6%</td><td>rozkład normalny dałby 68%; opcje przeszacowują zwykły dzień</td></tr>
+            <tr><td>Przeciętny ruch wobec wycenionego</td><td class="n">0,85</td><td>rynek rusza się o 15% mniej, niż płaci za to kupujący opcje</td></tr>
+            <tr><td>Dni z ruchem ponad trzy odchylenia</td><td class="n">0,48%</td><td>rozkład normalny dałby 0,27%; skrajne dni są niedoszacowane</td></tr>
+            <tr><td>R² prognozy zakresu jutra z VXN, poza próbą</td><td class="n">0,44</td><td>model dopasowany na pierwszej połowie lat, sprawdzony na drugiej</td></tr>
+            <tr><td>To samo z ATR(14)</td><td class="n">0,38</td><td>miara, której używamy dziś</td></tr>
+            <tr><td>VXN i ATR razem</td><td class="n">0,45</td><td>ATR prawie nic nie dokłada do VXN</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 760 244" style="min-width:560px" role="img" aria-label="Mediana zakresu następnego dnia na US100 w pięciu równych grupach dni według poziomu VXN: 0,72 procent przy VXN 10 do 17, 1,14 procent przy 17 do 20, 1,40 procent przy 20 do 23, 1,85 procent przy 23 do 28 i 2,75 procent przy VXN 28 do 80.">
+            <g font-family="Karla, sans-serif">
+              <line x1="150" y1="14" x2="150" y2="230" stroke="currentColor" stroke-width="1" opacity="0.5"></line>
+              <g font-size="13.5" fill="currentColor" text-anchor="end">
+                <text x="138" y="43">VXN 10–17</text>
+                <text x="138" y="85">VXN 17–20</text>
+                <text x="138" y="127">VXN 20–23</text>
+                <text x="138" y="169">VXN 23–28</text>
+                <text x="138" y="211">VXN 28–80</text>
+              </g>
+              <g fill="#14306b">
+                <rect x="150" y="24" width="126" height="28"><title>VXN 10–17: mediana zakresu 0,72%</title></rect>
+                <rect x="150" y="66" width="199" height="28"><title>VXN 17–20: mediana zakresu 1,14%</title></rect>
+                <rect x="150" y="108" width="245" height="28"><title>VXN 20–23: mediana zakresu 1,40%</title></rect>
+                <rect x="150" y="150" width="323" height="28"><title>VXN 23–28: mediana zakresu 1,85%</title></rect>
+                <rect x="150" y="192" width="480" height="28"><title>VXN 28–80: mediana zakresu 2,75%</title></rect>
+              </g>
+              <g font-size="13" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">
+                <text x="285" y="43">0,72%</text>
+                <text x="358" y="85">1,14%</text>
+                <text x="404" y="127">1,40%</text>
+                <text x="482" y="169">1,85%</text>
+                <text x="639" y="211">2,75%</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 2</b> — mediana zakresu następnego dnia (maksimum minus minimum, w procentach kursu) w pięciu równych grupach sesji według VXN. Między najspokojniejszą a najbardziej nerwową piątą częścią dni zakres rośnie prawie czterokrotnie. Po około 546 sesji w grupie.</figcaption>
+      </figure>
+      <h3 class="sub">Jak to czytać</h3>
+      <p>Zysk nad ATR jest umiarkowany, nie rewolucyjny: 0,44 wobec 0,38. Obie miary są ze sobą skorelowane na poziomie 0,88. VXN wygrywa, bo patrzy w przód, a ATR w tył, i kosztuje tyle samo, czyli nic. Rada strategii US100 jako pierwszy krok wskazała rozmiar pozycji odwrotnie proporcjonalny do ATR; <span class="hl">ten sam test warto od razu puścić z VXN w mianowniku</span>.</p>
+      <p>Druga obserwacja dotyczy stopów. Opcje przeszacowują zwykły dzień, a niedoszacowują skrajny: ruchy powyżej trzech odchyleń zdarzają się prawie dwa razy częściej, niż wynikałoby z wyceny. Granica „jedno odchylenie z VXN” jest więc rozsądnym celem dnia i złym miejscem na jedyne zabezpieczenie.</p>
+      <p>Zastrzeżenia do metody: świece to strona bid CFD z dobą liczoną w UTC, VXN wycenia 30 dni, a nie jeden, a niedzielne świece pominąłem. Wynik dotyczy wielkości ruchu, nie kierunku.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Backtest</div>
+      <h2>Na jakiej historii da się to sprawdzić</h2>
+      <p>Nasze świece M5 zaczynają się w styczniu 2024, H1 w 2017, D1 w 2016. Do testu reakcji ceny na poziomy w ciągu dnia potrzeba więc opcji od 2024 roku, czyli niecałych trzech lat. To mieści się w najtańszych planach.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Potrzeba</th><th>Minimum danych</th><th>Kto ma historię</th><th class="n">Koszt wejścia</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Rozmiar pozycji z VXN</b></td><td>dzienny VXN</td><td>Cboe, od 2009</td><td class="n">0</td></tr>
+            <tr><td><b>Wyceniony ruch dnia</b></td><td>dzienne ceny opcji przy kursie</td><td>MarketData.app (5 lat), ThetaData (6 lat), Massive (2 lata)</td><td class="n">29–40</td></tr>
+            <tr><td><b>Poziomy gammy i jej znak</b></td><td>dzienny łańcuch z otwartymi pozycjami i grekami</td><td>MarketData.app (5 lat), ORATS (od 2007), Massive Advanced (5+ lat), Databento (od 2013, greki własne)</td><td class="n">30–199</td></tr>
+            <tr><td><b>Opcje jednodniowe w ciągu dnia</b></td><td>łańcuch minutowy</td><td>ORATS Intraday (od 08.2020), ThetaData Standard, Databento</td><td class="n">80–599</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Historię wystarczy pobrać raz. Sensowny układ to jeden miesiąc planu z głębszą historią na pobranie łańcuchów od 2024 roku, a potem najtańszy plan do codziennego zbierania. Przed zakupem trzeba przeczytać w regulaminie, czy pobrane dane wolno zachować po rezygnacji; wszystkie tanie plany są do użytku osobistego, bez prawa dalszego udostępniania.</p>
+      <h3 class="sub">Trzy pułapki takiego testu</h3>
+      <p><strong>Zaglądanie w przyszłość.</strong> Otwarte pozycje z dnia są znane dopiero następnego ranka. Poziom policzony z danych wtorkowych wolno użyć najwcześniej w środę. <strong>Przeliczenie.</strong> Cena wykonania QQQ staje się poziomem US100 dopiero po pomnożeniu przez stosunek z danego dnia i odjęciu basisu; stały mnożnik z całego okresu przesunie poziomy o dziesiątki punktów. <strong>Poziom kontrolny.</strong> Ściany z definicji leżą blisko kursu, więc cena często ich dotyka. Test ma sens tylko obok poziomów losowych w tej samej odległości.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Podpięcie</div>
+      <h2>Jak to wejdzie do systemu</h2>
+      <p>Dane opcyjne pasują do wzorca, który workbench już ma cztery razy: archiwum z własnym schematem, które coś zbiera i wystawia narzędzia tylko do odczytu. Nowy pakiet nie importuje sąsiadów, ma własny łańcuch migracji i własną blokadę, a klucz dostawcy trafia do środowiska <code>vps</code> jak pozostałe sekrety.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 980 232" style="min-width:780px" role="img" aria-label="Dostawca danych jest odpytywany raz dziennie po sesji przez nowy pakiet opcyjny w workbenchu, który zapisuje dzienny łańcuch i policzone poziomy we własnym schemacie. Z tego schematu narzędzia tylko do odczytu zasilają wykres, reguły alertów i silnik strategii.">
+            <defs>
+              <marker id="o1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <rect x="12" y="88" width="190" height="56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+              <text x="107" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">dostawca danych</text>
+              <text x="107" y="130" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">łańcuch QQQ, NDX · VXN</text>
+
+              <rect x="252" y="50" width="200" height="20" fill="#f2c313"></rect>
+              <text x="352" y="64" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.07em">NOWY PAKIET · OPENSPEC</text>
+              <rect x="252" y="88" width="200" height="56" fill="#14306b" stroke="#14306b" stroke-width="1.4"></rect>
+              <text x="352" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">kolektor opcji</text>
+              <text x="352" y="130" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#f2c313">raz dziennie, po sesji</text>
+
+              <rect x="502" y="88" width="200" height="56" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="602" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">własny schemat</text>
+              <text x="602" y="130" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">gamma na strike · poziomy</text>
+
+              <line x1="204" y1="116" x2="248" y2="116" stroke="currentColor" stroke-width="1.4" marker-end="url(#o1)"></line>
+              <text x="226" y="80" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">klucz API</text>
+              <line x1="454" y1="116" x2="498" y2="116" stroke="currentColor" stroke-width="1.4" marker-end="url(#o1)"></line>
+              <text x="476" y="80" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">zapis</text>
+
+              <line x1="704" y1="116" x2="730" y2="116" stroke="currentColor" stroke-width="1.4"></line>
+              <line x1="730" y1="39" x2="730" y2="193" stroke="currentColor" stroke-width="1.4"></line>
+              <line x1="730" y1="39" x2="756" y2="39" stroke="currentColor" stroke-width="1.4" marker-end="url(#o1)"></line>
+              <line x1="730" y1="116" x2="756" y2="116" stroke="currentColor" stroke-width="1.4" marker-end="url(#o1)"></line>
+              <line x1="730" y1="193" x2="756" y2="193" stroke="currentColor" stroke-width="1.4" marker-end="url(#o1)"></line>
+              <text x="602" y="166" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">narzędzia tylko do odczytu</text>
+
+              <rect x="760" y="14" width="208" height="50" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="864" y="36" text-anchor="middle" font-size="13.5" font-weight="700" fill="currentColor">wykres</text>
+              <text x="864" y="53" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">poziomy rysowane same</text>
+              <rect x="760" y="91" width="208" height="50" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="864" y="113" text-anchor="middle" font-size="13.5" font-weight="700" fill="currentColor">alerty</text>
+              <text x="864" y="130" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">cena przy poziomie</text>
+              <rect x="760" y="168" width="208" height="50" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="864" y="190" text-anchor="middle" font-size="13.5" font-weight="700" fill="currentColor">silnik strategii</text>
+              <text x="864" y="207" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">VXN i znak gammy jako serie</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 3</b> — jedno zapytanie dziennie do dostawcy, reszta zostaje w systemie. Przerywana ramka to jedyne miejsce, za które się płaci.</figcaption>
+      </figure>
+      <p style="margin-top:22px">Trzy rzeczy wynikają z tego układu. Po pierwsze, w bazie warto trzymać gammę zsumowaną na cenę wykonania i gotowe poziomy, a nie surowy łańcuch: to kilkaset wierszy dziennie na instrument zamiast tysięcy, i zapytanie raz na dobę. Po drugie, reguły alertów już dziś umieją mierzyć odległość ceny od rysunku na wykresie, więc poziom narysowany przez kolektor od razu może budzić. Po trzecie, żeby strategia mogła użyć VXN albo znaku gammy, silnik musi dostać je jako serie, a to zmiana kontraktu.</p>
+      <p>Dlatego całość jest zmianą OpenSpec, a nie poprawką: nowy pakiet, nowy schemat i nowe wejście do silnika. Najmniejszy pierwszy krok, który nie wymaga dostawcy ani klucza, to sam dzienny VXN jako seria w archiwum.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Kolejność</div>
+      <h2>Cztery etapy i warunek przejścia</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Etap</th><th>Co robimy</th><th class="n">Koszt</th><th>Kiedy idziemy dalej</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>0 · VXN</b></td><td>dzienny VXN i VIX1D w archiwum; test rozmiaru pozycji 1/VXN obok 1/ATR</td><td class="n">0 USD</td><td>od razu, etap nie blokuje następnego</td></tr>
+            <tr><td><b>1 · Łańcuch na próbę</b></td><td>plan darmowy lub najtańszy; dzienny łańcuch QQQ, własne poziomy, porównanie z PSV przez 20 sesji</td><td class="n">0–40 USD / mies.</td><td>poziomy liczone automatycznie zgadzają się z PSV co do strefy</td></tr>
+            <tr><td><b>2 · Historia i test</b></td><td>łańcuchy od 2024; test poziomów i znaku gammy z poziomami kontrolnymi, po spreadzie</td><td class="n">30–199 USD jednorazowo</td><td>poziomy biją kontrolę poza próbą</td></tr>
+            <tr><td><b>3 · Dzień</b></td><td>dane minutowe albo gotowe poziomy opcji jednodniowych</td><td class="n">150–600 USD / mies.</td><td>tylko po dodatnim wyniku etapu 2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Na etap pierwszy mam trzech kandydatów i nie wybrałbym między nimi bez próbki. <strong>MarketData.app</strong> ma najtańszą historię łańcuchów z otwartymi pozycjami i grekami (5 lat za 30 USD) oraz plan darmowy do sprawdzenia formatu, ale nie mówi, czy obejmuje opcje na sam indeks. <strong>Massive</strong> za 29 USD obejmuje opcje indeksowe, lecz historię greków i otwartych pozycji daje dopiero za 199 USD. <strong>ThetaData</strong> za 40 USD ma najgłębszą historię cen, a greki trzeba potwierdzić w dokumentacji. Na początek wystarczy QQQ, bo to na jego cenach wykonania opiera się PSV.</p>
+      <div class="quote">Dwa pierwsze etapy kosztują mniej niż 500 dolarów rocznie.</div>
+      <p>Czego nie kupować na start: planów SpotGamma i MenthorQ z myślą o automatyzacji, bo nie mają API; wyższych planów Databento, bo płaci się w nich za strumień na żywo, którego nie potrzebujemy; planów ORATS z danymi minutowymi, zanim etap drugi pokaże, że poziomy w ogóle działają.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · Zastrzeżenia</div>
+      <h2>Czego ten przegląd nie wie</h2>
+      <p><strong>Żadnego płatnego API nie testowałem.</strong> Znam cenniki i opisy, nie jakość danych. Sprawdziłem tylko darmowe pliki Cboe (działają) i darmowy łańcuch Cboe (odmawia skryptowi).</p>
+      <p><strong>Ceny są z jednego dnia.</strong> Strony Massive, ThetaData, MarketData.app, ORATS, Databento, Unusual Whales, MenthorQ i SpotGamma czytałem 12 grudnia 2026. Ceny Alpaca, GEXBot i Cboe DataShop pochodzą z porównywarek, bo strony dostawców nie pokazały ich bez logowania albo bez przeglądarki. U Databento cena planu CME pochodzi ze streszczenia strony, nie z jej tekstu.</p>
+      <p><strong>Status nieprofesjonalny.</strong> Wszystkie tanie plany zakładają osobę prywatną handlującą na własny rachunek. Giełdy definiują to po swojemu i warto przeczytać definicję przed podpisaniem umowy na dane na żywo.</p>
+      <p><strong>Pomiar z sekcji 05</strong> dotyczy wielkości ruchu, nie kierunku, i jednej miary zmienności. Nie jest backtestem strategii.</p>
+      <p><strong>Pominięte:</strong> opcje na kontrakt NQ jako osobne źródło poziomów (wymagają strumienia CME), dostawcy instytucjonalni (OptionMetrics, dxFeed, Intrinio) i dane brokerów, którzy wymagają rachunku w USA.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">10 · Źródła</div>
+      <h2>Skąd są liczby</h2>
+      <ul class="src">
+        <li><span class="tag ok">własne</span> Pomiar VXN a US100: pliki <a href="https://cdn.cboe.com/api/global/us_indices/daily_prices/VXN_History.csv">VXN_History.csv</a> i VIX1D_History.csv z Cboe oraz świece D1 US100 z archiwum, 1.02.2016–10.12.2026.</li>
+        <li><span class="tag ok">ze strony</span> Massive: <a href="https://massive.com/options">plany opcyjne</a>.</li>
+        <li><span class="tag ok">ze strony</span> ThetaData: <a href="https://www.thetadata.net/pricing">cennik</a>, <a href="https://www.thetadata.net/indices-data">dane indeksów</a>.</li>
+        <li><span class="tag ok">ze strony</span> MarketData.app: <a href="https://www.marketdata.app/pricing/">cennik</a>.</li>
+        <li><span class="tag ok">ze strony</span> ORATS: <a href="https://orats.com/data-api">Data API</a>.</li>
+        <li><span class="tag ok">ze strony</span> Databento: <a href="https://databento.com/catalog/opra/OPRA.PILLAR">OPRA</a>, <a href="https://databento.com/catalog/cme/GLBX.MDP3">CME Globex</a>, <a href="https://databento.com/blog/introducing-new-opra-pricing-plans">plany OPRA</a>.</li>
+        <li><span class="tag ok">ze strony</span> Unusual Whales: <a href="https://unusualwhales.com/pricing?product=api">cennik API</a>; MenthorQ: <a href="https://menthorq.com/pricing/">cennik</a>; SpotGamma: <a href="https://spotgamma.com/subscribe/">plany</a>.</li>
+        <li><span class="tag ok">ze strony</span> Cboe DataShop: <a href="https://datashop.cboe.com/option-eod-summary">Option EOD Summary</a> (zawartość i historia; cena dopiero w koszyku).</li>
+        <li><span class="tag att">z porównywarek</span> GEXBot: <a href="https://www.gexbot.com/pricing">cennik</a> (strona wymaga przeglądarki), <a href="https://flashalpha.com/articles/gexbot-vs-menthorq-gex-data">porównanie z MenthorQ</a>.</li>
+        <li><span class="tag att">z porównywarek</span> Alpaca: <a href="https://optionsstack.com/tools/alpaca/">przegląd planów</a>; Cboe DataShop, ceny: <a href="https://stockmarketstack.com/tools/cboe-datashop">zestawienie z 13.09.2026</a>.</li>
+        <li><span class="tag att">z porównywarek</span> Przeglądy rynku: <a href="https://desktested.com/posts/options-data-api-comparison/">DeskTested</a>, <a href="https://www.quantvps.com/blog/options-data-api">QuantVPS</a>, <a href="https://www.bullflow.io/blog/best-gex-tools">Bullflow o narzędziach GEX</a>.</li>
+        <li><span class="tag att">z wyszukiwarki</span> Poziomy gammy i ich wiarygodność: <a href="https://tradeintelligent.substack.com/p/spx-reaches-its-0dte-gamma-walls">badanie 90 sesji bez poziomu kontrolnego</a>, <a href="https://github.com/dhawalc/spx-gamma-levels">otwarty zbiór poziomów S&amp;P 500</a>, <a href="https://gex-levels.com/spx-history">dwanaście lat poziomów</a>.</li>
+        <li><span class="tag att">z wyszukiwarki</span> Opcje na kontrakt NQ: <a href="https://www.cmegroup.com/daily_bulletin/current/Section40_Nasdaq_100_And_E_Mini_Nasdaq_100_Options.pdf">biuletyn dzienny CME</a>, <a href="https://www.cmegroup.com/newsletters/infocus/2025/12/cme-quickstrike-tool.html">QuikStrike</a>.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · docs/strategie · dane opcyjne, grudzień 2026</span>
+    <span>Ceny z 12.12.2026 · żadnego płatnego API nie testowano</span>
+  </div>
+</footer>

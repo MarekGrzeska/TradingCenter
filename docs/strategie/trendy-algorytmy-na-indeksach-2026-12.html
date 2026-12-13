@@ -1,0 +1,441 @@
+<title>Algorytmy na indeksach: trendy 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+  .src { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; max-width: 86ch; }
+  .src li { font-size: 14.5px; line-height: 1.5; padding-left: 14px; border-left: 3px solid var(--line); }
+  .src li .tag { margin-right: 6px; }
+  h3.sub { font-family: var(--head); font-weight: 700; font-size: 20px; letter-spacing: -0.018em; color: var(--ink); margin: 30px 0 10px; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Przegląd · grudzień 2026</span>
+    <h1>Algorytmy na indeksach</h1>
+    <p class="lede">W 2026 roku sygnały zmieniły się niewiele. Zmieniło się to, <b>kto musi handlować i o której godzinie</b>: opcje jednodniowe, lewarowane ETF-y, fundusze celujące w zmienność i nowa sesja nocna. Osiem trendów, z liczbami i z oceną, na ile każda jest pewna.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>12 grudnia 2026</span>
+      <span>źródła czytane <b>12.12.2026</b></span>
+      <span>przegląd prasy i publikacji · <b>bez własnych backtestów</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">66,2%</div><div class="l">wolumenu opcji na S&amp;P 500 to opcje jednodniowe (rekord, lipiec 2026)</div></div>
+      <div class="cell"><div class="v">4 mln</div><div class="l">kontraktów Micro Nasdaq-100 dziennie na CME (rekord, listopad 2026)</div></div>
+      <div class="cell"><div class="v">98.</div><div class="l">percentyl udziału akcji w funduszach vol-control na 1 października</div></div>
+      <div class="cell"><div class="v">23/5</div><div class="l">handel akcjami na Nasdaq i NYSE Arca od 6 grudnia</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Teza</div>
+      <h2>Przewaga przeszła z sygnału na przepływ</h2>
+      <p class="intro">Większość tego, co w 2026 roku naprawdę zmieniło handel algorytmiczny na indeksach, to nie nowe wskaźniki ani modele. To nowi uczestnicy, którzy handlują, bo muszą, w znanych z góry porach i w znanym kierunku.</p>
+      <p>Dealer zabezpieczający opcję wygasającą dziś, lewarowany ETF wyrównujący ekspozycję przed zamknięciem i fundusz, który tnie akcje, gdy rośnie zmienność, nie mają poglądu na rynek. Mają regułę. <span class="hl">Strategia na indeksie konkuruje dziś mniej z innymi prognozami, a bardziej z tymi regułami</span>: albo stoi po ich stronie, albo płaci im za płynność.</p>
+      <p>Każda sekcja niżej opisuje jeden trend, podaje liczby z datą i źródłem i mówi, co z niego wynika dla strategii. Na końcu jest lista rzeczy, które warto sprawdzić na naszych świecach US100, oraz zastrzeżenia do samych źródeł.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 980 236" style="min-width:780px" role="img" aria-label="Doba handlu akcjami w USA w czasie nowojorskim: przed sesją od 4:00 do 9:30, sesja główna od 9:30 do 16:00, po sesji od 16:00 do 20:00, przerwa od 20:00 do 21:00 i nowa sesja nocna od 21:00 do 4:00. Hedging opcji jednodniowych trwa przez całą sesję główną, wybicia z zakresu otwarcia dotyczą pierwszych 30 minut, a rebalans lewarowanych ETF-ów ostatnich 30 minut.">
+            <g font-family="Karla, sans-serif">
+              <line x1="236.5" y1="44" x2="490" y2="44" stroke="currentColor" stroke-width="1.3"></line>
+              <line x1="236.5" y1="38" x2="236.5" y2="50" stroke="currentColor" stroke-width="1.3"></line>
+              <line x1="490" y1="38" x2="490" y2="50" stroke="currentColor" stroke-width="1.3"></line>
+              <text x="363" y="30" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" letter-spacing="0.06em">0DTE · HEDGING DEALERÓW PRZEZ CAŁĄ SESJĘ</text>
+
+              <text x="236.5" y="85" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" letter-spacing="0.06em">OTWARCIE · ORB</text>
+              <rect x="366" y="72" width="124" height="18" fill="#f2c313"></rect>
+              <text x="428" y="85" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.05em">REBALANS ETF ×2/×3</text>
+              <rect x="738" y="72" width="168" height="18" fill="#f2c313"></rect>
+              <text x="822" y="85" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.05em">NOWE OD 6 GRUDNIA 2026</text>
+
+              <rect x="22" y="104" width="214.5" height="46" fill="none" stroke="currentColor" stroke-width="1.4"><title>Przed sesją: 4:00–9:30 ET (10:00–15:30 w Warszawie)</title></rect>
+              <text x="129" y="132" text-anchor="middle" font-size="13.5" fill="currentColor">przed sesją</text>
+
+              <rect x="236.5" y="104" width="253.5" height="46" fill="#14306b" stroke="#14306b" stroke-width="1.4"><title>Sesja główna: 9:30–16:00 ET (15:30–22:00 w Warszawie)</title></rect>
+              <line x1="256" y1="104" x2="256" y2="150" stroke="#ffffff" stroke-width="1.2" opacity="0.7"></line>
+              <line x1="470.5" y1="104" x2="470.5" y2="150" stroke="#ffffff" stroke-width="1.2" opacity="0.7"></line>
+              <text x="363" y="132" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">sesja główna</text>
+
+              <rect x="490" y="104" width="156" height="46" fill="none" stroke="currentColor" stroke-width="1.4"><title>Po sesji: 16:00–20:00 ET (22:00–2:00 w Warszawie)</title></rect>
+              <text x="568" y="132" text-anchor="middle" font-size="13.5" fill="currentColor">po sesji</text>
+
+              <rect x="646" y="104" width="39" height="46" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.6"><title>Przerwa techniczna: 20:00–21:00 ET (2:00–3:00 w Warszawie)</title></rect>
+
+              <rect x="685" y="104" width="273" height="46" fill="none" stroke="#14306b" stroke-width="2.2"><title>Sesja nocna: 21:00–4:00 ET (3:00–10:00 w Warszawie)</title></rect>
+              <text x="821.5" y="132" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14306b">sesja nocna</text>
+
+              <g font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor">
+                <text x="22" y="170">4:00</text>
+                <text x="236.5" y="170" text-anchor="middle">9:30</text>
+                <text x="490" y="170" text-anchor="middle">16:00</text>
+                <text x="640" y="170" text-anchor="middle">20:00</text>
+                <text x="691" y="170" text-anchor="middle">21:00</text>
+                <text x="958" y="170" text-anchor="end">4:00 ET</text>
+              </g>
+              <g font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">
+                <text x="22" y="188">10:00</text>
+                <text x="236.5" y="188" text-anchor="middle">15:30</text>
+                <text x="490" y="188" text-anchor="middle">22:00</text>
+                <text x="640" y="188" text-anchor="middle">2:00</text>
+                <text x="691" y="188" text-anchor="middle">3:00</text>
+                <text x="958" y="188" text-anchor="end">10:00 Warszawa</text>
+              </g>
+              <text x="665.5" y="216" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">przerwa</text>
+              <line x1="665.5" y1="152" x2="665.5" y2="204" stroke="currentColor" stroke-width="1" opacity="0.4"></line>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 1</b> — doba handlu akcjami w USA po 6 grudnia. Białe kreski w sesji głównej odcinają pierwsze i ostatnie 30 minut: tam skupiają się wybicia z zakresu otwarcia i rebalans lewarowanych ETF-ów. Godziny warszawskie liczone jako ET + 6.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Opcje jednodniowe</div>
+      <h2>Dwie trzecie opcji na S&amp;P 500 wygasa tego samego dnia</h2>
+      <p>Opcje z zerowym czasem do wygaśnięcia (0DTE) przestały być niszą. Cboe podało, że w lipcu 2026 stanowiły rekordowe <strong>66,2%</strong> wolumenu opcji na indeks S&amp;P 500, a w całym trzecim kwartale około 65%, przy średnio 3,2 mln kontraktów dziennie (o 34% więcej niż rok wcześniej) i rekordowych 3,4 mln we wrześniu. Na początku 2022 roku było to 388 tys. kontraktów dziennie.</p>
+      <p>Rośnie też udział inwestorów indywidualnych: według Cboe to około 58% wolumenu 0DTE w trzecim kwartale, wobec 53% rok wcześniej. Giełda wiąże to częściowo ze zniesieniem reguły <em>pattern day trader</em>: od 4 czerwca 2026 FINRA nie wymaga już 25 tys. dolarów na rachunku od osoby, która często handluje w ciągu dnia (brokerzy mają czas na wdrożenie do 20 października 2027).</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 760 190" style="min-width:540px" role="img" aria-label="Średni dzienny wolumen opcji 0DTE na indeks S&amp;P 500 według Cboe: 0,39 mln kontraktów w pierwszym kwartale 2022, 1,98 mln w pierwszym kwartale 2025 i 3,2 mln w trzecim kwartale 2026.">
+            <g font-family="Karla, sans-serif">
+              <line x1="150" y1="16" x2="150" y2="176" stroke="currentColor" stroke-width="1" opacity="0.5"></line>
+              <text x="138" y="50" text-anchor="end" font-size="13.5" fill="currentColor">I kw. 2022</text>
+              <rect x="150" y="30" width="59" height="30" fill="#14306b"><title>I kw. 2022: 388 tys. kontraktów dziennie</title></rect>
+              <text x="218" y="50" font-size="13" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">0,39 mln</text>
+
+              <text x="138" y="104" text-anchor="end" font-size="13.5" fill="currentColor">I kw. 2025</text>
+              <rect x="150" y="84" width="303" height="30" fill="#14306b"><title>I kw. 2025: 1,98 mln kontraktów dziennie</title></rect>
+              <text x="462" y="104" font-size="13" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">1,98 mln</text>
+
+              <text x="138" y="158" text-anchor="end" font-size="13.5" fill="currentColor">III kw. 2026</text>
+              <rect x="150" y="138" width="490" height="30" fill="#14306b"><title>III kw. 2026: 3,2 mln kontraktów dziennie</title></rect>
+              <text x="649" y="158" font-size="13" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">3,2 mln</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 2</b> — średni dzienny wolumen opcji 0DTE na S&amp;P 500, w kontraktach. Ośmiokrotny wzrost w cztery i pół roku. Dane Cboe: dwa pierwsze słupki z opracowania Concretum Research, trzeci z wyników Cboe za III kwartał.</figcaption>
+      </figure>
+      <h3 class="sub">Co to robi z indeksem</h3>
+      <p>Tu zgody nie ma. Cboe w swoich opracowaniach twierdzi, że 0DTE rynku nie destabilizuje. Badanie Dima, Erakera i Vilkova pokazuje, że animatorzy mieli w tych opcjach przeciętnie dodatnią gammę, po której zmienność w ciągu dnia była niższa, a ruchy częściej się odwracały; przy gammie ujemnej ruch częściej był kontynuowany. Analiza Interactive Brokers dodaje, że gamma netto dealerów jest mała wobec płynności kontraktów na S&amp;P. Praktycy mówią co innego w dni, w których gamma jest ujemna.</p>
+      <p>Dla strategii wynika z tego jedno: <strong>ten sam sygnał ma inną wartość w zależności od znaku gammy</strong>. Powrót do średniej jest wspierany, gdy dealerzy sprzedają wzrosty i kupują spadki. Wybicie jest wspierane, gdy robią odwrotnie. Dlatego w 2026 roku poziomy opcyjne (ściany call i put, punkt zmiany znaku gammy) weszły do codziennego warsztatu także poza biurkami opcyjnymi.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Przepływy wymuszone</div>
+      <h2>Cztery grupy, które handlują według reguły</h2>
+      <p>Wspólna cecha: reguła jest publiczna albo łatwa do odtworzenia, więc przepływ da się z grubsza przewidzieć z samego ruchu ceny i zmienności. Banki publikują takie szacunki co tydzień i to one, a nie same strategie, są dziś najczęściej cytowanym „sygnałem systematycznym”.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Kto</th><th>Kiedy</th><th>W którą stronę</th><th>Skala</th><th>Pewność liczby</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Dealerzy opcji 0DTE</b></td><td>cała sesja główna</td><td>gamma dodatnia: przeciw ruchowi; ujemna: z ruchem</td><td>3,2 mln kontraktów SPX dziennie</td><td><span class="tag ok">Cboe</span></td></tr>
+            <tr><td><b>Lewarowane ETF-y</b></td><td>ostatnie minuty sesji</td><td>zawsze z ruchem dnia</td><td>ok. 10 mld USD na 1% ruchu</td><td><span class="tag att">z drugiej ręki</span></td></tr>
+            <tr><td><b>Fundusze vol-control</b></td><td>dni po zmianie zmienności</td><td>sprzedają, gdy zmienność rośnie</td><td>300–500 mld USD aktywów</td><td><span class="tag ok">Reuters</span></td></tr>
+            <tr><td><b>CTA (podążanie za trendem)</b></td><td>po złamaniu trendu</td><td>z trendem, więc przy odwróceniu sprzedają</td><td>82. percentyl udziału akcji (1.10)</td><td><span class="tag ok">Deutsche Bank</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Lewarowany ETF musi po każdej sesji przywrócić dwu- lub trzykrotną ekspozycję, więc po wzroście dokupuje, a po spadku sprzedaje, zawsze pod koniec dnia. Szacunek „10 mld USD na każdy 1% ruchu” jest przypisywany Nomurze i dotyczy czerwcowego szczytu; krąży też liczba 50 mld USD dziennego rebalansu. Żadnej z nich nie widziałem w źródle pierwotnym, więc traktuję je jako rząd wielkości.</p>
+      <h3 class="sub">Asymetria, którą opisano przed spadkiem</h3>
+      <p>1 października Reuters opisał dane Deutsche Banku: udział akcji w funduszach celujących w stałą zmienność był w 98. percentylu od 2010 roku. Barclays policzył, co to znaczy dla typowego funduszu z celem 10% zmienności, który trzymał wtedy około 88% w akcjach.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 760 170" style="min-width:620px" role="img" aria-label="Szacunek Barclays z 1 października 2026 dla funduszy vol-control: dalszy spadek zmienności oznaczałby dokupienie akcji za około 25 miliardów dolarów, a scenariusz łagodnie niedźwiedzi sprzedaż za ponad 100 miliardów dolarów.">
+            <g font-family="Karla, sans-serif">
+              <text x="12" y="28" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" letter-spacing="0.06em">ZMIENNOŚĆ SPADA DALEJ · UDZIAŁ AKCJI 88% → 99%</text>
+              <rect x="470" y="38" width="90" height="32" fill="#14306b"><title>Dokupienie akcji za ok. 25 mld USD</title></rect>
+              <text x="570" y="59" font-size="13" font-weight="700" font-family="Roboto Mono, monospace" fill="#16181d">kupno ok. 25 mld USD</text>
+
+              <text x="12" y="102" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" letter-spacing="0.06em">SCENARIUSZ ŁAGODNIE NIEDŹWIEDZI · UDZIAŁ AKCJI 88% → PONIŻEJ 40%</text>
+              <rect x="110" y="112" width="360" height="32" fill="#b8322a"><title>Sprzedaż akcji za ponad 100 mld USD</title></rect>
+              <text x="122" y="133" font-size="13" font-weight="700" font-family="Roboto Mono, monospace" fill="#ffffff">sprzedaż ponad 100 mld USD</text>
+
+              <line x1="470" y1="34" x2="470" y2="150" stroke="currentColor" stroke-width="1.3"></line>
+              <text x="470" y="164" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.7">0</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 3</b> — ta sama reguła, dwa kierunki. Miejsca na dokupienie było cztery razy mniej niż na sprzedaż. Szacunek Barclays cytowany przez Reuters, 1 października 2026.</figcaption>
+      </figure>
+      <p style="margin-top:22px">Pięć tygodni później scenariusz się wydarzył. 6 października S&amp;P 500 ustanowił rekord. 5 listopada, dwa dni po wyborach do Kongresu, Nasdaq 100 spadł o około 6,3% w jedną sesję na obawach o regulację AI. 20 listopada S&amp;P 500 zamknął się 11,6% poniżej rekordu, a Nasdaq 100 skończył miesiąc 4,6% niżej. Omówienia noty Goldman Sachs mówią o około 70 mld USD akcji sprzedanych przez fundusze systematyczne w tygodniu przed 25 listopada; samej noty nie czytałem.</p>
+      <p>Uczciwie: przyczyna spadku była fundamentalna i źródła nie rozdzielają, jaką jego część zrobiły reguły. Sam mechanizm był jednak opisany z góry, z liczbami, i to jest zmiana wobec poprzednich lat. Podobnie wygląda zatłoczenie w portfelach ilościowych: w styczniu Goldman raportował najgorsze dziesięć dni funduszy long-short od października, a UBS stratę 2,8% amerykańskich funduszy quant w dwa tygodnie, z powodu tych samych pozycji trzymanych przez wielu.</p>
+      <div class="quote">Reguły są publiczne. Przewagą jest wiedzieć, kiedy zadziałają wszystkie naraz.</div>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Momentum w ciągu dnia</div>
+      <h2>Wynik z publikacji znika po kosztach</h2>
+      <p>Najgłośniejszy nurt wśród strategii dla mniejszych rachunków to momentum intraday na ETF-ach i kontraktach indeksowych. Zarattini, Aziz i Barbon opisali strategię na SPY, która otwiera pozycję z ruchem, gdy cena wyjdzie poza pasmo zwykłego szumu, i trzyma ją z ruchomym stopem. Podają 19,6% rocznie i Sharpe 1,33 w latach 2007–2024 po kosztach. Wcześniejsza praca Zarattiniego i Aziza o wybiciu z zakresu pierwszych pięciu minut na QQQ (2016–2023) zakładała zerowy spread i poślizg.</p>
+      <p>Niezależne powtórzenia są wyraźnie słabsze. Replikacja na pięciu indeksach odtworzyła wynik brutto i dostała zero netto. Wersja na kontraktach Nasdaq 100, zarejestrowana z góry i prowadzona prawdziwymi zleceniami, dała poza próbą Sharpe −0,31. Oba źródła są nieformalne (blog i forum), ale kierunek jest zgodny z tym, co o takich strategiach wiadomo: <span class="hl">zysk na transakcję jest rzędu kosztu transakcji</span>.</p>
+      <p>Trend 2026 roku to więc nie samo wybicie, tylko trzy rzeczy wokół niego: filtr dnia (handluj tylko wtedy, gdy rynek ma powód do ruchu), rozmiar pozycji odwrotnie proporcjonalny do zmienności i rozliczanie każdego wyniku po realnym spreadzie.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Trend</div>
+      <h2>Podążanie za trendem wróciło, listopad zabrał część</h2>
+      <p>Po słabym 2025 roku fundusze podążające za trendem miały dobre trzy kwartały. Indeks SG CTA zyskał 15,7% do końca września, przy 11,7% dla S&amp;P 500. Listopadowe odwrócenie na akcjach, obligacjach i ropie kosztowało je około 3%: na 27 listopada SG CTA miał +10,4% od początku roku, a SG Trend +10,7%.</p>
+      <p>Dwie obserwacje dla handlu indeksem. Po pierwsze, długi i gładki trend wzrostowy na akcjach był w tym roku źródłem zysku CTA, więc ich pozycja w akcjach doszła do 82. percentyla, a to znaczy, że złamanie trendu uruchamia sprzedaż z ich strony. Po drugie, trend na jednym indeksie akcji to nie to samo co portfel CTA: tamten zarabia na kilkudziesięciu rynkach naraz i ten wynik nie przenosi się na pojedynczą strategię US100.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Dyspersja</div>
+      <h2>Indeks cichy, bo składniki grają przeciw sobie</h2>
+      <p>Siedem największych spółek nadal waży około jednej trzeciej S&amp;P 500, ale przestało chodzić razem. Według State Street średnia trzymiesięczna korelacja par w tej grupie spadła do <strong>0,27</strong> (10 lipca 2026) ze szczytu 0,78 w połowie 2025 roku. Gdy jedne spółki rosną, a drugie spadają, ich ruchy znoszą się w indeksie i zmienność indeksu jest niska mimo dużych ruchów pojedynczych akcji.</p>
+      <p>Na tym zarabia transakcja dyspersyjna: sprzedaż zmienności indeksu i kupno zmienności składników. W 2026 roku stała się tak popularna, że korelacja implikowana zeszła w okolice rekordowych minimów (Bloomberg i IFR, lipiec), a fundusze zaczęły grać transakcję odwrotną. W marcu, przy eskalacji na Bliskim Wschodzie, indeks JPMorgan śledzący dyspersję miał według omówień stracić 4,9% w miesiąc, najwięcej w historii liczonej od 2011 roku.</p>
+      <p>Dla kogoś, kto handluje samym indeksem, wniosek jest prosty: <strong>niska zmienność indeksu w 2026 roku była w dużej części skutkiem niskiej korelacji, a nie spokoju</strong>. Korelacja wraca do jedynki w dniach paniki, więc rozmiar pozycji dobrany do cichych miesięcy okazuje się wtedy za duży. Listopad pokazał to na żywo.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Doba i kontrakt</div>
+      <h2>Rynek prawie całodobowy i coraz mniejszy kontrakt</h2>
+      <p>W niedzielę 6 grudnia o 21:00 czasu nowojorskiego Nasdaq i NYSE Arca uruchomiły sesję nocną. Handel trwa teraz 23 godziny na dobę przez pięć dni, z godzinną przerwą między 20:00 a 21:00. Analitycy cytowani przez CNBC spodziewają się płytkiego rynku, szerokich spreadów i głównie klientów indywidualnych; według danych SEC, cytowanych w prasie, handel nocny stanowił w sierpniu 0,9% wolumenu akcji. Kontrakty indeksowe i tak handlowały się niemal całą dobę, więc dla instrumentu na indeks to zmiana pośrednia: część odkrywania ceny spółek przenosi się na noc.</p>
+      <p>Jak cienki bywa rynek poza sesją główną, pokazał trzeci dzień po starcie. 9 grudnia o 16:40 ET (22:40 w Warszawie), czterdzieści minut po zamknięciu, US100 spadł w naszym archiwum w ciągu minuty z 26 840 do 26 318, czyli o 1,95%, i od razu wrócił; kontrakty NQ i ES oraz QQQ zrobiły to samo. Przyczyny nie znaleźliśmy. To handel po sesji, nie nowa sesja nocna, i jeden przypadek niczego nie rozstrzyga. W archiwum M5 od stycznia 2024 nie ma jednak drugiej świecy z tak długim cieniem.</p>
+      <p>Druga zmiana dotyczy rozmiaru. CME podało za listopad rekordowe 11,5 mln kontraktów indeksowych dziennie (o 29% więcej niż rok wcześniej), z czego kontrakty Micro to 6,1 mln, czyli 53%. Sam Micro Nasdaq-100 doszedł do rekordowych 4 mln dziennie, wobec 1,7 mln dla Micro S&amp;P 500. Od 24 sierpnia są też kontrakty E-nano, dziesięć razy mniejsze od Micro. Razem ze zniesieniem reguły <em>pattern day trader</em> daje to obraz jednoznaczny: <span class="hl">indeksem drobnego, częstego handlu jest Nasdaq 100</span>, a bariery wejścia właśnie spadły po raz trzeci w jednym roku.</p>
+      <p>Skutek dla strategii jest dwustronny. Więcej drobnych zleceń to lepsza płynność w zwykłe dni i więcej jednokierunkowego przepływu w dni niezwykłe. Krótkie wzorce intraday na Nasdaq 100 są dziś jednocześnie najtłoczniejszym i najlepiej zasilanym miejscem na rynku.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Modele</div>
+      <h2>AI obniżyło koszt badania, przewagi nie dało</h2>
+      <p>Agenci oparci na modelach językowych weszli w 2026 roku do handlu z dwóch stron. U klientów indywidualnych: Robinhood otworzył rachunki dla zewnętrznych agentów w maju, a własnego agenta w aplikacji 29 września; do wyników za trzeci kwartał podał około 200 tys. takich rachunków i ponad 1,6 mld USD obrotu. Sam zaznacza, że agentów nie nadzoruje i nie mierzy, czy zarabiają. W funduszach modele czytają raporty, transkrypcje i komunikaty banków centralnych; liczby o skali tego zjawiska pochodzą głównie z blogów dostawców i nie nadają się do cytowania.</p>
+      <p>Dowody na przewagę predykcyjną są słabe. Benchmark Alonso i Franklina (arXiv, czerwiec 2026) stwierdza, że wstępnie wytrenowane modele szeregów czasowych są użytecznym punktem wyjścia przy małej ilości danych, ale nie uniwersalnym źródłem statystycznie wiarygodnej alfy. Rahimikia i Ni pokazują, że w prognozie stóp zwrotu na następny dzień duży model fundamentalny przegrywa z regresją liniową, która sama ma R² poza próbą lekko ujemne. Lepiej wypadają sieci projektowane pod finansowe szeregi i uczone wprost na wskaźnik Sharpe’a, w benchmarku na dziennych danych kontraktów z lat 2010–2025.</p>
+      <p>Ryzyko, o którym mówią nadzorcy, jest inne niż brak zysku: Bank Anglii, cytowany w omówieniach, ostrzegał, że te same modele u wielu uczestników mogą przyspieszyć reakcje rynku i zwiększyć skorelowane zachowania. To ten sam problem co w sekcji 03, tylko z innym źródłem reguły.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · Rynki predykcyjne</div>
+      <h2>Cena do czytania, nie rynek do grania</h2>
+      <p>Łączny miesięczny obrót Kalshi i Polymarket wzrósł według Bernsteina z 810 mln USD w lipcu 2024 do 53 mld USD w lipcu 2026. Według doniesień branżowych firmy ilościowe budują do nich osobne zespoły. Za tą liczbą stoi jednak głównie sport: 78% obrotu Kalshi i 82% Polymarket. Otwarte pozycje w całym sektorze to około 1,1 mld USD, a największe rynki Polymarket mają około 30 mln USD płynności.</p>
+      <p>Bernstein nazywa to strategią handlową, a nie premią za ryzyko, i sam nie inwestuje. Zauważa przy tym rzecz ważną dla handlu indeksem: ceny bywają dobrą prognozą. Pracownicy Fed stwierdzili, że kontrakty Kalshi na stopę procentową w przeddzień posiedzeń FOMC były trafniejsze niż kontrakty terminowe na stopę. Tę cenę każdy może odczytać za darmo, więc jej miejsce w strategii to zmienna wejściowa: prawdopodobieństwo zdarzenia przed danymi i decyzjami, a nie instrument.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">10 · Dla US100</div>
+      <h2>Co z tego sprawdzić na naszych świecach</h2>
+      <p>Żaden z tych punktów nie jest wynikiem. To hipotezy, które wynikają z przeglądu i dają się policzyć w silniku strategii albo zestawić z tym, co już mamy w <code>docs/strategie/</code>.</p>
+      <div class="fails">
+        <div class="fail stop">
+          <h3>Najpierw koszty <span class="tag stop">warunek</span></h3>
+          <p>Powtórzenia strategii wybicia giną na spreadzie, nie na sygnale. Rada strategii US100 doszła do tego samego: zmierzyć koszty i porównać z kontrolą zegarową, zanim powstanie kolejna noga. Każdy pomysł z tej listy liczy się dopiero po spreadzie CFD.</p>
+        </div>
+        <div class="fail">
+          <h3>Ostatnie 30 minut osobno w dni dużego ruchu <span class="tag att">hipoteza</span></h3>
+          <p>Rebalans lewarowanych ETF-ów pcha w kierunku dnia i rośnie z wielkością ruchu. Odwrócenie końca dnia z <code>strategie-nowe-kierunki.html</code> warto policzyć w dwóch grupach: dni o zmianie do 1% i powyżej. Jeśli mechanizm działa, w dużych dniach gra przeciw ruchowi powinna wypadać wyraźnie gorzej.</p>
+        </div>
+        <div class="fail">
+          <h3>Znak gammy jako filtr dnia <span class="tag att">hipoteza</span></h3>
+          <p>Archiwum nie ma danych opcyjnych, ale analizy PSV niosą poziomy opcyjne przeliczone na US100, w tym ściany call i punkt zmiany znaku gammy (gamma flip). Flaga „otwarcie powyżej czy poniżej tego punktu” wystarczy, żeby sprawdzić, czy nogi odwracające i nogi z ruchem zamieniają się wynikami. Próba będzie mała: tyle dni, ile jest analiz.</p>
+        </div>
+        <div class="fail">
+          <h3>Rozmiar pozycji a korelacja <span class="tag att">hipoteza</span></h3>
+          <p>Rozmiar odwrotnie proporcjonalny do ATR, pierwszy wniosek rady, to ta sama reguła co vol-control, więc tnie pozycję wtedy, kiedy robi to 300–500 mld USD. To nie argument przeciw, tylko za drugim testem: jak reguła wypada w tygodniach takich jak 5–20 listopada.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Sesja nocna: sygnał bez zmian, stopy do przeglądu <span class="tag ok">obserwacja</span></h3>
+          <p>Nasza analiza w <code>us100-pierwsza-m5-handel-23-5.html</code> uznała, że 9:30 ET zostaje chwilą wejścia płynności, i pierwszy tydzień handlu 23/5 tego nie podważa. Flash crash z 9 grudnia dotyczy czego innego: zleceń stop zostawianych poza sesją główną. Ruch o 1,95% w minutę wybija stop, który w sesji byłby bezpieczny. Progi obserwacji zostają te z tamtego dokumentu.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Prawdopodobieństwa zdarzeń z archiwum <span class="tag ok">dane są</span></h3>
+          <p>Archiwum <code>/polymarket</code> zbiera ceny z rynku predykcyjnego. Trafność przed FOMC potwierdzono dla Kalshi, dla Polymarket trzeba ją zmierzyć samemu. Nasze badanie FOMC wskazało noc przed decyzją jako najstabilniejsze zjawisko; następny krok to sprawdzić, czy zależy ono od tego, jak pewny jest rynek predykcyjny.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">11 · Zastrzeżenia</div>
+      <h2>Czego ten przegląd nie wie</h2>
+      <p><strong>Większość liczb pochodzi z drugiej ręki.</strong> Bezpośrednio czytałem: tekst Reuters o funduszach vol-control, komunikat CME za listopad, notę State Street o korelacji, analizę Bernsteina i tekst CNBC o handlu 23/5. Dane Cboe znam z omówień wyników kwartalnych i z opracowań, które je cytują. Liczby o lewarowanych ETF-ach, o nocie Goldman Sachs i o indeksie dyspersji JPMorgan są z omówień i oznaczyłem je w tekście.</p>
+      <p><strong>Jedna rzecz pochodzi z naszego archiwum, nie z prasy:</strong> flash crash z 9 grudnia opisuję za wcześniejszą analizą zapisaną w artefaktach (nr 14), opartą na świecach US100 i minutowych danych NQ, ES i QQQ.</p>
+      <p><strong>Źródła się różnią.</strong> Udział 0DTE to 65% albo 66,2% zależnie od tego, czy mowa o kwartale, czy o lipcu. Wyniki indeksów CTA różnią się między dostawcami o kilka dziesiątych punktu. Dla listopadowej wyprzedaży część źródeł podaje 5, a część 6 listopada jako dzień największego spadku.</p>
+      <p><strong>Tu nie ma backtestu.</strong> Sekcja 10 to lista pytań, nie rekomendacja. Nic w tym dokumencie nie jest powodem do zmiany rozmiaru pozycji ani do otwarcia zlecenia.</p>
+      <p><strong>Pominięte celowo:</strong> handel wysokiej częstotliwości, arbitraż ETF–koszyk i strategie sprzedaży zmienności. Są ważne dla rynku, ale nie do wykonania na rachunku CFD.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">12 · Źródła</div>
+      <h2>Skąd są liczby</h2>
+      <ul class="src">
+        <li><span class="tag ok">czytane</span> Reuters przez Kitco, 1.10.2026: <a href="https://www.kitco.com/news/off-the-wire/2026-10-01/volatility-control-funds-near-record-equity-exposure-raising-selloff">Volatility control funds near record equity exposure</a> (Deutsche Bank, Barclays, UBS, JPMorgan).</li>
+        <li><span class="tag ok">czytane</span> CME Group, komunikat z 2.12.2026 w przedruku StockTitan: <a href="https://www.stocktitan.net/news/CME/cme-group-hits-record-november-adv-of-39-5-million-contracts-up-19-zu87xotvnshq.html">rekordowy listopad, 39,5 mln kontraktów dziennie</a>.</li>
+        <li><span class="tag ok">czytane</span> State Street, 20.07.2026: <a href="https://www.ssga.com/us/en/institutional/insights/mind-on-the-market-20-july-2026">Magnificent 7 no longer moving as one trade</a>.</li>
+        <li><span class="tag ok">czytane</span> Bernstein, 5.11.2026: <a href="https://www.bernstein.com/our-insights/insights/2026/articles/prediction-markets-are-booming-but-are-they-investable.html">Prediction Markets Are Booming. But Are They Investable?</a></li>
+        <li><span class="tag ok">czytane</span> CNBC, 6.12.2026: <a href="https://www.cnbc.com/2026/12/06/nasdaq-nyse-arca-23-5-trading.html">U.S. stock exchanges begin 23/5 trading</a>.</li>
+        <li><span class="tag ok">czytane</span> Concretum Research, 21.08.2026: <a href="https://concretumgroup.substack.com/p/the-rise-of-0dte-options">The Rise of 0DTE Options</a> (wstęp; dane Cboe o wolumenie i rekordzie 66,2%).</li>
+        <li><span class="tag ok">własne</span> Archiwum świec US100 i artefakt nr 14 z 9.12.2026: flash crash o 16:40 ET.</li>
+        <li><span class="tag att">omówienie</span> Wyniki Cboe za III kw. 2026: <a href="https://tradeinformer.com/institutional-trading/cboe-spx-xsp-0dte-records">TradeInformer</a> i <a href="https://www.fool.com/earnings/call-transcripts/2026/10/30/cboe-cboe-q3-2026-earnings-call-transcript/">zapis rozmowy z analitykami</a>.</li>
+        <li><span class="tag att">omówienie</span> 0DTE a zmienność: <a href="https://quantpedia.com/do-sp500-0dtes-options-increase-market-volatility/">Quantpedia</a>, <a href="https://www.interactivebrokers.com/campus/traders-insight/securities/options/much-ado-about-0dtes-separating-fact-from-fiction/">Interactive Brokers</a>, <a href="https://www.loomiai.io/learn/0dte-record-share-pdt-rule-gone-retail/">Loomi (reguła PDT, udział inwestorów indywidualnych)</a>.</li>
+        <li><span class="tag att">omówienie</span> Lewarowane ETF-y: <a href="https://www.benzinga.com/etfs/broad-u-s-equity-etfs/26/07/60264868/leveraged-etf-rebalancing-hits-50-billion-as-traders-warn-of-a-powerful-force-now-driving-us-market-volatility">Benzinga, lipiec 2026</a>.</li>
+        <li><span class="tag att">omówienie</span> Listopad 2026: <a href="https://www.thenationalnews.com/business/markets/2026/11/05/ai-fears-overtake-democratic-sweep-as-nasdaq-enters-correction-territory/">The National, 5.11</a>, <a href="https://providend.com/ai-shares-broad-deleveraging-late-rebound-november-2026-market-review/">Providend, przegląd miesiąca</a>, <a href="https://wisevoter.com/world/2026/11/30/systematic-funds-sell-equities-tech-drawdown">omówienie noty Goldman Sachs</a>.</li>
+        <li><span class="tag att">omówienie</span> Fundusze quant w styczniu: <a href="https://www.bloomberg.com/news/articles/2026-01-21/quants-in-worst-drawdown-since-october-as-crowded-bets-buckle">Bloomberg, 21.01.2026</a>.</li>
+        <li><span class="tag att">streszczenie</span> Zarattini, Aziz, Barbon: <a href="https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy">Beat the Market</a>; Zarattini, Aziz: <a href="https://papers.ssrn.com/abstract=4416622">Can Day Trading Really Be Profitable?</a>; powtórzenia: <a href="https://www.mql5.com/en/blogs/post/776235">pięć indeksów</a>, <a href="https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/">kontrakty Nasdaq 100</a>.</li>
+        <li><span class="tag att">omówienie</span> CTA: <a href="https://alpha-maven.com/story/hedge-fund/trend-following-hedge-funds-returned-157-through-the-third-quarter-outpacing-the-sampp-500">wynik po trzech kwartałach</a>, <a href="https://alternativefundinsight.com/energy-and-bond-reversals-extend-cta-losses-in-november/">listopad</a>, <a href="https://www.toptradersunplugged.com/trend-following-week-in-review-november-27-2026/">Top Traders Unplugged, 27.11</a>.</li>
+        <li><span class="tag att">omówienie</span> Dyspersja: <a href="https://www.bloomberg.com/news/articles/2026-07-19/extreme-stock-swings-tempt-funds-into-reverse-dispersion-trade">Bloomberg, 19.07.2026</a>, <a href="https://www.ifre.com/topic-codes/2447772/please-disperse-traders-drop-lucrative-derivatives-bets-amid-record-market-churn">IFR</a>, <a href="https://www.bayes-group.com/insights/dispersion-trade-capacity-2026">Bayes Group</a>, <a href="https://tamim.com.au/stock-insight/magnificent-seven-sp500-concentration-2026/">Tamim (waga siedmiu spółek)</a>.</li>
+        <li><span class="tag att">omówienie</span> Handel nocny i kontrakty: <a href="https://www.techtimes.com/articles/332336/20261208/overnight-stock-trading-opens-nasdaq-nyse-arca-limit-orders-only-no-best-price-protection.htm">TechTimes, 8.12</a>, <a href="https://investor.cmegroup.com/news-releases/news-release-details/cme-group-expand-retail-access-four-leading-benchmarks-e-nano">CME o E-nano</a>, <a href="https://www.stocktitan.net/articles/pattern-day-trader-rule-eliminated-2026">zniesienie reguły PDT</a>.</li>
+        <li><span class="tag att">streszczenie</span> Modele: <a href="https://arxiv.org/pdf/2606.27100">Alonso, Franklin (arXiv 2606.27100)</a>, <a href="https://arxiv.org/abs/2511.18578v1">Rahimikia, Ni (arXiv 2511.18578)</a>, <a href="https://arxiv.org/html/2603.01820">benchmark sieci na kontraktach (arXiv 2603.01820)</a>, <a href="https://robinhood.com/newsroom/robinhood-is-now-open-to-agents/">Robinhood o rachunkach dla agentów</a>.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · docs/strategie · przegląd trendów, grudzień 2026</span>
+    <span>Źródła czytane 12.12.2026 · bez własnych backtestów</span>
+  </div>
+</footer>
