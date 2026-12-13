@@ -210,6 +210,10 @@ class TestOneFileAtATime:
     def test_the_server_files_run_the_tests_that_read_them(self) -> None:
         assert decide(["deploy/Caddyfile"])["scripts"]
 
+    def test_the_deploy_script_alone_asks_whether_it_is_installed(self) -> None:
+        assert decide(["deploy/scripts/deploy.sh"])["deploy-script"]
+        assert not decide(["deploy/docker-compose.yml", "deploy/scripts/backup.sh"])["deploy-script"]
+
 
 def python_packages() -> list[str]:
     """What the matrix lists: every directory of `packages/` that is not the TypeScript kind (it has a `package.json`)."""
