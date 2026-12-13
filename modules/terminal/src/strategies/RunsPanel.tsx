@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "../ui/Button";
 import { formatInstant } from "../ui/formatTime";
-import { nextSort, sortRuns, type RunSort, type RunSortKey } from "./order";
+import { nextSort, ORIGIN_LABEL, sortRuns, type RunSort, type RunSortKey } from "./order";
 import { num, pct, r, STATUS_LABEL, WITHOUT_COSTS_NOTE } from "./present";
 import type { RunItem } from "./strategiesApi";
 
@@ -255,7 +255,7 @@ export function RunsPanel({
                 <span role="cell" className="whitespace-nowrap tabular-nums @2xl:order-first @5xl:order-none">
                   {day(run.from)} – {day(run.to)}
                 </span>
-                <span role="cell">{run.requestedBy === "agent" ? "agent" : "operator"}</span>
+                <span role="cell">{ORIGIN_LABEL[run.requestedBy]}</span>
               </span>
               {/* A card says nothing of a run that has no numbers yet; the table keeps its columns. */}
               <span className={`${below} ${run.headline ? "flex" : "hidden"} flex-wrap gap-x-3 @2xl:contents`}>

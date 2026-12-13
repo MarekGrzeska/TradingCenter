@@ -2,6 +2,7 @@ import { useState } from "react";
 import { messageOf, useRead } from "../data/query";
 import { Button } from "../ui/Button";
 import { formatInstant } from "../ui/formatTime";
+import { ORIGIN_LABEL } from "./order";
 import type { Change, RevisionEntry, StrategiesApi } from "./strategiesApi";
 
 
@@ -49,7 +50,7 @@ export function HistoryPanel({
               onClick={() => setPicked(r.n)}
               className={`w-full rounded px-2 py-1 text-left text-xs ${r.n === picked ? "bg-panel-strong text-ink" : "text-ink-secondary hover:bg-panel"}`}
             >
-              <span className="font-semibold">rewizja {r.n}</span> · {r.author === "agent" ? "agent" : "operator"}
+              <span className="font-semibold">rewizja {r.n}</span> · {ORIGIN_LABEL[r.author]}
               <br />
               <span className="text-ink-faint">{formatInstant(r.createdAt.getTime() / 1000)}</span>
             </button>

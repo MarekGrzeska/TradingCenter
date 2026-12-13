@@ -22,6 +22,21 @@ export type SkillItem = Schemas["SkillItemOut"];
 export type SkillRevision = Schemas["SkillRevisionOut"];
 export type SkillRevisionLine = Schemas["SkillRevisionLineOut"];
 export type InputValue = string | number | boolean;
+export type Question = Schemas["QuestionOut"];
+export type Hint = Schemas["HintOut"];
+
+/** Whose questions: one automation's, or those one run left. */
+export type QuestionsOf = { automation: string } | { runId: number };
+
+/** The questions runs leave and the hints for an automation's next run — what the operator may do from any screen. */
+export interface QuestionsApi {
+  questions(of: QuestionsOf, signal: AbortSignal): Promise<Question[]>;
+  answer(id: number, answer: Schemas["AnswerIn"], signal: AbortSignal): Promise<Question>;
+  skip(id: number, signal: AbortSignal): Promise<Question>;
+  hints(automation: string, signal: AbortSignal): Promise<Hint[]>;
+  saveHint(automation: string, text: string, signal: AbortSignal): Promise<Hint>;
+  deleteHint(id: number, signal: AbortSignal): Promise<void>;
+}
 
 /** A save or a run the package refused, with each reason it gave. */
 export class Refused extends Error {
@@ -34,7 +49,7 @@ export class Refused extends Error {
   }
 }
 
-export interface AutomationsApi {
+export interface AutomationsApi extends QuestionsApi {
   /** Null when the workbench has no automations package. */
   state(signal: AbortSignal): Promise<RunnerState | null>;
   catalog(signal: AbortSignal): Promise<Catalog>;
@@ -113,6 +128,23 @@ export function createAutomationsApi(httpBase: string, identity: Identity = noId
       ),
     async saveSkill(n, skill, signal) {
       return (await write<Schemas["SkillSavedOut"]>(`/skills/${name(n)}`, "PUT", skill, signal)).revision;
+    },
+    async questions(of, signal) {
+      const query = "automation" in of ? `automation=${name(of.automation)}` : `run_id=${of.runId}`;
+      return (await http.json<Schemas["QuestionsOut"]>(`${httpBase}/questions?${query}`, { signal })).questions;
+    },
+    answer: (id, answer, signal) => write<Question>(`/questions/${id}/answer`, "POST", answer, signal),
+    skip: (id, signal) => write<Question>(`/questions/${id}/skip`, "POST", undefined, signal),
+    async hints(automation, signal) {
+      return (await http.json<Schemas["HintsOut"]>(`${httpBase}/hints?automation=${name(automation)}`, { signal })).hints;
+    },
+    saveHint: (automation, text, signal) => write<Hint>(`/automations/${name(automation)}/hints`, "POST", { text }, signal),
+    async deleteHint(id, signal) {
+      try {
+        await http.send(`${httpBase}/hints/${id}`, { method: "DELETE", signal });
+      } catch (cause) {
+        throw refusal(cause);
+      }
     },
   };
 }

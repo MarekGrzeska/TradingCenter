@@ -20,6 +20,8 @@ export interface ArtifactItem {
   symbol: string | null;
   author: "run" | "agent" | "operator";
   automation: string | null;
+  /** The run that saved it, whose questions are shown beside it. */
+  runId: number | null;
   sizeBytes: number;
   createdAt: Date;
 }
@@ -66,6 +68,7 @@ export function toItem(wire: Schemas["ArtifactOut"]): ArtifactItem {
     symbol: wire.symbol,
     author: wire.author,
     automation: wire.automation,
+    runId: wire.run_id,
     sizeBytes: wire.size_bytes,
     createdAt: new Date(wire.created_at),
   };

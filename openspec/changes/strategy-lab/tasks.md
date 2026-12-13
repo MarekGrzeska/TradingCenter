@@ -28,7 +28,7 @@
 - [x] 4.3 `automation_save_strategy`, `automation_run_backtest`, `automation_label_strategy`: pochodzenie i etykiety przy założeniu, tylko strategie tej samej automatyzacji, budżety z ustawień, bez parametru kosztów, odmowa `demo` i `live`
 - [x] 4.4 Testy ścieżki zapisu: cudza strategia, budżet przekroczony, bieg zakończony, narzędzie poza profilem, brak w rejestrze rozmowy i zespołów
 - [x] 4.5 Budżety w `config.py` i `.env.example`; sufit znaków powierzchni narzędzi pakietu
-- [ ] 4.6 `contract-sync`: kontrakty automatyzacji i strategii dla terminala i iOS; terminal nazywa zlecającego i autora „automatyzacja”
+- [x] 4.6 `contract-sync`: kontrakty automatyzacji i strategii dla terminala i iOS; terminal nazywa zlecającego i autora „automatyzacja”
 
 ## 5. Runner i instrukcja biegu
 
@@ -42,10 +42,10 @@
 
 ## 7. Terminal
 
-- [ ] 7.1 „Automations”: licznik otwartych pytań przy automatyzacji, panel pytań z wariantami, tekstem, „Pomiń” i wskazówką; trzy testy widoku: odpowiedź, odmowa (wygasło), odpowiedź odebrana bez działań
-- [ ] 7.2 „Artifacts”: pytania biegu obok otwartego artefaktu
-- [ ] 7.3 Formularz automatyzacji: pole limitu tur
-- [ ] 7.4 `pnpm test`, `lint`, `typecheck`, `contract:check`
+- [x] 7.1 „Automations”: licznik otwartych pytań przy automatyzacji, panel pytań z wariantami, tekstem, „Pomiń” i wskazówką; trzy testy widoku: odpowiedź, odmowa (wygasło), odpowiedź odebrana bez działań
+- [x] 7.2 „Artifacts”: pytania biegu obok otwartego artefaktu
+- [x] 7.3 Formularz automatyzacji: pole limitu tur
+- [x] 7.4 `pnpm test`, `lint`, `typecheck`, `contract:check`
 
 ## 8. iOS
 

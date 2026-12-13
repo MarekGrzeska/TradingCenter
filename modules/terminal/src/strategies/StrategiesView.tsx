@@ -15,7 +15,7 @@ import { UnreachableNotice } from "../ui/UnreachableNotice";
 import { afterTurn, createdDuringTurn, documentText } from "./followTurn";
 import { HistoryPanel } from "./HistoryPanel";
 import { collapseKey, useListView } from "./listView";
-import { activeFilters, filterStrategies, groupsOf, sectionStrategies, symbolsOf, tagsOf, timeframesOf, trials } from "./order";
+import { activeFilters, filterStrategies, groupsOf, ORIGIN_LABEL, sectionStrategies, symbolsOf, tagsOf, timeframesOf, trials } from "./order";
 import {
   createStrategiesApi,
   Refused,
@@ -251,7 +251,11 @@ export function StrategiesView({
               if (next.kind === "load") {
                 load(latest);
                 shownDraft.current = null;
-                setNotice(latest.author === "agent" ? `Agent zapisał rewizję ${latest.n}.` : `Wczytano rewizję ${latest.n}.`);
+                setNotice(latest.author === "agent"
+                    ? `Agent zapisał rewizję ${latest.n}.`
+                    : latest.author === "automation"
+                      ? `Automatyzacja zapisała rewizję ${latest.n}.`
+                      : `Wczytano rewizję ${latest.n}.`);
               } else if (next.kind === "newer") {
                 setNewer(next.revision);
               }
@@ -472,7 +476,7 @@ export function StrategiesView({
             <header className="flex flex-wrap items-center gap-2">
               <BackButton label="Strategie" size="xs" onClick={() => (dirty ? setLeaving(true) : closeEditor())} />
               <h2 className="text-sm font-semibold text-ink">
-                {base === null ? "Nowa strategia" : `${open_?.name ?? ""} · rewizja ${base.n} (${base.author === "agent" ? "agent" : "operator"})`}
+                {base === null ? "Nowa strategia" : `${open_?.name ?? ""} · rewizja ${base.n} (${ORIGIN_LABEL[base.author]})`}
               </h2>
               {open_ !== null && <span className="text-xs text-ink-faint">{trials(open_.trials)}</span>}
               {dirty && <span className="text-xs text-warning">niezapisane zmiany</span>}

@@ -20,7 +20,7 @@ export type Summary = Schemas["SummaryOut"];
 export type Costs = Schemas["CostModel"];
 export type RunStatus = Schemas["RunOut"]["status"];
 export type CostsSource = Schemas["HeadlineOut"]["costs_source"];
-export type Author = "operator" | "agent";
+export type Author = Origin;
 export type StrategyStatus = Schemas["StrategyOut"]["status"];
 export type Origin = Schemas["StrategyOut"]["origin"];
 

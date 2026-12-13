@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { resolveEndpoints } from "../data/config";
 import { workbenchIdentity } from "../data/marketData";
@@ -8,6 +8,7 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { formatInstant } from "../ui/formatTime";
 import { UnreachableNotice } from "../ui/UnreachableNotice";
 import { AutomationForm } from "./AutomationForm";
+import { QuestionsPanel } from "./QuestionsPanel";
 import {
   createAutomationsApi,
   describeSchedule,
@@ -162,6 +163,7 @@ export function AutomationsView({ api }: { api?: AutomationsApi } = {}) {
   const [editing, setEditing] = useState<Automation | "new" | null>(null);
   const [running, setRunning] = useState<Automation | null>(null);
   const [removing, setRemoving] = useState<Automation | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
 
   const state = useRead<RunnerState | null | undefined>({
     key: ["automations", "state"],
@@ -211,7 +213,7 @@ export function AutomationsView({ api }: { api?: AutomationsApi } = {}) {
   }
 
   async function toggle(automation: Automation) {
-    const { name, last_run: _last, updated_at: _at, ...rest } = automation;
+    const { name, last_run: _last, updated_at: _at, open_questions: _open, ...rest } = automation;
     await client.save(name, { ...rest, enabled: !automation.enabled }, new AbortController().signal);
     changed();
   }
@@ -245,9 +247,15 @@ export function AutomationsView({ api }: { api?: AutomationsApi } = {}) {
           <table className="w-full text-left text-sm" aria-label="Automations">
             <tbody>
               {automations.value.map((a) => (
-                <tr key={a.name} className="border-b border-border align-top">
+                <Fragment key={a.name}>
+                <tr className="border-b border-border align-top">
                   <td className="py-2 pr-3">
                     <span className={a.enabled ? "text-ink" : "text-ink-faint line-through"}>{a.name}</span>
+                    {a.open_questions > 0 && (
+                      <span className="ml-2 rounded bg-primary-soft px-1.5 text-xs text-primary">
+                        {a.open_questions} open {a.open_questions === 1 ? "question" : "questions"}
+                      </span>
+                    )}
                     <span className="block text-xs text-ink-faint">skill {a.skill}</span>
                   </td>
                   <td className="py-2 pr-3 text-xs text-ink-muted">{describeSchedule(a.schedule)}</td>
@@ -262,12 +270,22 @@ export function AutomationsView({ api }: { api?: AutomationsApi } = {}) {
                     )}
                   </td>
                   <td className="py-2 text-right whitespace-nowrap">
+                    <Button size="xs" tone={asking === a.name ? "primary" : "muted"} aria-expanded={asking === a.name}
+                      onClick={() => setAsking(asking === a.name ? null : a.name)}>Questions</Button>{" "}
                     <Button size="xs" disabled={!a.enabled} onClick={() => setRunning(a)}>Run now</Button>{" "}
                     <Button size="xs" tone="muted" onClick={() => void toggle(a)}>{a.enabled ? "Disable" : "Enable"}</Button>{" "}
                     <Button size="xs" tone="muted" onClick={() => setEditing(a)}>Edit</Button>{" "}
                     <Button size="xs" tone="critical" onClick={() => setRemoving(a)}>Delete</Button>
                   </td>
                 </tr>
+                {asking === a.name && (
+                  <tr className="border-b border-border">
+                    <td colSpan={4} className="py-2">
+                      <QuestionsPanel api={client} of={{ automation: a.name }} onChanged={automations.reload} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
