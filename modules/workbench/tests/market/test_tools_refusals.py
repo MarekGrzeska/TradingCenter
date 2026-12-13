@@ -19,6 +19,7 @@ RESOLUTION_TAKING = [
     ("describe_coverage", {"symbol": "US100", "resolution": "SECOND"}),
     ("compute_indicators", {"symbol": "US100", "specs": [{"id": "ema"}], "resolution": "SECOND"}),
     ("levels_near_price", {"symbol": "US100", "resolution": "SECOND"}),
+    ("track_pairs", {"symbol": "US100", "resolutions": ["SECOND"]}),
 ]
 
 

@@ -28,12 +28,33 @@ EXPECTED_TOOL_NAMES = {
     "describe_indicator",
     "compute_indicators",
     "levels_near_price",
+    "track_pairs",
 }
 
 
 async def test_the_expected_tools_and_no_others(tool_server) -> None:
     tools = await tool_server.list_tools()
     assert {t.name for t in tools} == EXPECTED_TOOL_NAMES
+
+
+async def test_only_the_named_tool_writes(tool_server) -> None:
+    """`market-data-tools`: one tool starts collection and every other one reads. A new writer has to be
+    named in `WRITING_TOOLS` and in the spec — never arrive as an unannotated tool."""
+    from market_data.tools import WRITING_TOOLS
+
+    writers = {
+        t.name for t in await tool_server.list_tools()
+        if t.annotations is None or t.annotations.readOnlyHint is not True
+    }
+    assert writers == WRITING_TOOLS == {"track_pairs"}
+
+
+async def test_a_team_gets_every_read_and_no_write(tool_server) -> None:
+    from market_data.mcp_app import build_team_server
+
+    team = {t.name: t for t in await build_team_server(tool_server._fake_app).list_tools()}
+    assert set(team) == EXPECTED_TOOL_NAMES - {"track_pairs"}
+    assert all(t.annotations and t.annotations.readOnlyHint is True for t in team.values())
 
 
 async def test_time_tools_name_the_timezone(tool_server) -> None:
@@ -44,11 +65,12 @@ async def test_time_tools_name_the_timezone(tool_server) -> None:
 
 
 # Characters of the serialized `list_tools()`, which an MCP client reads before every turn. In characters
-# rather than tokens so the test needs no tokenizer; the measured ratio here is 4,2, so this is ~4 700.
-SURFACE_CEILING_CHARS = 19700
+# rather than tokens so the test needs no tokenizer; the measured ratio here is 4,2, so this is ~5 200.
+SURFACE_CEILING_CHARS = 21800
 
 # Measured 18 844 characters on 19 August 2026, immediately after the tools moved into this module —
 # the same surface the separate process published. Written down so headroom reads as headroom.
+# Raised on purpose on 13 December 2026 for `track_pairs` (1 616 characters): 19 325 before it, 20 941 with it.
 
 
 def _surface(tools) -> str:

@@ -58,7 +58,7 @@ the measurement. The door to Telegram was a process too, until the plan's memory
 fold (stage 4, below).
 
 **The candle archive serves two surfaces, not one.** `market_data/` publishes the REST contract
-the terminal reads and, at `/market/mcp`, eleven read-only tools handing the same archive on in a
+the terminal reads and, at `/market/mcp`, twelve tools (eleven reading, and `track_pairs` starting collection) handing the same archive on in a
 different shape — a chart wants every candle, a model wants a summary, so the read comes out
 reduced rather than proxied. Both are the same process reading the same functions: a tool and a
 route are two consumers of one layer (`market_data/reads.py`), which is what stops a decision
@@ -70,7 +70,7 @@ story, with the numbers. The strategy platform has since been removed (`remove-s
 2026) to be written again differently; the sections below that name it describe the road, not the state.
 
 A gate in front of an application authorizes the **application**, so admitting a caller for
-eleven read-only tools would admit it to `POST /pairs` and `DELETE /pairs/{symbol}` as well. What
+the tools would admit it to `POST /pairs` and `DELETE /pairs/{symbol}` as well. What
 keeps a caller to its surface is each package's own record of caller against route
 (`caller_access.py`), with a refusal test for every pair that has no business together — and a
 path the record does not name is refused rather than passed. That record is what let the
@@ -315,7 +315,7 @@ longer exist.
 
 **Stage 3, 5 September 2026: the candle archive joined.** `market-data` was the last module with a
 database outside the workbench, and the one every other package read. It is `market_data/` now,
-mounted whole under `/market`: the REST contract, the eleven tools, and `/market/ws/candles` — the
+mounted whole under `/market`: the REST contract, the twelve tools, and `/market/ws/candles` — the
 one WebSocket this process serves, outside Easy Auth and behind the archive's own one-time ticket,
 which is why the App Service has `websockets_enabled` now. The gateway quartet became the process's
 settings, `MARKET_MCP_URL` went the way of the other four, and the terminal asks for the workbench's

@@ -18,7 +18,7 @@ directory you may write to: `/home/agent/work/out/`.
 |---|---|
 | `tc-trading` | the demo account: positions, working orders, balance, instrument terms, accounts |
 | `tc-trading-live` | the **live account — real money**: one account, positions, working orders, balance; no switching, no top-up; absent when the server runs no live account |
-| `tc-market` | candles, indicators, levels from the archive; read-only |
+| `tc-market` | candles, indicators, levels from the archive; read-only but `track_pairs`, which starts collecting a pair — only when the operator asks |
 | `tc-strategies` | strategies as documents, backtests and their trades, the signal of a strategy now |
 | `tc-team-tools` | the operator's teams: list, read, create, revise, run, schedule, trigger, read a run and its cost |
 | `tc-alerts` | the alert rules and what became of each firing; you write them too (`create_alert_rule`, `replace_`, `switch_`, `delete_`) — only when the operator asked for that rule, and you say what you saved |

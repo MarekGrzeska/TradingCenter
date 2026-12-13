@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from datetime import UTC, datetime
 
 from fastapi import (
@@ -17,28 +16,14 @@ from ..contract import (
     PairDeletionOut,
     Problem,
     TrackedPairOut,
-    TrackedPairResult,
     TrackPairRequest,
     TrackPairsResult,
 )
-from ..coverage import clear_history_boundary, earliest_reachable
 from ..deletion import close_for_deletion, delete_pair_data, read_deletions
-from ..jobs import (
-    FutureRequest,
-    create_job,
-    plan_chunks,
-)
 from ..models import ESTIMATED_BYTES_PER_CANDLE, Resolution
 from ..reads import read_pairs
-from ..tracking import (
-    LimitReached,
-    TrackedPair,
-    TrackingRefused,
-    add_pair,
-)
+from ..take_on import take_on
 from .deps import pool
-
-log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -88,83 +73,13 @@ async def pairs(request: Request, db=Depends(pool)) -> list[TrackedPairOut]:
     ),
 )
 async def track_pairs(body: TrackPairRequest, request: Request) -> TrackPairsResult:
-    state = request.app.state
-    now = datetime.now(UTC)
-
-    # Refused here rather than left to `plan_chunks`, which raises the same thing: by then the pairs
-    # would be tracked and ingest resynced, and a refusal has to cost nothing.
-    if body.collect_from is not None and body.collect_from > now:
-        raise FutureRequest(
-            f"{body.collect_from.isoformat()} is in the future; there is no history there"
-        )
-
-    results: list[TrackedPairResult] = []
-    accepted: list[TrackedPair] = []
-    first_refusal: tuple[int, str] | None = None
-    for wanted in body.resolved_pairs():
-        async with state.pool.acquire() as conn:
-            try:
-                pair = await add_pair(
-                    conn,
-                    state.instruments,
-                    wanted.symbol,
-                    wanted.resolution,
-                    state.settings.max_tracked_pairs,
-                    collect_from=body.collect_from,
-                    default_bars=state.settings.default_backfill_bars,
-                )
-            except TrackingRefused as err:
-                results.append(
-                    TrackedPairResult(
-                        symbol=wanted.symbol, resolution=wanted.resolution, refused=str(err)
-                    )
-                )
-                if first_refusal is None:
-                    status = 409 if isinstance(err, LimitReached) else 422
-                    first_refusal = (status, str(err))
-                continue
-        accepted.append(pair)
-        results.append(
-            TrackedPairResult(
-                symbol=pair.symbol, resolution=pair.resolution, pair=TrackedPairOut.of(pair)
-            )
-        )
-
-    if not accepted:
+    outcome = await take_on(request.app.state, body.resolved_pairs(), body.collect_from)
+    if outcome.job_id is None:
         # Every pair was refused. A single-pair request surfaces exactly the error it always did,
         # rather than a 201 with the refusal buried in a list of one.
-        status, detail = first_refusal or (422, "no pairs given")
+        status, detail = outcome.first_refusal or (422, "no pairs given")
         raise HTTPException(status_code=status, detail=detail)
-
-    # Collection starts now rather than at the next restart.
-    await state.ingest.sync()
-
-    async with state.pool.acquire() as conn:
-        plans = []
-        for pair in accepted:
-            # A request reaching deeper than the recorded boundary *is* the instruction to measure it
-            # again. Read from what this caller asked for: `pair.collect_from` is the deepest ever.
-            requested_from = body.collect_from
-            if requested_from is not None:
-                reachable = await earliest_reachable(conn, pair.symbol, pair.resolution)
-                if reachable is not None and requested_from < reachable:
-                    await clear_history_boundary(conn, pair.symbol, pair.resolution)
-                    log.info(
-                        "%s %s: asked for %s, below the recorded boundary %s — dropping it "
-                        "and measuring again",
-                        pair.symbol,
-                        pair.resolution.value,
-                        requested_from.isoformat(),
-                        reachable.isoformat(),
-                    )
-            pair_plans, _ = await plan_chunks(
-                conn, pair.symbol, pair.resolution, pair.collect_from, now
-            )
-            plans.extend(pair_plans)
-        job = await create_job(conn, body.collect_from or now, plans)
-    state.job_runner.notify()
-
-    return TrackPairsResult(results=results, job_id=job.id)
+    return TrackPairsResult(results=outcome.results, job_id=outcome.job_id)
 
 
 @router.delete(

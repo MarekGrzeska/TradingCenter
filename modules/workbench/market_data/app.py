@@ -235,12 +235,13 @@ def create_app() -> FastAPI:
         app.include_router(area.router)
 
     # A mounted ASGI application rather than a router: what the MCP library builds is a Starlette app.
-    from .mcp_app import ToolSurfaceAddress, build_mcp_app
+    from .mcp_app import ToolSurfaceAddress, build_mcp_app, build_team_server
 
     mcp_server, mcp_asgi = build_mcp_app(app)
     # Kept on the application so the lifespan can start its session manager: the mounted app's
     # own lifespan never runs, and without that task group every tool call fails.
     app.state.mcp_server = mcp_server
+    app.state.team_mcp_server = build_team_server(app)
     app.mount("/mcp", mcp_asgi)
 
     # One layer rather than a dependency per router: `/mcp` is a mounted app, so `dependencies=`

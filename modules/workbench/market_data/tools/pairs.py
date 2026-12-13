@@ -9,8 +9,13 @@ from datetime import UTC, datetime
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
+from ..contract import PairRequest
+from ..errors import GatewayError
+from ..jobs import FutureRequest
+from ..take_on import take_on
 from ..tracking import TrackedPairStatus
-from ._shared import READ_ONLY, ToolContext, tracked_pairs
+from ._shared import READ_ONLY, STARTS_COLLECTION, ToolContext, resolution_of, tracked_pairs
+from .errors import ToolRefusal
 
 # Least healthy first: a symbol whose five-minute candles have stalled is worth warning about even
 # when its weekly ones are fine. Over-warning is undone by one call; the opposite is not checked twice.
@@ -67,6 +72,25 @@ def _pair_out(pair: TrackedPairStatus) -> TrackedPairOut:
     )
 
 
+class TrackedResolutionOut(BaseModel):
+    resolution: str
+    refused: str | None = Field(default=None, description="why this one was not taken on; null when it was")
+
+
+class TrackPairsOut(BaseModel):
+    symbol: str
+    results: list[TrackedResolutionOut]
+    job_id: int | None = Field(description="the history fill covering the accepted pairs; null when none was accepted")
+
+
+def _instant(value: str) -> datetime:
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError as bad:
+        raise ToolRefusal(f"collect_from {value!r} is not an ISO-8601 moment, e.g. 1990-01-01") from bad
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 def register(mcp: FastMCP, ctx: ToolContext) -> None:
     @mcp.tool(annotations=READ_ONLY)
     async def list_tracked_symbols() -> list[TrackedSymbolOut]:
@@ -97,3 +121,40 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         when only the list of symbols is the point.
         """
         return [_pair_out(pair) for pair in await tracked_pairs(ctx)]
+
+    @mcp.tool(annotations=STARTS_COLLECTION)
+    async def track_pairs(
+        symbol: str, resolutions: list[str], collect_from: str | None = None
+    ) -> TrackPairsOut:
+        """Start collecting `symbol` at each of `resolutions` (MINUTE, MINUTE_5, MINUTE_15, MINUTE_30, HOUR,
+        HOUR_4, DAY, WEEK), and fill its history back to `collect_from` (ISO-8601, UTC). Only when the
+        operator asks: each pair holds a provider connection for good. Omitted `collect_from` is the default
+        depth; a moment before the provider's history, e.g. 1990-01-01, means everything there is.
+
+        One refused resolution never withholds the others. History arrives over minutes to hours —
+        list_tracked_pairs and describe_coverage show how far it reaches. Asking again for a pair already
+        collected is safe. Stopping or deleting a pair is not done here: that is the terminal's.
+        """
+        if not resolutions:
+            raise ToolRefusal("give at least one resolution, e.g. [\"MINUTE\", \"HOUR\", \"DAY\"]")
+        wanted = [
+            PairRequest(symbol=symbol, resolution=resolution_of(r)) for r in dict.fromkeys(resolutions)
+        ]
+        try:
+            outcome = await take_on(
+                ctx.state, wanted, _instant(collect_from) if collect_from else None
+            )
+        except FutureRequest as future:
+            raise ToolRefusal(f"{future} Give a moment in the past.") from future
+        except GatewayError as failed:
+            raise ToolRefusal(
+                f"capital-gateway could not be asked about {symbol}: {failed}. Asking again is safe."
+            ) from failed
+        return TrackPairsOut(
+            symbol=symbol,
+            results=[
+                TrackedResolutionOut(resolution=row.resolution.value, refused=row.refused)
+                for row in outcome.results
+            ],
+            job_id=outcome.job_id,
+        )

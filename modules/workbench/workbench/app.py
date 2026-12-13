@@ -286,7 +286,7 @@ async def lifespan(app: FastAPI):
             "social-data", social_app.state.mcp_server
         )
         teams_tool_servers.local["market-data"] = TeamsLocalTools(
-            "market-data", market_app.state.mcp_server
+            "market-data", market_app.state.team_mcp_server
         )
         teams_tool_servers.local["telegram-gateway"] = TeamsLocalTools(
             "telegram-gateway", telegram_app.state.mcp_server

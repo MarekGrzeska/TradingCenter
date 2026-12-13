@@ -12,7 +12,7 @@ about what it archives, serves or refuses changed with the move; `python -m mark
 still prints its contract, from `modules/workbench`.
 
 **Two surfaces, one archive.** The REST contract below is what the terminal reads. At
-`/mcp` the same module serves eleven read-only MCP tools, reduced for a model rather than
+`/mcp` the same module serves twelve MCP tools — eleven that read and `track_pairs` — reduced for a model rather than
 proxied for a chart — see "The tool surface". They were a module of their own until
 19 August 2026; what they are now is a route, reading the same functions the routers read.
 
@@ -46,7 +46,8 @@ owns the single rate gate and the demo-only guard, and going around it breaks bo
   would otherwise re-derive — "collected beats computed", the three states of a forming
   candle — lives here once, because a second copy of a decision that has been wrong twice
   is how the two surfaces drift apart.
-- `tools/` — the tool surface itself: the eleven tools, the reduction that keeps a reply
+- `take_on.py` — the decision to start collecting pairs, taken once for `POST /pairs` and `track_pairs`.
+- `tools/` — the tool surface itself: the twelve tools, the reduction that keeps a reply
   small, and the sentences that say what the numbers do not (`uncertainty.py`).
 - `mcp_app.py` — one FastMCP instance, mounted at `/mcp` by `app.py`.
 - `caller_access.py` — which caller may reach which surface, as one record in front of the
@@ -205,7 +206,7 @@ client and Easy Auth handles it, exactly as on every other route.
 
 ## The tool surface
 
-`/mcp`, streamable HTTP, eleven tools and three resources. Both `/mcp` and `/mcp/` are the
+`/mcp`, streamable HTTP, twelve tools and three resources. Both `/mcp` and `/mcp/` are the
 same address, the transport's session manager is started by this module's own lifespan, and
 the DNS-rebinding check FastMCP enables for a loopback host is off — three separate things
 a mounted transport needs and none of which a test that calls tools as objects can see
@@ -215,9 +216,12 @@ a series above the ceiling comes back bucketed and named as bucketed, a series f
 is refused with what to ask instead, and every empty answer says which kind of empty it is.
 `uv run pytest tests/test_tools_*.py` is that half of the module.
 
-Every tool is annotated read-only and none reaches a route that writes. That used to be
-true by construction — the tools were a separate module with no address for anything but
-`GET` — and it is now true by record:
+Every tool but one is annotated read-only. The exception, `track_pairs` (since 13 December 2026,
+`market-tools-start-collection`), starts collecting a pair when the operator asks from a conversation,
+through the same `take_on` as `POST /pairs`; nothing here stops or deletes a pair, and teams get
+`team_mcp_server`, the same set without it — a schedule must not spend the provider's request budget on
+history fills. `WRITING_TOOLS` is the closed list, and a test fails on any other tool that writes. No tool
+reaches a REST route, by record:
 
 - `caller_access.py` holds route against caller. `agent` and `teams` reach `/mcp` and
   nothing else; the terminal reaches REST and never `/mcp`; `/ping` and `/ws/candles` are
@@ -234,7 +238,7 @@ true by construction — the tools were a separate module with no address for an
 
 The platform's own gate is still there and still necessary — it is the door. This record is
 which room, and Easy Auth cannot express it: it authorizes an application, and an
-application admitted for eleven read-only tools would otherwise also be admitted to
+application admitted for the tools would otherwise also be admitted to
 `POST /pairs` and `DELETE /pairs/{symbol}`.
 
 ## Contract

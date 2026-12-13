@@ -36,6 +36,10 @@ PERIOD_SECONDS = {
 # just a convention this module follows.
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
 
+# The one exception, closed by name: `market-data-tools` allows starting collection and nothing else that writes.
+STARTS_COLLECTION = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True)
+WRITING_TOOLS = frozenset({"track_pairs"})
+
 
 @dataclass(frozen=True)
 class ToolContext:
@@ -47,6 +51,11 @@ class ToolContext:
     @property
     def _state(self):
         return self.app.state  # pyright: ignore[reportAttributeAccessIssue]
+
+    @property
+    def state(self):
+        """The whole `app.state`, for the one tool that takes a decision through `take_on` as the REST route does."""
+        return self._state
 
     @property
     def pool(self):
