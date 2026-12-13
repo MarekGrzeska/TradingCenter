@@ -49,9 +49,9 @@
 
 ## 8. iOS
 
-- [ ] 8.1 Lista automatyzacji z licznikiem pytań; szczegóły z pytaniami, odpowiedzią, pominięciem i wskazówką, bez Face ID
-- [ ] 8.2 Podgląd artefaktu: wejście do pytań jego biegu
-- [ ] 8.3 Testy: odpowiedź wariantem, nieudane żądanie zachowuje tekst, odpowiedź odebrana bez działań
+- [x] 8.1 Lista automatyzacji z licznikiem pytań; szczegóły z pytaniami, odpowiedzią, pominięciem i wskazówką, bez Face ID
+- [x] 8.2 Podgląd artefaktu: wejście do pytań jego biegu
+- [x] 8.3 Testy: odpowiedź wariantem, nieudane żądanie zachowuje tekst, odpowiedź odebrana bez działań
 - [ ] 8.4 Build Release na iPhone operatora
 
 ## 9. Laboratorium jako dane

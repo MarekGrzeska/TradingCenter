@@ -1,17 +1,26 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { ApiError } from "../api/http.ts";
 import { SignalsScreen } from "../signals/SignalsScreen.tsx";
 import { fakeHttp, renderScreen } from "../../test/render.tsx";
-import { prepareInput, scheduleText } from "./form.ts";
+import { prepareInput, questionsBadge, scheduleText } from "./form.ts";
 
 const FAILED = { id: 3, automation: "psv-us100", status: "failed" as const, source: "schedule" as const, reason: "the run exceeded its time limit", summary: null, skill_name: "psv-us100", skill_revision: 2, queued_at: "2026-12-08T06:30:00Z", started_at: "2026-12-08T06:31:00Z", finished_at: "2026-12-08T06:51:00Z" };
 const AUTOMATION = {
-  name: "psv-us100", skill: "psv-us100", description: "Analiza PSV z artykułu", tools: ["WebFetch"], timeout_minutes: 20, max_delay_minutes: 120, enabled: true, updated_at: "2026-12-01T00:00:00Z",
+  name: "psv-us100", skill: "psv-us100", description: "Analiza PSV z artykułu", tools: ["WebFetch"], timeout_minutes: 20, max_delay_minutes: 120, max_turns: 80, open_questions: 1, enabled: true, updated_at: "2026-12-01T00:00:00Z",
   inputs: [{ name: "url", type: "string" as const, description: "adres artykułu", required: true, default: null }],
   schedule: { times: ["07:30"], days: [1, 2, 3, 4, 5] },
   last_run: FAILED,
 };
-const base = { "/polymarket/events": [], "/polymarket/groups": [], "/automations/automations": { automations: [AUTOMATION] } };
+const QUESTIONS = "/automations/questions?automation=psv-us100";
+const QUESTION = {
+  id: 7, automation: "psv-us100", run_id: 3, text: "Który poziom rysować pierwszy?", options: ["wsparcie", "opór"], default_answer: "wsparcie",
+  state: "open" as const, answer_option: null, answer_text: null, answered_at: null, answered_via: null, received_by_run: null,
+  created_at: "2026-12-08T06:50:00Z", expires_at: "2026-12-15T06:50:00Z",
+};
+const base = {
+  "/polymarket/events": [], "/polymarket/groups": [], "/automations/automations": { automations: [AUTOMATION] },
+  [QUESTIONS]: { questions: [QUESTION], next_before: null }, "/automations/hints?automation=psv-us100": { hints: [] },
+};
 const RUNS = "/automations/runs?automation=psv-us100&limit=20";
 const ARTIFACTS = "/automations/artifacts?automation=psv-us100&limit=100";
 
@@ -78,6 +87,46 @@ describe("Automatyzacje", () => {
   });
 });
 
+describe("questions a run left", () => {
+  const empty = { [RUNS]: { runs: [], next_before: null }, [ARTIFACTS]: { artifacts: [], next_before: null } };
+
+  it("counts them on the list and answers with an option, without Face ID", async () => {
+    const sent: unknown[] = [];
+    const http = fakeHttp({ ...base, ...empty, "POST /automations/questions/7/answer": (init?: unknown) => { sent.push((init as { body: unknown }).body); return { ...QUESTION, state: "answered", answer_option: 1 }; } });
+    await renderScreen(<SignalsScreen />, { workbench: http });
+    await fireEvent.press(await screen.findByRole("tab", { name: "Automatyzacje" }));
+    expect(await screen.findByText("1 pytanie")).toBeTruthy();
+    const authenticate = await openAutomation(http);
+
+    await fireEvent.press(await screen.findByRole("radio", { name: "opór" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Odpowiedz" }));
+
+    await waitFor(() => expect(sent).toEqual([{ option: 1, text: null }]));
+    expect(authenticate).not.toHaveBeenCalled();
+  });
+
+  it("keeps the typed answer when the request fails", async () => {
+    const http = fakeHttp({ ...base, ...empty, "POST /automations/questions/7/answer": new ApiError(409, "the question 7 was not answered: expired: the question is older than 7 days; the run takes its default answer") });
+    await openAutomation(http);
+
+    await fireEvent.changeText(await screen.findByLabelText("Twoja odpowiedź"), "tylko opór z piątku");
+    await fireEvent.press(screen.getByRole("button", { name: "Odpowiedz" }));
+
+    expect(await screen.findByText(/Odmowa: .*expired/)).toBeTruthy();
+    expect(screen.getByLabelText("Twoja odpowiedź").props.value).toBe("tylko opór z piątku");
+  });
+
+  it("offers nothing to do on an answer a run already received", async () => {
+    const received = { ...QUESTION, state: "answered" as const, answer_option: 0, answered_at: "2026-12-08T08:00:00Z", received_by_run: 4 };
+    await openAutomation(fakeHttp({ ...base, ...empty, [QUESTIONS]: { questions: [received], next_before: null } }));
+
+    expect(await screen.findByText("odebrał bieg #4")).toBeTruthy();
+    expect(screen.getByText("odpowiedź: wsparcie")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Odpowiedz" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pomiń" })).toBeNull();
+  });
+});
+
 describe("the run form", () => {
   it("turns text into the field's type and leaves an empty optional field to its default", () => {
     const fields = [
@@ -89,5 +138,6 @@ describe("the run form", () => {
     expect(prepareInput(fields, { n: "", x: "1,5", flag: "true", note: "" })).toEqual({ ok: true, input: { x: 1.5, flag: true } });
     expect(prepareInput(fields, { n: "2.5", x: "" })).toEqual({ ok: false, problems: { n: "to musi być liczba całkowita", x: "pole wymagane" } });
     expect(scheduleText({ times: ["07:30"], days: [1, 2, 3, 4, 5] })).toBe("07:30 · pn–pt");
+    expect([0, 1, 3, 5, 12, 22].map(questionsBadge)).toEqual([null, "1 pytanie", "3 pytania", "5 pytań", "12 pytań", "22 pytania"]);
   });
 });

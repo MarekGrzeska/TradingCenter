@@ -17,6 +17,7 @@ import { isNetworkError, writeErrorText } from "../query.ts";
 import { dayAndClock } from "../signals/format.ts";
 import { colors, radius, space, type } from "../theme.ts";
 import { previewDocument, previewMayLoad } from "./preview.ts";
+import { Questions } from "../automations/Questions.tsx";
 
 type Page = Automations["schemas"]["ArtifactsOut"];
 type Artifact = Automations["schemas"]["ArtifactOut"];
@@ -47,8 +48,10 @@ export function listPath(f: Filters): string {
 }
 const notFound = (error: unknown) => error instanceof ApiError && error.status === 404;
 
-export function ArtifactPreview({ http, id, onClose, onGone }: { http: Http; id: number; onClose(): void; onGone(): void }) {
+export function ArtifactPreview({ http, id, writable = false, onClose, onGone }: { http: Http; id: number; writable?: boolean; onClose(): void; onGone(): void }) {
   const opened = useRead<Opened>(http, `/automations/artifacts/${id}`);
+  // The run's questions take the body's place rather than a modal of their own: UIKit refuses a third modal mid-dismissal.
+  const [asking, setAsking] = useState(false);
   const gone = opened.data === undefined && notFound(opened.error);
   useEffect(() => {
     if (gone) onGone();
@@ -73,8 +76,17 @@ export function ArtifactPreview({ http, id, onClose, onGone }: { http: Http; id:
               {opened.data.artifact.source_url ? (
                 <Text accessibilityRole="link" onPress={() => void Linking.openURL(opened.data!.artifact.source_url as string)} style={{ ...type.small, color: colors.accent }}>Źródło</Text>
               ) : null}
+              {opened.data.artifact.run_id === null ? null : (
+                <Text accessibilityRole="button" onPress={() => setAsking((was) => !was)} style={{ ...type.small, color: colors.accent }}>
+                  {asking ? "Wróć do artefaktu" : `Pytania biegu #${opened.data.artifact.run_id}`}
+                </Text>
+              )}
             </View>
-            {opened.data.artifact.kind === "html" ? (
+            {asking && opened.data.artifact.run_id !== null ? (
+              <ScrollView contentContainerStyle={{ padding: space.l, gap: space.s }}>
+                <Questions http={http} of={{ runId: opened.data.artifact.run_id }} writable={writable} />
+              </ScrollView>
+            ) : opened.data.artifact.kind === "html" ? (
               <Web
                 style={{ flex: 1, backgroundColor: "#fff" }}
                 originWhitelist={["about:*"]}
@@ -206,7 +218,7 @@ export function ArtifactsPane({ http, wanted = null, onOpened, writable = false,
           </>
         )}
       </Reading>
-      {open === null ? null : <ArtifactPreview http={http} id={open} onClose={() => setOpen(null)} onGone={() => { setOpen(null); setNotice("Tego artefaktu już nie ma — został usunięty."); void list.refetch(); }} />}
+      {open === null ? null : <ArtifactPreview http={http} id={open} writable={writable} onClose={() => setOpen(null)} onGone={() => { setOpen(null); setNotice("Tego artefaktu już nie ma — został usunięty."); void list.refetch(); }} />}
     </>
   );
 }
