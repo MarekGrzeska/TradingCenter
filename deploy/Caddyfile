@@ -1,17 +1,21 @@
-# The only process listening on a public port. Five names, one certificate each, obtained and renewed by Caddy itself:
+# TradingCenter's front: behind the shared edge (VpsEdge, `deploy/edge-site.caddy`), which holds 80/443 and the
+# certificates and forwards these four names here over the network `tradingcenter-edge`. No port of its own:
 #   API_HOST       the workbench (and with it every archive, under its prefix), and trading-mcp under `/trading`
 #   GATEWAY_HOST   capital-gateway, which the terminal reads the account from
 #   TERMINAL_HOST  the terminal's built files
 #   POCKET_HOST    the pocket's built files
-#   ENGLISH_HOST   AgenticEnglish's web app, a project of its own on this machine (owner-approved exception)
 #
 # What this file owes the applications (`vps-edge`): every request it forwards carries `X-TC-Edge`, written here and
 # overwriting whatever came in, and none carries a platform identity header. The applications read the marker as "this
-# came from outside, so it needs a token"; its absence means another service on the internal network. HTTP is redirected
-# to HTTPS by Caddy's own default for any site with a name.
+# came from outside, so it needs a token"; its absence means another service on the internal network.
 
 {
-	email {$ACME_EMAIL}
+	# TLS ends at the edge; a name here must not make Caddy reach for a certificate or redirect to HTTPS.
+	auto_https off
+	servers {
+		# The edge is one hop in front: its X-Forwarded-For and X-Forwarded-Proto (https) are believed, nobody else's.
+		trusted_proxies static private_ranges
+	}
 }
 
 # Written inside every `reverse_proxy`, which is the only place the request headers of an upstream can be set.
@@ -58,7 +62,7 @@
 	respond @mcp 404
 }
 
-{$API_HOST} {
+http://{$API_HOST} {
 	import hardening
 	import cors
 
@@ -89,7 +93,7 @@
 	}
 }
 
-{$GATEWAY_HOST} {
+http://{$GATEWAY_HOST} {
 	import hardening
 	import cors
 	import no_tool_surface
@@ -120,7 +124,7 @@
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"
 }
 
-{$TERMINAL_HOST} {
+http://{$TERMINAL_HOST} {
 	import hardening
 	import spa_caching
 	encode zstd gzip
@@ -130,20 +134,7 @@
 	file_server
 }
 
-# AgenticEnglish's web app: a project of its own on this machine (owner-approved; docs/tradingcenter-edge.md in its
-# repository). Its api checks the Entra ID token itself and serves the app's files; this only carries the traffic, over
-# the network agentic-english-edge, where only this Caddy and that api are.
-{$ENGLISH_HOST} {
-	import hardening
-
-	reverse_proxy agentic-english-web:8081 {
-		import edge_headers
-		# The tutor's replies stream (server-sent events); buffering them would hold the answer back until it ended.
-		flush_interval -1
-	}
-}
-
-{$POCKET_HOST} {
+http://{$POCKET_HOST} {
 	import hardening
 	import spa_caching
 	encode zstd gzip

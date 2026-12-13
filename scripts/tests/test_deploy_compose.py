@@ -12,6 +12,7 @@ import yaml
 DEPLOY = pathlib.Path(__file__).resolve().parent.parent.parent / "deploy"
 COMPOSE = yaml.safe_load((DEPLOY / "docker-compose.yml").read_text(encoding="utf-8"))
 CADDYFILE = (DEPLOY / "Caddyfile").read_text(encoding="utf-8")
+EDGE_SITE = (DEPLOY / "edge-site.caddy").read_text(encoding="utf-8")
 SERVICES: dict[str, dict] = COMPOSE["services"]
 
 # Written by the deploy itself beside `.env`, never by an operator, so `env.required` does not list them.
@@ -23,9 +24,9 @@ def required_names() -> set[str]:
     return {line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")}
 
 
-def test_only_the_proxy_publishes_a_port() -> None:
-    published = {name for name, service in SERVICES.items() if "ports" in service}
-    assert published == {"caddy"}
+def test_no_service_publishes_a_port() -> None:
+    """80/443 are the shared edge's (VpsEdge); this project is reached only through it and tc-front."""
+    assert [name for name, service in SERVICES.items() if "ports" in service] == []
 
 
 def test_the_database_is_on_a_network_with_no_way_in_or_out() -> None:
@@ -35,9 +36,9 @@ def test_the_database_is_on_a_network_with_no_way_in_or_out() -> None:
 
 
 def test_the_proxy_reaches_only_the_applications_it_publishes() -> None:
-    assert SERVICES["caddy"]["networks"] == ["edge", "english", "live-core"]
+    assert SERVICES["tc-front"]["networks"] == ["edge", "vps-edge", "live-core"]
     on_edge = {name for name, service in SERVICES.items() if "edge" in service.get("networks", [])}
-    assert on_edge == {"caddy", "gateway", "workbench", "trading-mcp"}
+    assert on_edge == {"tc-front", "gateway", "workbench", "trading-mcp"}
 
 
 def test_the_live_account_runs_only_in_its_profile_and_the_workbench_never_reaches_its_gateway() -> None:
@@ -47,18 +48,18 @@ def test_the_live_account_runs_only_in_its_profile_and_the_workbench_never_reach
         assert SERVICES[name]["profiles"] == ["live"]
     on_core = {name for name, service in SERVICES.items() if "live-core" in service.get("networks", [])}
     on_tools = {name for name, service in SERVICES.items() if "live-tools" in service.get("networks", [])}
-    assert on_core == {"caddy", "gateway-live", "trading-mcp-live"}
+    assert on_core == {"tc-front", "gateway-live", "trading-mcp-live"}
     assert on_tools == {"workbench", "trading-mcp-live"}
     assert SERVICES["gateway-live"]["networks"] == ["live-core"]
     assert SERVICES["gateway-live"]["environment"]["CAPITAL_ENVIRONMENT"] == "live"
     assert SERVICES["trading-mcp-live"]["environment"]["EXPECTED_ENVIRONMENT"] == "live"
 
 
-def test_the_english_network_is_external_and_holds_only_caddy() -> None:
-    """AgenticEnglish's web app: the one network shared with that project, internal and created outside both."""
-    assert COMPOSE["networks"]["english"] == {"external": True, "name": "agentic-english-edge"}
-    on_english = {name for name, service in SERVICES.items() if "english" in service.get("networks", [])}
-    assert on_english == {"caddy"}
+def test_the_shared_edge_reaches_tc_front_and_nothing_else() -> None:
+    """The one network shared with another project's process: created outside this project, tc-front alone on it."""
+    assert COMPOSE["networks"]["vps-edge"] == {"external": True, "name": "tradingcenter-edge"}
+    on_shared = {name for name, service in SERVICES.items() if "vps-edge" in service.get("networks", [])}
+    assert on_shared == {"tc-front"}
 
 
 OPERATOR_CLIENTS = "${CLAUDE_CODE_APPLICATION_ID:?},${AGENT_APPLICATION_ID:?}"
@@ -136,7 +137,7 @@ def test_the_optional_names_are_blank_by_default_and_not_required() -> None:
 
 def test_the_front_ends_are_served_through_their_parent_directory() -> None:
     """A front end is swapped in by renaming its directory; a bind mount of that directory would keep the old one."""
-    volumes = SERVICES["caddy"]["volumes"]
+    volumes = SERVICES["tc-front"]["volumes"]
     assert "./www:/srv/www:ro" in volumes
     assert not [v for v in volumes if v.startswith("./www/")]
     assert "root * /srv/www/terminal" in CADDYFILE and "root * /srv/www/pocket" in CADDYFILE
@@ -160,8 +161,8 @@ def _reverse_proxy_blocks() -> list[str]:
 
 def test_every_proxied_request_is_marked_as_coming_from_outside() -> None:
     blocks = _reverse_proxy_blocks()
-    # gateway, workbench, trading-mcp, AgenticEnglish's web app, and the live account's gateway and trading-mcp
-    assert len(blocks) == 6
+    # gateway, workbench, trading-mcp, and the live account's gateway and trading-mcp
+    assert len(blocks) == 5
     assert all("import edge_headers" in block for block in blocks)
 
 
@@ -173,8 +174,8 @@ def test_the_marker_is_written_not_forwarded_and_identity_headers_are_removed() 
 
 
 def _site(name: str) -> str:
-    start = CADDYFILE.index("{$" + name + "} {")
-    depth, index = 0, CADDYFILE.index("{", start + len(name) + 3)
+    start = CADDYFILE.index("http://{$" + name + "} {")
+    depth, index = 0, CADDYFILE.index("{", start + len(name) + 10)
     while True:
         depth += {"{": 1, "}": -1}.get(CADDYFILE[index], 0)
         index += 1
@@ -202,13 +203,25 @@ def test_the_stream_marker_header_name_is_the_one_the_applications_read() -> Non
     assert f'EDGE_HEADER = b"{from_edge.group(1).lower()}"' in source
 
 
-def test_the_english_host_only_carries_traffic_to_agentic_english() -> None:
-    """No compression (it would buffer the tutor's event stream) and no CORS: the app calls its own host only."""
-    english = _site("ENGLISH_HOST")
-    assert "reverse_proxy agentic-english-web:8081" in english
-    assert "flush_interval -1" in english
-    assert "encode" not in english
-    assert "import cors" not in english
+HOSTS = ("API_HOST", "GATEWAY_HOST", "TERMINAL_HOST", "POCKET_HOST")
+
+
+def test_tc_front_serves_plain_http_behind_the_edge_and_believes_only_private_hops() -> None:
+    """TLS ends at the edge. Without the trusted hop the applications would see `http` and the edge's address."""
+    for name in HOSTS:
+        assert "http://{$" + name + "} {" in CADDYFILE
+    assert "auto_https off" in CADDYFILE
+    assert "trusted_proxies static private_ranges" in CADDYFILE
+    assert "email" not in CADDYFILE
+
+
+def test_the_edge_carries_every_name_to_tc_front_unbuffered_and_nothing_more() -> None:
+    """The edge's file holds the four names, one upstream and no rule of this project's: those stay in tc-front."""
+    address = EDGE_SITE.split(" {", 1)[0].splitlines()[-1]
+    assert address == ", ".join(f"@{name}@" for name in HOSTS)
+    assert re.findall(r"reverse_proxy (\S+)", EDGE_SITE) == ["tc-front:80"]
+    assert "flush_interval -1" in EDGE_SITE and "import edge_hardening" in EDGE_SITE
+    assert "X-TC-Edge" not in EDGE_SITE and "encode" not in EDGE_SITE
 
 
 NIL_GUID = "00000000-0000-0000-0000-000000000000"

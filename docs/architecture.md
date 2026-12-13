@@ -116,8 +116,10 @@ case is a preference. Between processes the old sentence holds unchanged.
 ## Where it runs
 
 **Since 14 October 2026 the whole system is one server** (`openspec/changes/move-from-azure-to-vps`): Docker Compose
-with Caddy, the three processes and PostgreSQL 17 holding the eight databases (`deploy/`). Only Caddy publishes ports;
-the applications and the database sit on internal networks, the database's with no route out. The boundary between
+with Caddy (tc-front), the three processes and PostgreSQL 17 holding the eight databases (`deploy/`). Nothing of it
+publishes a port: 80/443 and the certificates belong to the shared edge of every project on the machine (VpsEdge, its
+own repository), which forwards this project's names to tc-front; the applications and the database sit on internal
+networks, the database's with no route out. The boundary between
 processes is unchanged — it is still one process per rule of writing, reached only through a contract — but what checks
 a caller moved into the processes themselves: `packages/tc-entra-auth` verifies the Entra token of anything that came
 through the edge, and takes the shared key from anything that came from another service, then writes the identity the
