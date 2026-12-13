@@ -1,0 +1,472 @@
+<title>Nocne laboratorium strategii — plan wdrożenia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; max-width: 68ch; }
+  li { margin-bottom: 7px; }
+  h3.sub { font-family: var(--head); font-weight: 700; font-size: 20px; letter-spacing: -0.018em; color: var(--ink); margin: 30px 0 10px; }
+  td.w { min-width: 190px; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Plan wdrożenia · przed OpenSpec</span>
+    <h1>Nocne laboratorium strategii</h1>
+    <p class="lede">Co noc agent szuka pomysłów na strategie, sprawdza je w silniku i zostawia dwa dokumenty. Rano czytasz i odpowiadasz na pytania, a <b>następna noc bierze Twoje odpowiedzi pod uwagę</b>.</p>
+    <div class="strip">
+      <span>TradingCenter / automatyzacje i strategie</span>
+      <span>13 grudnia 2026</span>
+      <span>stan <b>propozycja</b></span>
+      <span>obejmuje też <b>grupowanie strategii</b> w terminalu</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">2</div><div class="l">biegi na noc: koncepcje, potem strategie i wyniki</div></div>
+      <div class="cell"><div class="v">3</div><div class="l">dokumenty: koncepcje, wyniki i rejestr badań</div></div>
+      <div class="cell"><div class="v">5</div><div class="l">instrumentów: US100, US500, BTC, złoto, ropa</div></div>
+      <div class="cell"><div class="v">0</div><div class="l">narzędzi rachunku w obu biegach</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · W skrócie</div>
+      <h2>Większość klocków już stoi</h2>
+      <p class="intro">Harmonogram, bieg agenta na serwerze, szukanie w internecie, artefakty i powiadomienie o końcu biegu działają od wdrożenia automatyzacji PSV. Laboratorium to nowy skill i dwie automatyzacje na tych samych szynach.</p>
+      <p>Brakuje czterech rzeczy i to one są treścią zmiany:</p>
+      <ol>
+        <li><strong>Bieg nie może dziś zapisać strategii ani uruchomić backtestu.</strong> Zbiór narzędzi dozwolonych w biegach zawiera tylko odczyty strategii i walidację dokumentu.</li>
+        <li><strong>Nie ma miejsca na Twoje odpowiedzi.</strong> Artefakt jest stroną bez skryptów, więc formularza w nim nie będzie. Bieg nie ma też kogo zapytać.</li>
+        <li><strong>Lista strategii nie ma grup ani etykiet.</strong> Dziś jest ich ponad 70, a laboratorium dołoży kilka co noc.</li>
+        <li><strong>Limit tur biegu jest wspólny i niski</strong> (80 dla każdej automatyzacji). Na badanie z kilkunastoma źródłami i kilkoma backtestami to za mało.</li>
+      </ol>
+      <p>Pierwszą wersję, samą fazę koncepcji, da się uruchomić bez zmian w kodzie. Proponuję od niej zacząć (etap 0 w sekcji 09).</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Przebieg nocy</div>
+      <h2>Dwa biegi, jeden rejestr</h2>
+      <p>Noc dzielę na dwa osobne biegi. Pierwszy czyta internet i pisze koncepcje. Drugi bierze koncepcje, pisze dokumenty strategii, puszcza backtesty i pisze wyniki.</p>
+      <figure>
+        <div class="scroll">
+          <svg viewBox="0 0 980 252" role="img" aria-label="W dzień operator odpowiada na pytania. O 00:30 rusza bieg pierwszy, Koncepcje, który czyta internet, rejestr i odpowiedzi. Po nim rusza bieg drugi, Strategie i wyniki, który pracuje w silniku strategii bez dostępu do internetu. Rano operator dostaje powiadomienie i dwa artefakty. Pytania z artefaktu wracają jako odpowiedzi przed następną nocą. Oba biegi czytają i zapisują rejestr badań.">
+            <defs>
+              <marker id="n1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g font-family="Karla, sans-serif">
+              <rect x="12" y="62" width="210" height="56" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="117" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Ty, w ciągu dnia</text>
+              <text x="117" y="104" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">odpowiedzi i kierunki</text>
+
+              <rect x="258" y="62" width="210" height="56" fill="#14306b" stroke="#14306b" stroke-width="1.4"></rect>
+              <text x="363" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Bieg 1 · Koncepcje</text>
+              <text x="363" y="104" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#f2c313">00:30 · internet, bez zapisu</text>
+
+              <rect x="504" y="62" width="210" height="56" fill="#14306b" stroke="#14306b" stroke-width="1.4"></rect>
+              <text x="609" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Bieg 2 · Strategie i wyniki</text>
+              <text x="609" y="104" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#f2c313">po biegu 1 · silnik, bez sieci</text>
+
+              <rect x="750" y="62" width="218" height="56" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+              <text x="859" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Rano</text>
+              <text x="859" y="104" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.6">powiadomienie i dwa artefakty</text>
+
+              <line x1="224" y1="90" x2="254" y2="90" stroke="currentColor" stroke-width="1.4" marker-end="url(#n1)"></line>
+              <line x1="470" y1="90" x2="500" y2="90" stroke="currentColor" stroke-width="1.4" marker-end="url(#n1)"></line>
+              <line x1="716" y1="90" x2="746" y2="90" stroke="currentColor" stroke-width="1.4" marker-end="url(#n1)"></line>
+              <text x="486" y="50" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">artefakt „Koncepcje”</text>
+              <text x="760" y="50" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">artefakt „Strategie i wyniki”</text>
+
+              <rect x="258" y="150" width="456" height="40" fill="#f2c313"></rect>
+              <text x="486" y="175" text-anchor="middle" font-size="11" font-weight="700" font-family="Roboto Mono, monospace" fill="#14306b" letter-spacing="0.05em">REJESTR BADAŃ · CZYTANY NA POCZĄTKU, ZAPISYWANY NA KOŃCU</text>
+              <line x1="363" y1="120" x2="363" y2="148" stroke="currentColor" stroke-width="1.4" marker-start="url(#n1)" marker-end="url(#n1)"></line>
+              <line x1="609" y1="120" x2="609" y2="148" stroke="currentColor" stroke-width="1.4" marker-start="url(#n1)" marker-end="url(#n1)"></line>
+
+              <path d="M 859 120 L 859 218 L 117 218 L 117 122" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#n1)"></path>
+              <text x="486" y="238" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="currentColor" opacity="0.75">pytania z artefaktu wracają jako odpowiedzi przed następną nocą</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption><b>Rys. 1</b> — jedna noc. Przerywana linia to pętla sterowania: laboratorium pyta, Ty odpowiadasz, następna noc to czyta.</figcaption>
+      </figure>
+      <h3 class="sub">Dlaczego dwa biegi, a nie jeden</h3>
+      <ul>
+        <li><strong>Bezpieczeństwo.</strong> Strony z internetu pisali obcy i mogą zawierać polecenia dla modelu. Bieg, który je czyta, nie ma narzędzi zapisu strategii. Bieg, który zapisuje strategie, nie ma dostępu do sieci.</li>
+        <li><strong>Budżet.</strong> Każdy bieg ma własny limit czasu (dziś najwyżej 120 minut) i własny limit tur. Jeden bieg na całość kończyłby się w połowie backtestów.</li>
+        <li><strong>Awaria jednej fazy nie kasuje drugiej.</strong> Gdy backtesty padną, koncepcje z tej nocy i tak masz.</li>
+      </ul>
+      <p>Drugi bieg rusza po zakończeniu pierwszego. Uruchamia go reguła alertu na zdarzenie końca biegu, tak jak dziś news z Comparic uruchamia PSV. Całość ma skończyć się przed 04:00, kiedy kontener agenta jest restartowany, i przed porannym oknem PSV.</p>
+      <p><strong>Rejestr badań</strong> to pamięć laboratorium między nocami: jedna linia na każdą hipotezę (co, na czym, wynik, stan), lista braków danych, lista ograniczeń aplikacji i Twoje decyzje. Bieg czyta go na początku, żeby nie powtarzać odrzuconych kierunków, i zapisuje nową wersję na końcu. Na start to dokument Markdown w artefaktach; stare wersje zostają, bo artefaktu nie da się zmienić.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Wynik</div>
+      <h2>Co dostajesz rano</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dokument</th><th>Bieg</th><th>Co zawiera</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="w"><b>Koncepcje</b><br>strona HTML</td><td>1</td><td>Od trzech do pięciu pomysłów. Każdy ma: tezę, źródło, mechanizm (dlaczego miałoby działać i kto jest po drugiej stronie), instrument i interwał, potrzebne dane, plan testu ustalony przed testem oraz ocenę wykonalności: <span class="tag ok">do zrobienia</span> <span class="tag att">brak danych</span> <span class="tag stop">ograniczenie aplikacji</span>. Do tego: co przeczytał, co pominął, bo było już w rejestrze, i jak uwzględnił Twoje odpowiedzi.</td></tr>
+            <tr><td class="w"><b>Strategie i wyniki</b><br>strona HTML</td><td>2</td><td>Dla każdej zbudowanej strategii: numer w terminalu, reguły słowami, zakres i koszty, liczba transakcji, wynik rok po roku, wynik bez pięciu najlepszych transakcji, pozycja na tle losowych wejść, krzywa kapitału. Potem klasyfikacja według stałych progów, lista tego, czego nie dało się zbudować, i <strong>pytania do Ciebie</strong>.</td></tr>
+            <tr><td class="w"><b>Rejestr badań</b><br>Markdown</td><td>1 i 2</td><td>Stan wszystkich hipotez, zaległości danych i aplikacji z licznikiem zablokowanych pomysłów, dziennik Twoich decyzji, łączna liczba prób laboratorium.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Artefakty trafiają do kolekcji <code>laboratorium</code>, widocznej w terminalu i w aplikacji na iPhonie. Powiadomienie push z linkiem przychodzi po zakończeniu drugiego biegu; gdy bieg się nie uda, przychodzi z powodem.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Sterowanie</div>
+      <h2>Pytania, odpowiedzi i kierunki</h2>
+      <p class="intro">Laboratorium zostawia pytania, Ty odpowiadasz, kiedy chcesz, a kolejny bieg zaczyna od przeczytania odpowiedzi.</p>
+      <ul>
+        <li><strong>Najwyżej pięć pytań na noc.</strong> Każde ma gotowe warianty odpowiedzi i pole na własny tekst.</li>
+        <li><strong>Każde pytanie ma odpowiedź domyślną</strong>: „jeśli nie odpowiesz, zrobię X”. Badania nigdy nie czekają na Ciebie.</li>
+        <li><strong>Kierunek bez pytania.</strong> Możesz sam dopisać wskazówkę, na przykład „przez tydzień tylko złoto i ropa” albo „wróć do pomysłu H-031 na H4”.</li>
+        <li><strong>Odpowiadasz tam, gdzie czytasz</strong>: obok artefaktu w terminalu i w aplikacji na iPhonie, albo zdaniem w rozmowie z agentem.</li>
+        <li><strong>Ślad zostaje.</strong> Artefakt następnej nocy mówi, które odpowiedzi dostał i co z nimi zrobił.</li>
+      </ul>
+      <p>Pytania i odpowiedzi to nowy, mały zbiór danych w pakiecie automatyzacji, a nie część strony. Dzięki temu skorzysta z niego każda automatyzacja, także PSV.</p>
+      <p><span class="hl">Na czas pilota wystarczy droga bez nowego kodu</span>: mówisz agentowi na serwerze (rozmowa w trybie Claude Code albo Telegram), co odpowiadasz, a on zapisuje notatkę w artefaktach, którą bieg czyta. Jest mniej wygodna, ale pozwala sprawdzić pętlę, zanim powstaną ekrany.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Zaległości</div>
+      <h2>Braki danych i ograniczenia aplikacji</h2>
+      <p>Pomysł, którego nie da się dziś sprawdzić, nie znika. Dostaje stały numer w rejestrze (<code>D-…</code> dla danych, <code>A-…</code> dla aplikacji) i licznik pomysłów, które blokuje. Co noc artefakt pokazuje tę listę posortowaną po liczniku, więc widać, co warto kupić albo zbudować w pierwszej kolejności.</p>
+      <p>Część tej listy znam już dziś. Sprawdziłem ją w archiwum i w dokumentacji silnika:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Rodzaj</th><th>Brak</th><th>Co blokuje</th><th>Co by to odblokowało</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="tag att">dane</span></td><td><b>Świece minutowe tylko dla US100</b> (około 4 miesięcy) i US500 (kilka dni)</td><td>Silnik rozlicza stop, cel i zlecenia oczekujące na minutach. Na BTC, złocie i ropie takich strategii nie przetestuje wcale.</td><td>Włączenie zbierania minut w terminalu. Historia rośnie tylko do przodu.</td></tr>
+            <tr><td><span class="tag att">dane</span></td><td><b>Złoto i ropa mają około roku historii</b> (295 świec dziennych)</td><td>Strategie dzienne i tygodniowe na surowcach: za mało transakcji na wniosek.</td><td>Dociągnięcie głębszej historii od dostawcy.</td></tr>
+            <tr><td><span class="tag att">dane</span></td><td><b>Wolumen</b></td><td>VWAP z prawdziwego zdarzenia, profil wolumenu, potwierdzenie wybicia.</td><td>Przegląd dostawców jest w <code>docs/dostawcy-danych-wolumen.html</code>.</td></tr>
+            <tr><td><span class="tag att">dane</span></td><td><b>Dane opcyjne</b></td><td>Poziomy gammy, zakres implikowany, zmienność implikowana jako filtr.</td><td>Przegląd dostawców i kosztów: artefakt 19 z 12 grudnia.</td></tr>
+            <tr><td><span class="tag att">dane</span></td><td><b>Kalendarz makro jako seria</b></td><td>Strategie wokół CPI, NFP i FOMC bez ręcznego wpisywania dat.</td><td>Źródło kalendarza w archiwum.</td></tr>
+            <tr><td><span class="tag stop">aplikacja</span></td><td><b>Jedna strategia to jeden instrument</b></td><td>Portfel, pary, rotacja między instrumentami.</td><td>Twoja decyzja z 24 października; laboratorium tylko liczy, ile pomysłów na tym traci.</td></tr>
+            <tr><td><span class="tag stop">aplikacja</span></td><td><b>Wielkość pozycji nie przyjmuje formuły</b></td><td>Rozmiar odwrotnie proporcjonalny do zmienności.</td><td>Rozszerzenie języka strategii.</td></tr>
+            <tr><td><span class="tag stop">aplikacja</span></td><td><b>Brak walidacji krokowej</b> (walk-forward)</td><td>Ocenę stabilności parametrów w czasie.</td><td>Etap 3 silnika, zapowiedziany w jego dokumentacji.</td></tr>
+            <tr><td><span class="tag stop">aplikacja</span></td><td><b>Bieg nie ma powłoki</b></td><td>Tani przesiew wielu reguł poza silnikiem. W biegu każde sprawdzenie jest liczoną próbą.</td><td>Narzędzie przesiewu w silniku albo mniejsza liczba lepiej wybranych hipotez.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:18px">Przy okazji: archiwum pokazuje stan zbierania ropy jako <code>unknown</code>. To nie należy do tego planu, ale warto sprawdzić przed startem.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Protokół</div>
+      <h2>Zasady, których skill pilnuje</h2>
+      <p>Cztery hipotezy na noc to ponad tysiąc prób rocznie. Przy takiej liczbie coś zawsze wygląda dobrze przez przypadek, dlatego reguły badania są częścią skilla, a nie dobrej woli modelu.</p>
+      <ul>
+        <li><strong>Hipoteza i kryterium zaliczenia są spisane przed testem</strong>, w artefakcie „Koncepcje”. Bieg 2 ich nie zmienia.</li>
+        <li><strong>Najpierw rejestr.</strong> Kierunek odrzucony wcześniej wraca tylko z nowym argumentem albo na Twoje polecenie.</li>
+        <li><strong>Podział na okres budowy i okres kontrolny ustalony datą.</strong> Na okresie kontrolnym jeden przebieg, bez strojenia.</li>
+        <li><strong>Najwyżej dwa wolne parametry</strong> i budżet nocy: do czterech strategii i dwunastu backtestów.</li>
+        <li><strong>Zawsze z kosztami brokera.</strong> Nigdy przebieg bez kosztów.</li>
+        <li><strong>Każdy raport podaje</strong> liczbę transakcji, wynik bez pięciu najlepszych, wynik rok po roku i pozycję wobec losowych wejść.</li>
+        <li><strong>Klasyfikacja według progów zapisanych w skillu</strong>: odrzucona, do obserwacji, kandydat. Silnik dalej niczego nie ocenia.</li>
+        <li><strong>Licznik prób w każdym dokumencie.</strong> Im więcej prób za laboratorium, tym wyższy próg dla kandydata.</li>
+        <li><strong>Kandydat to propozycja dla Ciebie.</strong> Laboratorium nie ma narzędzi rachunku i niczego nie wystawia na demo.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Terminal</div>
+      <h2>Grupy i etykiety strategii</h2>
+      <p class="intro">Lista strategii dostaje grupowanie, filtry i sortowanie. Laboratorium jest powodem, żeby zrobić to teraz, ale funkcja jest przydatna bez niego.</p>
+      <p>Etykiety należą do strategii, a nie do jej dokumentu. Zmiana etykiety nie tworzy rewizji i nie liczy się jako próba.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Pole</th><th>Ile wartości</th><th>Przykłady</th><th>Kto ustawia</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Grupa</b></td><td>jedna</td><td>FOMC, Poranek Europy, Koniec dnia, Laboratorium</td><td>Ty, agent, laboratorium</td></tr>
+            <tr><td><b>Stan</b></td><td>jeden</td><td>nowa, w badaniu, do obserwacji, kandydat, na demo, odrzucona</td><td>Ty, agent, laboratorium</td></tr>
+            <tr><td><b>Tagi</b></td><td>wiele</td><td>momentum, powrót do średniej, wybicie, kalendarz, H-031</td><td>Ty, agent, laboratorium</td></tr>
+            <tr><td><b>Pochodzenie</b></td><td>jedno</td><td>operator, agent, laboratorium (z numerem biegu)</td><td>system, samo</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="sub">Ekran</h3>
+      <ul>
+        <li><strong>Grupuj według</strong>: grupy, stanu, instrumentu, interwału, pochodzenia albo tagu. Sekcje się zwijają i mają liczniki.</li>
+        <li><strong>Sortuj według</strong>: daty utworzenia, daty ostatniej zmiany, nazwy, liczby prób, wyniku ostatniego backtestu. Sortowanie działa wewnątrz grup, a same grupy też mają kolejność.</li>
+        <li><strong>Filtruj</strong>: po każdym z pól i tekstem w nazwie. Odrzucone są domyślnie zwinięte.</li>
+        <li><strong>Zakładka backtestów</strong> przyjmuje te same filtry.</li>
+      </ul>
+      <h3 class="sub">Poza ekranem</h3>
+      <ul>
+        <li>Agent w rozmowie i laboratorium dostają narzędzie do ustawiania etykiet, a lista strategii w narzędziach przyjmuje filtr. Bieg nie musi wtedy czytać całej listy.</li>
+        <li>Istniejące strategie etykietujemy raz: agent proponuje grupę, stan i tagi dla każdej, Ty zatwierdzasz albo poprawiasz.</li>
+        <li>Zmienia się kontrakt strategii, więc regenerujemy kontrakty terminala i aplikacji iOS. Ekranu w aplikacji iOS ta zmiana nie dotyka.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Stan</div>
+      <h2>Co jest, a co trzeba zbudować</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Element</th><th>Stan</th><th>Co trzeba zrobić</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Harmonogram</b> (godziny, dni tygodnia, czas warszawski)</td><td><span class="tag ok">jest</span></td><td>Tylko wpisać godzinę. Dziś żadna automatyzacja go nie używa, więc to pierwszy prawdziwy test.</td></tr>
+            <tr><td><b>Bieg na serwerze</b>, osobny proces, jeden naraz</td><td><span class="tag ok">jest</span></td><td>Nic.</td></tr>
+            <tr><td><b>Internet w biegu</b> (szukanie i czytanie stron)</td><td><span class="tag ok">jest</span></td><td>Nic.</td></tr>
+            <tr><td><b>Odczyt świec, strategii, backtestów i artefaktów</b></td><td><span class="tag ok">jest</span></td><td>Nic.</td></tr>
+            <tr><td><b>Zapis artefaktu</b>, do pięciu na bieg</td><td><span class="tag ok">jest</span></td><td>Nic.</td></tr>
+            <tr><td><b>Koniec biegu uruchamia push albo następną automatyzację</b></td><td><span class="tag ok">jest</span></td><td>Dwie reguły alertu.</td></tr>
+            <tr><td><b>Skille i automatyzacje laboratorium</b>, zasiew rejestru</td><td><span class="tag att">treść</span></td><td>Napisać dwa skille. Rejestr zasiać z <code>docs/strategie/</code> i dotychczasowych list odrzuconych kierunków.</td></tr>
+            <tr><td><b>Zapis strategii i backtest w biegu</b></td><td><span class="tag stop">brak</span></td><td>Dodać do zbioru narzędzi biegu, z trzema ograniczeniami po stronie serwera: bieg zmienia tylko strategie, które sam założył; ma budżet backtestów; jest zapisywany jako autor „laboratorium”.</td></tr>
+            <tr><td><b>Limit tur na automatyzację</b></td><td><span class="tag stop">brak</span></td><td>Własna wartość w automatyzacji zamiast jednej dla wszystkich.</td></tr>
+            <tr><td><b>Pytania i odpowiedzi</b></td><td><span class="tag stop">brak</span></td><td>Dane w pakiecie automatyzacji, dwa narzędzia biegu, narzędzie dla rozmowy, panel w terminalu i w aplikacji iOS.</td></tr>
+            <tr><td><b>Grupy i etykiety strategii</b></td><td><span class="tag stop">brak</span></td><td>Migracja, kontrakt, narzędzia, ekran terminala.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · Etapy</div>
+      <h2>Kolejność wdrożenia</h2>
+      <p>Każdy etap kończy się czymś, co widać rano w telefonie albo w terminalu.</p>
+      <div class="fails">
+        <div class="fail ok">
+          <h3>Etap 0 · Pilot koncepcji <span class="tag ok">bez zmian w kodzie</span></h3>
+          <p>Skill <code>lab-koncepcje</code>, automatyzacja z harmonogramem, zasiany rejestr, reguła push. Co noc dostajesz artefakt „Koncepcje” i nową wersję rejestru; odpowiadasz przez agenta. Po tygodniu wiemy, ile wart jest sam research, ile tur i czasu zużywa i czy nocne biegi mieszczą się w limitach subskrypcji.</p>
+        </div>
+        <div class="fail">
+          <h3>Etap 1 · Grupy i etykiety strategii <span class="tag att">zmiana OpenSpec</span></h3>
+          <p>Pola na strategii, filtr w narzędziach, ekran terminala z grupowaniem i sortowaniem, jednorazowe oznaczenie istniejących strategii. Niezależne od laboratorium i potrzebne przed etapem 2, żeby nocne strategie nie zalały listy.</p>
+        </div>
+        <div class="fail">
+          <h3>Etap 2 · Strategie i backtesty w biegu <span class="tag att">zmiana OpenSpec</span></h3>
+          <p>Narzędzia zapisu i backtestu w biegu z ograniczeniami, limit tur na automatyzację, skill <code>lab-backtesty</code> i druga automatyzacja. Od tej nocy dostajesz oba artefakty, a strategie laboratorium są w terminalu we własnej grupie.</p>
+        </div>
+        <div class="fail">
+          <h3>Etap 3 · Pytania i odpowiedzi w aplikacji <span class="tag att">ta sama zmiana co etap 2</span></h3>
+          <p>Pytania jako dane, panel obok artefaktu w terminalu i na iPhonie, odpowiedź przez rozmowę. Droga przez notatkę z pilota znika.</p>
+        </div>
+        <div class="fail">
+          <h3>Etap 4 · Przegląd tygodnia <span class="tag ok">tylko skill</span></h3>
+          <p>Niedzielny bieg: ranking kandydatów z tygodnia, zaległości danych i aplikacji z licznikami, porządek w rejestrze. Jeśli rejestr urośnie ponad rozsądny rozmiar dokumentu, przenosimy go wtedy do tabeli z wyszukiwaniem.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">10 · Ryzyka</div>
+      <h2>Co może pójść źle</h2>
+      <div class="fails">
+        <div class="fail stop">
+          <h3>Przypadkowe „odkrycia”</h3>
+          <p>Ponad tysiąc prób rocznie da kilkanaście wyników dobrych przez przypadek. Odpowiedź: protokół z sekcji 06, rosnący próg i licznik prób w każdym dokumencie. Tego ryzyka nie da się usunąć, tylko trzymać na widoku.</p>
+        </div>
+        <div class="fail">
+          <h3>Polecenia ukryte w stronach z internetu</h3>
+          <p>Bieg czytający sieć nie zapisuje strategii, a bieg zapisujący strategie nie czyta sieci. Żaden nie ma narzędzi rachunku, Telegrama ani zespołów. Zespół handlujący pyta o sygnał konkretnej rewizji strategii, więc nowa rewizja nie zmienia tego, co handluje. Mimo to serwer nie pozwoli laboratorium zmienić cudzej strategii.</p>
+        </div>
+        <div class="fail">
+          <h3>Limity subskrypcji i jeden procesor serwera</h3>
+          <p>Biegi korzystają z tej samej subskrypcji co Twoje rozmowy, dlatego ruszają po północy. Backtesty liczą się po jednym, do 10 minut każdy. Etap 0 mierzy faktyczne zużycie, zanim dołożymy drugi bieg.</p>
+        </div>
+        <div class="fail">
+          <h3>Rejestr przepisywany co noc</h3>
+          <p>Model może zgubić wiersz przy przepisywaniu. Poprzednie wersje zostają w artefaktach, skill każe dopisywać, a nie redagować, a przegląd tygodnia porównuje liczbę wierszy.</p>
+        </div>
+        <div class="fail">
+          <h3>Jakość źródeł</h3>
+          <p>Internet jest pełen strategii, które działają tylko na zrzucie ekranu. Skill wymaga mechanizmu i źródła przy każdej koncepcji, a wynik podaje wyłącznie z własnego backtestu, nigdy z artykułu.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">11 · Decyzje</div>
+      <h2>Co chcę ustalić przed OpenSpec</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Pytanie</th><th>Moja rekomendacja</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Jedna zmiana OpenSpec czy dwie?</b></td><td>Dwie: najpierw grupy strategii (etap 1), potem laboratorium (etapy 2 i 3). Etap 0 nie wymaga OpenSpec, bo skill i automatyzacja są danymi w bazie.</td></tr>
+            <tr><td><b>Które noce?</b></td><td>Pięć nocy po dniach handlowych i przegląd tygodnia w niedzielę. W weekend przybywa tylko danych BTC.</td></tr>
+            <tr><td><b>Budżet nocy</b></td><td>Do pięciu koncepcji, do czterech strategii, do dwunastu backtestów. Zmienisz to jednym zdaniem w skillu.</td></tr>
+            <tr><td><b>Co znaczy „działanie” w grupowaniu?</b></td><td>Przyjąłem dwa pola: <em>stan</em> (co robimy ze strategią) i <em>tagi</em> (rodzaj mechanizmu). Jeśli miałeś na myśli coś innego, popraw mnie przed specyfikacją.</td></tr>
+            <tr><td><b>Czy laboratorium zakłada strategie w głównej liście?</b></td><td>Tak, w grupie „Laboratorium”, ze stanem ustawianym po backteście. Osobny magazyn utrudniłby porównania z Twoimi strategiami.</td></tr>
+            <tr><td><b>Progi klasyfikacji</b></td><td>Zaproponuję liczby w specyfikacji na podstawie dotychczasowych badań (między innymi próg |t| = 3 z przesiewu 12 grudnia); zatwierdzasz je Ty.</td></tr>
+            <tr><td><b>Gdzie najpierw panel odpowiedzi?</b></td><td>W aplikacji na iPhonie, bo tam przychodzi poranne powiadomienie. Terminal w tej samej zmianie.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>Nocne laboratorium strategii · plan wdrożenia · 13 grudnia 2026</span>
+    <span>Następny krok: etap 0 i propozycje OpenSpec</span>
+  </div>
+</footer>
