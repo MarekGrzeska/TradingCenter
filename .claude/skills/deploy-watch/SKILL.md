@@ -37,7 +37,8 @@ Read which step failed (`gh run view <id> --log-failed`):
   .local/vps/vps.sh run 'sudo docker logs --since 15m tradingcenter-vps-workbench-1 2>&1 | tail -80'
   ```
 - **Confirm this commit is what runs** — the release said yes, the outside said no (certificate, DNS, Caddy). The
-  workflow's next step runs `rollback`. Check Caddy: `sudo docker logs tradingcenter-vps-caddy-1 --since 15m`.
+  workflow's next step runs `rollback`. Check the shared edge (TLS, the names) and tc-front: `sudo docker logs vps-edge --since 15m`,
+  `sudo docker logs tradingcenter-vps-tc-front-1 --since 15m`, `sudo /opt/edge/edge-site list`.
 
 To roll back by hand: `.local/vps/vps.sh run 'sudo -u deploy SSH_ORIGINAL_COMMAND=rollback /opt/tradingcenter/bin/deploy'`.
 

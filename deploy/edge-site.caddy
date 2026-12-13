@@ -1,0 +1,10 @@
+# TradingCenter's names on the shared edge (VpsEdge, its own repository): TLS there, everything else in tc-front
+# (`Caddyfile`). `deploy.sh release` writes the four names in from `.env` and hands the result to `edge-site put`.
+@API_HOST@, @GATEWAY_HOST@, @TERMINAL_HOST@, @POCKET_HOST@ {
+	import edge_hardening
+
+	reverse_proxy tc-front:80 {
+		# A chat turn, a team's run and a tool call answer as streams; buffering would hold them back until they ended.
+		flush_interval -1
+	}
+}

@@ -223,9 +223,6 @@ jobs:
           GATEWAY_HOST: ${{ vars.GATEWAY_HOST }}
           TERMINAL_HOST: ${{ vars.TERMINAL_HOST }}
           POCKET_HOST: ${{ vars.POCKET_HOST }}
-          # AgenticEnglish's web app (docs/tradingcenter-edge.md there). Not probed below: it answers 502 whenever that project is down.
-          ENGLISH_HOST: ${{ vars.ENGLISH_HOST }}
-          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
           IMAGE_PREFIX: ${{ vars.IMAGE_PREFIX }}
           ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID }}
           WORKBENCH_ENTRA_AUDIENCES: ${{ vars.WORKBENCH_ENTRA_AUDIENCES }}
@@ -285,7 +282,7 @@ jobs:
         run: |
           set -euo pipefail
           # Files first: `env` is checked against the server's env.required, which must be this commit's, not the last one's.
-          tar -C deploy -cf - docker-compose.yml Caddyfile env.required postgres/ensure-databases.sh | ssh vps sync
+          tar -C deploy -cf - docker-compose.yml Caddyfile edge-site.caddy env.required postgres/ensure-databases.sh | ssh vps sync
           ssh vps env < "$RUNNER_TEMP/server.env"
           rm -f "$RUNNER_TEMP/server.env"
           tar -C modules/terminal/dist -cf - . | ssh vps www terminal

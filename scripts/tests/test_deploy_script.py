@@ -98,3 +98,68 @@ def test_sync_refuses_an_archive_that_lacks_a_file(app_dir: pathlib.Path) -> Non
     result = run(app_dir, "sync", tar_of({"docker-compose.yml": "x"}))
     assert result.returncode != 0
     assert not (app_dir / "docker-compose.yml").exists()
+
+
+# `release` against a Docker that answers "healthy" to everything, and an edge that records what it was handed: what the
+# shared edge receives is written from `.env`, so what reaches it is checked here.
+FAKE_DOCKER = """#!/bin/sh
+case "$*" in
+  *" ps -q "*) echo id ;;
+  inspect*) echo "running healthy" ;;
+esac
+"""
+FAKE_EDGE = """#!/bin/sh
+echo "$*" > "$EDGE_LOG.args"
+cat > "$EDGE_LOG.site"
+exit "${EDGE_EXIT:-0}"
+"""
+HOSTS_ENV = "API_HOST='api.example.test'\nGATEWAY_HOST='gw.example.test'\nTERMINAL_HOST='t.example.test'\nPOCKET_HOST='p.example.test'\n"
+
+
+def release(app_dir: pathlib.Path, env_file: str, edge_exit: int = 0) -> subprocess.CompletedProcess[bytes]:
+    bin_dir = app_dir / "bin"
+    bin_dir.mkdir()
+    for name, body in (("docker", FAKE_DOCKER), ("edge-site", FAKE_EDGE)):
+        (bin_dir / name).write_text(body, encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
+    shutil.copy(DEPLOY / "edge-site.caddy", app_dir / "edge-site.caddy")
+    (app_dir / ".env").write_text(env_file, encoding="utf-8")
+    (app_dir / "tags.env").write_text("GATEWAY_TAG=old\n", encoding="utf-8")
+    assert SH is not None
+    env = {
+        **os.environ,
+        "APP_DIR": str(app_dir),
+        "SSH_ORIGINAL_COMMAND": "release abc123",
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "EDGE_SITE": str(bin_dir / "edge-site"),
+        "EDGE_LOG": str(app_dir / "edge"),
+        "EDGE_EXIT": str(edge_exit),
+    }
+    return subprocess.run([SH, str(SCRIPT)], capture_output=True, env=env, timeout=30, check=False)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake executables on PATH")
+def test_a_release_registers_the_four_names_from_the_environment_at_the_edge(app_dir: pathlib.Path) -> None:
+    result = release(app_dir, HOSTS_ENV)
+    assert result.returncode == 0, result.stderr
+    assert (app_dir / "edge.args").read_text(encoding="utf-8").split() == ["put", "tradingcenter", "tradingcenter-edge"]
+    site = (app_dir / "edge.site").read_text(encoding="utf-8")
+    assert "api.example.test, gw.example.test, t.example.test, p.example.test {" in site
+    assert "@" not in site.split("{", 1)[0].splitlines()[-1]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake executables on PATH")
+@pytest.mark.parametrize("value", ["'api.example.test {\\n}'", "'a/b'", "''", "'-x'"])
+def test_a_name_that_is_not_a_host_never_reaches_the_edge(app_dir: pathlib.Path, value: str) -> None:
+    result = release(app_dir, HOSTS_ENV.replace("'api.example.test'", value))
+    assert result.returncode != 0
+    assert not (app_dir / "edge.args").exists()
+    assert (app_dir / "tags.env").read_text(encoding="utf-8") == "GATEWAY_TAG=old\n"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake executables on PATH")
+def test_a_refusal_at_the_edge_stops_the_release_before_anything_starts(app_dir: pathlib.Path) -> None:
+    result = release(app_dir, HOSTS_ENV, edge_exit=1)
+    assert result.returncode != 0
+    assert b"edge refused" in result.stderr
+    assert (app_dir / "tags.env").read_text(encoding="utf-8") == "GATEWAY_TAG=old\n"

@@ -5,8 +5,9 @@ provider: any machine that takes cloud-init user-data and runs Ubuntu 24.04 will
 
 | File | What it is |
 |---|---|
-| `docker-compose.yml` | caddy · gateway · trading-mcp · workbench · claude-agent · postgres · db-init. Only Caddy has `ports:`. |
-| `Caddyfile` | TLS for five names (the fifth is AgenticEnglish's web app, over the network `agentic-english-edge`), the edge marker `X-TC-Edge`, CORS for the two front ends, the static files. |
+| `docker-compose.yml` | tc-front · gateway · trading-mcp · workbench · claude-agent · postgres · db-init. No service has `ports:`. |
+| `Caddyfile` | tc-front, plain HTTP behind the shared edge: the edge marker `X-TC-Edge`, CORS for the two front ends, the routes, the static files. |
+| `edge-site.caddy` | the four names on the shared edge (VpsEdge, its own repository; `/opt/edge` on the server), which holds 80/443 and every certificate. `deploy.sh release` fills the names in from `.env` and registers them with `/opt/edge/edge-site put`; a refusal there stops the release before anything starts. |
 | `postgres/ensure-databases.sh` | eight roles, each the owner of its database, created or updated on every deploy. |
 | `env.required` | the names `.env` must hold. The deploy refuses to start if one is missing. |
 | `cloud-init.yaml` · `ansible/` | the machine: users and SSH policy, then firewall, updates, log rotation, directories, the deploy key. |
@@ -21,8 +22,8 @@ provider: any machine that takes cloud-init user-data and runs Ubuntu 24.04 will
 
 1. A machine with ≥ 4 vCPU, 8 GB, 80 GB in the EU. Put the operator's public key into `cloud-init.yaml` (the line that says
    `REPLACE_WITH_…`) and pass the file as user-data.
-2. DNS: `API_HOST`, `GATEWAY_HOST`, `TERMINAL_HOST`, `POCKET_HOST` → the machine's address. Caddy fetches the certificates
-   itself once they resolve.
+2. DNS: `API_HOST`, `GATEWAY_HOST`, `TERMINAL_HOST`, `POCKET_HOST` → the machine's address, and the shared edge installed
+   (VpsEdge's README). It fetches the certificates itself once the names resolve and the first release registers them.
 3. `ansible-playbook -i inventory.ini site.yml -e deploy_public_key="$(cat deploy_key.pub)" -e '{"ssh_allowed_cidrs": ["<ip>/32"]}'`
    — from `deploy/ansible/`, with `inventory.ini` copied from the example. The play opens port 22 to nobody until it is told
    from where.

@@ -33,7 +33,7 @@ to need something a package cannot give it, the change is wrong, not the rule.
 | `packages/tc-mcp-kit` | caller identity both ways, the upstream-refusal helper, the tool-schema slimmer, mounting a FastMCP at `/mcp`. |
 | `packages/tc-entra-auth` | the Entra token check in the process and `EdgeAuth`, for a server with no platform authenticator (`SERVER_MODE`; the gateway, trading-mcp and the workbench). `openspec/changes/move-from-azure-to-vps`. |
 | `packages/tc-openai` | the streamed OpenAI call, with tools — taken only by the workbench. Duplication is measured by `scripts/measure-duplication.py`. |
-| `deploy/` | the server: Compose (only Caddy publishes ports), Caddyfile, Ansible, `deploy.sh` (the one command the deploy key runs), backups. `deploy/README.md`. |
+| `deploy/` | the server: Compose (no port: 80/443 are the shared edge's, VpsEdge), tc-front's Caddyfile, Ansible, `deploy.sh` (the one command the deploy key runs), backups. `deploy/README.md`. |
 | `infra/` | Terraform · Entra only — the two API audiences, the terminal's and pocket's registrations, CI's identity. State in Azure Storage (`infra/bootstrap/`, a separate root with local state). |
 | `openspec/` · `docs/` | specs (the truth) and proposals · architecture and reference, true today. `docs/archive/` is the road, not the state. A new `docs/*.html` copies `docs/style-template.html`. |
 

@@ -4,10 +4,11 @@
 # sends files on stdin. Nothing else is reachable with that key, whatever it asks for.
 #
 #   env                  .env on stdin: every name in env.required present and non-empty, or nothing is written
-#   sync                 a tar of the compose file, Caddyfile, bootstrap script and env.required on stdin
+#   sync                 a tar of the compose file, Caddyfile, edge-site.caddy, bootstrap script and env.required on stdin
 #   www <terminal|pocket> a tar of a built front end on stdin, swapped in whole
 #   login <user>         a registry token on stdin, for the pull of this release; logout removes it again
-#   release <sha>        pull this commit's images and start them; on failure put the previous ones back and exit 1
+#   release <sha>        register the names at the shared edge, pull this commit's images and start them; on failure
+#                        put the previous ones back and exit 1
 #   rollback             put the previous images back
 #   status               which images run, and whether they are healthy
 set -eu
@@ -31,6 +32,9 @@ fi
 # How long a deploy waits for the new containers to be healthy. The workbench's first start migrates every database, and
 # the candle archive's index can outlast a start-up — the compose file's own grace period is 1500 s.
 HEALTH_WAIT_SECONDS="${HEALTH_WAIT_SECONDS:-1700}"
+# The shared edge (VpsEdge) holds 80/443 for every project on this machine; this project registers its names with it.
+EDGE_SITE="${EDGE_SITE:-/opt/edge/edge-site}"
+EDGE_NETWORK=tradingcenter-edge
 
 read -r verb arg extra <<EOF_CMD
 ${SSH_ORIGINAL_COMMAND:-${1:-}} ${2:-}
@@ -66,10 +70,10 @@ write_env() {
 sync_files() {
   tmp="$(mktemp -d)"
   tar -x -C "$tmp" -f -
-  for f in docker-compose.yml Caddyfile env.required postgres/ensure-databases.sh; do
+  for f in docker-compose.yml Caddyfile edge-site.caddy env.required postgres/ensure-databases.sh; do
     [ -f "$tmp/$f" ] || { rm -rf "$tmp"; die "sync: $f is not in the archive"; }
   done
-  cp "$tmp/docker-compose.yml" "$tmp/Caddyfile" "$tmp/env.required" .
+  cp "$tmp/docker-compose.yml" "$tmp/Caddyfile" "$tmp/edge-site.caddy" "$tmp/env.required" .
   cp "$tmp/postgres/ensure-databases.sh" postgres/ensure-databases.sh
   rm -rf "$tmp"
   echo "sync: done"
@@ -116,28 +120,46 @@ running_images() {
   done
 }
 
-# The network AgenticEnglish's api and Caddy share (docs/tradingcenter-edge.md in that repository); internal, created
-# once, never removed. Compose refuses to start a service on an external network that does not exist.
-ensure_english_network() {
-  docker network inspect agentic-english-edge >/dev/null 2>&1     || docker network create --internal agentic-english-edge >/dev/null
+# The network the shared edge reaches tc-front on; internal, created once, never removed. Compose refuses to start a
+# service on an external network that does not exist, and the edge refuses to join one with a route out.
+ensure_edge_network() {
+  docker network inspect "$EDGE_NETWORK" >/dev/null 2>&1 || docker network create --internal "$EDGE_NETWORK" >/dev/null
+}
+
+# A name from .env as assemble_env.py writes it (NAME='value'), and only if it can be nothing but a host name: it is
+# written into a configuration another project's process reads.
+host_from_env() {
+  value="$(sed -n "s/^$1=//p" .env | tail -n 1 | sed "s/^'\(.*\)'\$/\1/")"
+  case "$value" in "" | -* | .* | *[!A-Za-z0-9.-]*) echo "edge: $1 in .env is not a host name" >&2; return 1 ;; esac
+  printf '%s' "$value"
+}
+
+# The edge validates the file with every other project's before anything live changes, and refuses it whole.
+register_at_edge() {
+  [ -x "$EDGE_SITE" ] || { echo "edge: $EDGE_SITE is missing; the shared edge (VpsEdge) is installed first" >&2; return 1; }
+  api="$(host_from_env API_HOST)" && gateway="$(host_from_env GATEWAY_HOST)" \
+    && terminal="$(host_from_env TERMINAL_HOST)" && pocket="$(host_from_env POCKET_HOST)" || return 1
+  sed -e "s/@API_HOST@/$api/g" -e "s/@GATEWAY_HOST@/$gateway/g" -e "s/@TERMINAL_HOST@/$terminal/g" \
+    -e "s/@POCKET_HOST@/$pocket/g" edge-site.caddy | "$EDGE_SITE" put tradingcenter "$EDGE_NETWORK"
 }
 
 release() {
-  ensure_english_network
+  ensure_edge_network
   sha="${arg:?release <sha>}"
   [ -f tags.env ] && cp tags.env tags.env.prev || : > tags.env.prev
   printf 'GATEWAY_TAG=%s\nTRADING_MCP_TAG=%s\nWORKBENCH_TAG=%s\nCLAUDE_AGENT_TAG=%s\n' "$sha" "$sha" "$sha" "$sha" > tags.env
   # shellcheck disable=SC2086 # the list of service names, split on purpose
   $COMPOSE pull --quiet $SERVICES || { cp tags.env.prev tags.env; die "pull failed; nothing changed"; }
+  register_at_edge || { cp tags.env.prev tags.env; die "the edge refused this project's names; nothing changed"; }
   $COMPOSE up -d --remove-orphans
   # A service of a profile that is off is not an orphan to Compose, so turning the live account off has to stop it here.
   # shellcheck disable=SC2086
   [ -n "$LIVE" ] || $COMPOSE --profile live rm -sf $LIVE_SERVICES >/dev/null 2>&1 || :
   # The Caddyfile is a bind mount that `sync` rewrote in place; Caddy reads it only when told. A refused config keeps the old.
-  if $COMPOSE exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
-    echo "caddy: reloaded"
+  if $COMPOSE exec -T tc-front caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+    echo "tc-front: reloaded"
   else
-    echo "caddy: reload refused, the previous configuration stays"
+    echo "tc-front: reload refused, the previous configuration stays"
   fi
   if wait_healthy; then
     echo "release: $sha is up"
@@ -150,7 +172,7 @@ release() {
 }
 
 rollback_to_previous() {
-  ensure_english_network
+  ensure_edge_network
   if [ -s tags.env.prev ]; then
     cp tags.env.prev tags.env
     $COMPOSE up -d --remove-orphans

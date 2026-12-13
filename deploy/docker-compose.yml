@@ -2,11 +2,13 @@
 # `.env` is the secrets and the operator's values, assembled by the deployment from GitHub Secrets (`deploy/env.required`
 # lists every name); `tags.env` is which image of each module runs, which is also what a rollback puts back.
 #
-# **Only Caddy has `ports:`.** A test (`scripts/tests/test_deploy_compose.py`) refuses a port on any other service — the
-# edge marker the applications trust (`X-TC-Edge`) is only honest if every request from outside passes through Caddy.
+# **Nothing here has `ports:`.** 80/443 belong to the shared edge (VpsEdge, its own repository and `/opt/edge`), which
+# forwards this project's names to tc-front over `tradingcenter-edge`. A test (`scripts/tests/test_deploy_compose.py`)
+# refuses a port on any service — the edge marker the applications trust (`X-TC-Edge`) is only honest if every request
+# from outside passes through tc-front.
 #
-# Three networks, because "internal" has two meanings here:
-#   edge      Caddy <-> the three applications it publishes.
+# Three networks of the project's own, because "internal" has two meanings here:
+#   edge      tc-front <-> the three applications it publishes.
 #   services  the applications and trading-mcp, which reach one another by name with the shared key. A normal bridge:
 #             the gateway and the workbench have to reach capital.com, OpenAI, Telegram and the rest of the internet.
 #   data      PostgreSQL and whoever may talk to it. `internal: true` — no route out, and no route in from the host.
@@ -20,31 +22,26 @@ x-logging: &logging
     max-file: "5"
 
 services:
-  caddy:
+  # Caddy without TLS: the marker, CORS, the routes and the static files. The edge's certificates are not its business.
+  tc-front:
     image: caddy:2-alpine
     restart: unless-stopped
     logging: *logging
     mem_limit: 256m
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
     environment:
       API_HOST: ${API_HOST:?}
       GATEWAY_HOST: ${GATEWAY_HOST:?}
       TERMINAL_HOST: ${TERMINAL_HOST:?}
       POCKET_HOST: ${POCKET_HOST:?}
-      ENGLISH_HOST: ${ENGLISH_HOST:?}
-      ACME_EMAIL: ${ACME_EMAIL:?}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # The parent, not each front end: `deploy.sh www` swaps a front end in by renaming its directory, and a bind mount
       # of the directory itself keeps pointing at the one renamed away — the terminal answered 404 after the first such swap.
       - ./www:/srv/www:ro
-      - caddy-data:/data
-      - caddy-config:/config
+    # Nothing to keep: no certificate is held here.
+    tmpfs: [/data, /config]
     # live-core: the live account's gateway and tool server, which this proxy publishes when the profile `live` runs them.
-    networks: [edge, english, live-core]
+    networks: [edge, vps-edge, live-core]
     depends_on: [workbench, gateway, trading-mcp]
 
   gateway:
@@ -274,7 +271,7 @@ services:
     networks: [live-core, live-tools]
 
   # The operator's Claude Code session, reached from Telegram (operator-agent-on-telegram). It reaches the system only the
-  # way the operator's desk client does — `https://API_HOST/…/mcp` through Caddy, with a token — so it has no port, no
+  # way the operator's desk client does — `https://API_HOST/…/mcp` through the edge and tc-front, with a token — so it has no port, no
   # `edge`/`services`/`data` and no secret of the system. Its volume holds the subscription login, the bot and the token.
   claude-agent:
     image: ${IMAGE_PREFIX:?}/claude-agent:${CLAUDE_AGENT_TAG:?}
@@ -371,15 +368,13 @@ networks:
   live-tools: {}
   # The agent's own: a way out to Anthropic, Telegram and the API host's public address, and to nothing of this project.
   claude-agent: {}
-  # AgenticEnglish's web app: created by whichever deploy runs first (deploy.sh, and that project's own), never removed
-  # by `down`; internal, with only this Caddy and that project's api on it.
-  english:
+  # The shared edge reaches tc-front here and nothing else of this project: internal, created by deploy.sh when missing,
+  # never removed by `down`, and joined by the edge from `edge-site put`.
+  vps-edge:
     external: true
-    name: agentic-english-edge
+    name: tradingcenter-edge
 
 volumes:
   pg-data:
     name: tradingcenter-pg-data
-  caddy-data: {}
-  caddy-config: {}
   claude-agent-home: {}
