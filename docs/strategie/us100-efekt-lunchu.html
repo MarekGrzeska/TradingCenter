@@ -1,0 +1,690 @@
+<title>Efekt lunchu na US100</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+
+  ul { margin: 0 0 16px; padding-left: 20px; max-width: 68ch; }
+  li { margin-bottom: 7px; }
+  li::marker { color: var(--navy); }
+  section > .table-wrap + p, section > .table-wrap + ul, section > figure + p, section > figure + ul { margin-top: 20px; }
+  p.src { font-size: 14px; color: var(--ink-3); }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Badanie · US100 · pora dnia</span>
+    <h1>Lunch jest cichy. Kierunku nie zdradza.</h1>
+    <p class="lede">Sprawdziłem na naszych świecach to, co traderzy mówią o porze lunchu w Nowym Jorku. Potwierdza się jedno: <b>rynek wtedy zwalnia</b>. Żadna teza o kierunku, w tym ta, że ruch z lunchu jest oddawany po 13:00, nie odróżnia się w danych od rzutu monetą.</p>
+    <div class="strip">
+      <span>TradingCenter / strategie</span>
+      <span>8 grudnia 2026</span>
+      <span>US100 CFD · <b>M5</b> od I 2024 · <b>H1</b> od V 2017</span>
+      <span>obliczenia poza silnikiem, archiwum tylko do odczytu</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">725</div><div class="l">sesji na M5 z lat 2024–2026, do tego 2&nbsp;389 sesji na H1 od 2017</div></div>
+      <div class="cell"><div class="v">57%</div><div class="l">tyle zakresu świecy M5 z pierwszej godziny zostaje w porze lunchu</div></div>
+      <div class="cell"><div class="v">14,5%</div><div class="l">dużych ruchów z lunchu oddanych w całości do 16:00</div></div>
+      <div class="cell"><div class="v">48,7%</div><div class="l">dni, w których godzina po 13:00 idzie przeciwnie do godziny przed 13:00</div></div>
+      <div class="cell"><div class="v">0 z 6</div><div class="l">tez o kierunku ponad progiem |t| &gt; 3</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Pytanie</div>
+      <h2>Skąd to badanie i co dokładnie sprawdza</h2>
+      <p class="intro">8 grudnia US100 rósł od 11:35 do 12:55 czasu nowojorskiego o blisko 70 punktów bazowych, po czym równo o 13:00 zawrócił spod poziomu z analizy PSV. Wyglądało to jak podręcznikowy „powrót z lunchu”. Pytanie brzmi, czy to wzorzec, czy przypadek.</p>
+      <ul>
+        <li><strong>Godziny.</strong> Wszystkie godziny w tym dokumencie to czas nowojorski. Sesja kasowa trwa od 9:30 do 16:00, poranek to 9:30–11:30, lunch 11:30–13:00, popołudnie 13:00–16:00. Inne spotykane definicje lunchu (12:00–13:00, 11:30–13:30, 12:00–13:30) sprawdziłem osobno i dają ten sam obraz.</li>
+        <li><strong>Dane.</strong> Świece US100 z archiwum (CFD capital.com, strona bid): M5 z 725 pełnych sesji od 2.01.2024 do 7.12.2026 oraz H1 z 2&nbsp;389 sesji od 1.05.2017. Dni świąteczne i sesje skrócone są pominięte.</li>
+        <li><strong>Jednostka.</strong> Zmiany podaję w punktach bazowych: 1&nbsp;bp to 0,01%, przy indeksie 26&nbsp;500 około 2,65&nbsp;pkt. Koszt jednej transakcji to spread 1,8&nbsp;pkt, czyli średnio 0,8&nbsp;bp.</li>
+        <li><strong>Próg.</strong> Tezy spisałem przed otwarciem danych, każdą jako jedno porównanie. Razem z wariantami wyszło ich około trzydziestu, więc pojedynczy wynik uznaję za wart uwagi dopiero przy |t|&nbsp;&gt;&nbsp;3 i wtedy, gdy trzyma znak w kolejnych latach.</li>
+        <li><strong>Skrajne dni.</strong> Kilka sesji z kwietnia 2025 potrafi samo ustawić średnią, dlatego obok średniej podaję medianę, odsetek dni i korelację rang.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Co mówią traderzy</div>
+      <h2>Siedem tez o porze lunchu</h2>
+      <p class="intro">Większość tych twierdzeń pochodzi z materiałów szkoleniowych i blogów, bez próby i bez statystyki. Zebrałem te, które da się zamienić na test.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Teza</th><th>Skąd pochodzi</th><th>Jak ją sprawdzam</th></tr></thead>
+          <tbody>
+            <tr><td><b>Martwa strefa.</b> Między 11:30 a 13:30 obrót i zakresy spadają, po lunchu wracają.</td><td>LuxAlgo, NexusFi, Day Trading Toolkit; w literaturze kształt „U” aktywności w ciągu dnia</td><td>średni zakres świecy M5 według pory dnia</td></tr>
+            <tr><td><b>Dryf.</b> 11:00–12:00 w dół, 13:00–14:00 w górę.</td><td>Quantpedia: SPY, świece godzinowe, 2010–2024; reguła short 11→12, long 12→14</td><td>średnia zmiana w każdej godzinie i wynik reguły</td></tr>
+            <tr><td><b>„Noon swoon”.</b> Od 11:30 indeks idzie w bok albo w dół.</td><td>Interactive Brokers, Traders’ Insight</td><td>zmiana od 11:30 do 16:00</td></tr>
+            <tr><td><b>Oddawanie ruchu.</b> Ruch zrobiony w lunchu przy małej płynności jest cofany, gdy wracają uczestnicy; wybicia w lunchu są fałszywe.</td><td>Day Trading Toolkit; harmonogram T3 Live: 14:15–14:30 „reversal of the lunch move”</td><td>kierunek po 13:00 względem ruchu z 11:30–13:00</td></tr>
+            <tr><td><b>Stałe godziny zwrotu.</b> 12:00, 13:15–13:30, 14:15–14:30, 15:30.</td><td>T3 Live, „Reversal Times” (dziewięć pór dnia, żadnych liczb)</td><td>odsetek dni, w których rynek po danej godzinie idzie przeciwnie niż przed nią</td></tr>
+            <tr><td><b>Polowanie na płynność.</b> Lunch buduje zakres, sesja popołudniowa wybija jedną jego stronę i zawraca.</td><td>materiały ICT (lunch 12:00–13:00 albo do 13:30)</td><td>pierwsze wybicie zakresu 12:00–13:00 i miejsce zamknięcia sesji</td></tr>
+            <tr><td><b>Ekstrema dnia nie powstają w lunchu.</b></td><td>obiegowe</td><td>pora maksimum i minimum sesji</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Są też głosy przeciwne i warto je znać przed czytaniem wyników:</p>
+      <ul>
+        <li>Quantpedia sama zaznacza, że zwroty w porze lunchu są anegdotyczne i nieopisane w pracach naukowych.</li>
+        <li>Thomas Bulkowski, licząc zwroty minuta po minucie, znalazł ich najwięcej w pierwszej minucie sesji i przy zamknięciu, a w pozostałych minutach podobnie.</li>
+        <li>Literatura naukowa dokumentuje co innego: kształt „U” aktywności w ciągu dnia oraz skłonność ostatniego półgodziny do kontynuowania kierunku dnia (Gao i in. 2018; Baltussen i in. 2021, którzy wiążą ten efekt z zabezpieczaniem ujemnej gammy).</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Cisza</div>
+      <h2>Rynek zwalnia, ale nie przyspiesza o 13:00</h2>
+      <p class="intro">To jedyna teza, która się potwierdza. Średni zakres świecy M5 spada z 25,1&nbsp;bp w pierwszym półgodzinie do 12,4–14,1&nbsp;bp w porze lunchu, czyli do 57% poziomu z pierwszej godziny.</p>
+      <p>Druga połowa tej tezy już się nie potwierdza. <span class="hl">Po lunchu aktywność nie wraca</span>: najcichsze półgodziny sesji to 13:30–15:00 (11,6–12,0&nbsp;bp), a zakres rośnie dopiero w ostatnim półgodzinie.</p>
+      <figure>
+        <div class="scroll"><svg viewBox="0 0 920 330" role="img" aria-label="Średni zakres świecy M5 w kolejnych półgodzinach sesji: od 25 punktów bazowych o 9:30 do około 12 między 12:30 a 15:30 i 14 w ostatnim półgodzinie">
+<rect x="312.9" y="26" width="195.7" height="260" fill="#fdf3d0"/>
+<text x="410.8" y="41" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#8a6708">lunch 11:30–13:00</text>
+<line x1="52" x2="900" y1="286.0" y2="286.0" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="290.0" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">0</text>
+<line x1="52" x2="900" y1="239.6" y2="239.6" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="243.6" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">5</text>
+<line x1="52" x2="900" y1="193.1" y2="193.1" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="197.1" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">10</text>
+<line x1="52" x2="900" y1="146.7" y2="146.7" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="150.7" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">15</text>
+<line x1="52" x2="900" y1="100.3" y2="100.3" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="104.3" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">20</text>
+<line x1="52" x2="900" y1="53.9" y2="53.9" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="57.9" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">25</text>
+<text x="44" y="16" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">bp</text>
+<rect x="64.6" y="52.7" width="40" height="233.3" fill="#14306b"><title>9:30–10:00: 25,1 bp</title></rect>
+<text x="84.6" y="46.7" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">25,1</text>
+<text x="84.6" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">9:30</text>
+<rect x="129.8" y="90.2" width="40" height="195.8" fill="#14306b"><title>10:00–10:30: 21,1 bp</title></rect>
+<text x="149.8" y="84.2" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">21,1</text>
+<text x="149.8" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">10:00</text>
+<rect x="195.1" y="118.6" width="40" height="167.4" fill="#14306b"><title>10:30–11:00: 18,0 bp</title></rect>
+<text x="215.1" y="112.6" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">18,0</text>
+<text x="215.1" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">10:30</text>
+<rect x="260.3" y="141.5" width="40" height="144.5" fill="#14306b"><title>11:00–11:30: 15,6 bp</title></rect>
+<text x="280.3" y="135.5" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">15,6</text>
+<text x="280.3" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">11:00</text>
+<rect x="325.5" y="155.3" width="40" height="130.7" fill="#14306b"><title>11:30–12:00: 14,1 bp</title></rect>
+<text x="345.5" y="149.3" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">14,1</text>
+<text x="345.5" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">11:30</text>
+<rect x="390.8" y="166.3" width="40" height="119.7" fill="#14306b"><title>12:00–12:30: 12,9 bp</title></rect>
+<text x="410.8" y="160.3" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">12,9</text>
+<text x="410.8" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">12:00</text>
+<rect x="456.0" y="170.9" width="40" height="115.1" fill="#14306b"><title>12:30–13:00: 12,4 bp</title></rect>
+<text x="476.0" y="164.9" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">12,4</text>
+<text x="476.0" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">12:30</text>
+<rect x="521.2" y="170.9" width="40" height="115.1" fill="#14306b"><title>13:00–13:30: 12,4 bp</title></rect>
+<text x="541.2" y="164.9" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">12,4</text>
+<text x="541.2" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13:00</text>
+<rect x="586.5" y="177.4" width="40" height="108.6" fill="#14306b"><title>13:30–14:00: 11,7 bp</title></rect>
+<text x="606.5" y="171.4" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">11,7</text>
+<text x="606.5" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13:30</text>
+<rect x="651.7" y="174.9" width="40" height="111.1" fill="#14306b"><title>14:00–14:30: 12,0 bp</title></rect>
+<text x="671.7" y="168.9" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">12,0</text>
+<text x="671.7" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">14:00</text>
+<rect x="716.9" y="178.4" width="40" height="107.6" fill="#14306b"><title>14:30–15:00: 11,6 bp</title></rect>
+<text x="736.9" y="172.4" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">11,6</text>
+<text x="736.9" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">14:30</text>
+<rect x="782.2" y="176.7" width="40" height="109.3" fill="#14306b"><title>15:00–15:30: 11,8 bp</title></rect>
+<text x="802.2" y="170.7" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">11,8</text>
+<text x="802.2" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">15:00</text>
+<rect x="847.4" y="156.0" width="40" height="130.0" fill="#14306b"><title>15:30–16:00: 14,0 bp</title></rect>
+<text x="867.4" y="150.0" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">14,0</text>
+<text x="867.4" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">15:30</text>
+<line x1="52" x2="900" y1="286" y2="286" stroke="#85899a" stroke-width="1"/>
+<text x="476.0" y="324" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">początek półgodziny, czas nowojorski</text>
+</svg></div>
+        <figcaption><b>Rys. 1</b> — średni zakres świecy M5 (maksimum minus minimum) w kolejnych półgodzinach sesji, 725 sesji z lat 2024–2026.</figcaption>
+      </figure>
+      <p>Na świecach godzinowych widać to samo w dłuższej historii. W latach 2017–2023 dołek wypadał w godzinie 13:00–14:00, a w latach 2024–2026 jeszcze później.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Godzina</th><th class="n">Średni zakres świecy H1, 2017–2023 (bp)</th><th class="n">2024–2026 (bp)</th></tr></thead>
+          <tbody>
+<tr><td><b>10:00–11:00</b></td><td class="n">73,5</td><td class="n">69,7</td></tr>
+<tr><td><b>11:00–12:00</b></td><td class="n">58,3</td><td class="n">51,9</td></tr>
+<tr><td><b>12:00–13:00</b></td><td class="n">48,8</td><td class="n">44,7</td></tr>
+<tr><td><b>13:00–14:00</b></td><td class="n">46,8</td><td class="n">43,0</td></tr>
+<tr><td><b>14:00–15:00</b></td><td class="n">50,7</td><td class="n">40,8</td></tr>
+<tr><td><b>15:00–16:00</b></td><td class="n">57,8</td><td class="n">46,1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Archiwum nie ma obrotu, więc „aktywność” znaczy tu zakres ceny, a nie wolumen.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · Dryf</div>
+      <h2>Żadna godzina nie ma własnego kierunku</h2>
+      <p class="intro">Quantpedia opisuje spadek między 11:00 a 12:00 i wzrost między 13:00 a 14:00. Na US100 nie widać trwale ani jednego, ani drugiego.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Godzina</th><th class="n">2024–2026, M5: średnia (bp)</th><th class="n">t</th><th class="n">dni w górę</th><th class="n">2017–2026, H1: średnia (bp)</th><th class="n">t</th><th class="n">dni w górę</th></tr></thead>
+          <tbody>
+<tr><td><b>10:00–11:00</b></td><td class="n">−1,6</td><td class="n">−0,89</td><td class="n">52,6%</td><td class="n">−0,9</td><td class="n">−0,91</td><td class="n">52,7%</td></tr>
+<tr><td><b>11:00–12:00</b></td><td class="n">+1,1</td><td class="n">0,81</td><td class="n">53,7%</td><td class="n">+1,7</td><td class="n">2,03</td><td class="n">55,8%</td></tr>
+<tr><td><b>12:00–13:00</b></td><td class="n">−0,6</td><td class="n">−0,48</td><td class="n">51,0%</td><td class="n">−0,1</td><td class="n">−0,07</td><td class="n">53,6%</td></tr>
+<tr><td><b>13:00–14:00</b></td><td class="n">+2,6</td><td class="n">1,70</td><td class="n">55,0%</td><td class="n">+0,3</td><td class="n">0,44</td><td class="n">54,2%</td></tr>
+<tr><td><b>14:00–15:00</b></td><td class="n">−1,7</td><td class="n">−1,51</td><td class="n">48,3%</td><td class="n">+0,7</td><td class="n">1,00</td><td class="n">52,7%</td></tr>
+<tr><td><b>15:00–16:00</b></td><td class="n">−0,6</td><td class="n">−0,46</td><td class="n">50,1%</td><td class="n">−0,9</td><td class="n">−0,91</td><td class="n">50,4%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>11:00–12:00</strong> jest u nas lekko dodatnia (+1,7&nbsp;bp, t&nbsp;2,0 na całej próbie od 2017), czyli ma znak odwrotny do opisanego przez Quantpedię.</li>
+        <li><strong>13:00–14:00</strong> jest dodatnia w latach 2024–2026 (+2,6&nbsp;bp, t&nbsp;1,7), ale w latach 2017–2023 była ujemna (−0,6&nbsp;bp). W 2025 r. większość średniej robi jeden dzień: 9 kwietnia, +762&nbsp;bp w godzinę.</li>
+        <li><strong>Reguła Quantpedii</strong> (short 11→12, potem long 12→14) daje w latach 2024–2026 +1,0&nbsp;bp dziennie brutto (t&nbsp;0,4) i −0,6&nbsp;bp po spreadzie. Na próbie od 2017 wychodzi −1,4&nbsp;bp dziennie brutto (t&nbsp;−1,0).</li>
+        <li><strong>„Noon swoon”</strong> też się nie potwierdza: od 11:30 do zamknięcia indeks zmienia się średnio o +0,4&nbsp;bp i rośnie w 54% dni.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Oddawanie ruchu</div>
+      <h2>Ruch z lunchu nie jest oddawany</h2>
+      <p class="intro">To teza najbliższa temu, co widzieliśmy 8 grudnia: rynek rusza w lunchu przy małej płynności, a po 13:00 wraca. W danych kierunek popołudnia po takim ruchu jest praktycznie losowy.</p>
+      <p>W tabeli wartość dodatnia oznacza, że po 13:00 rynek szedł dalej w stronę ruchu z lunchu, a ujemna, że go oddawał. Gdyby teza była prawdziwa, liczby byłyby wyraźnie ujemne.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Które dni (M5, 2024–2026)</th><th class="n">Dni</th><th class="n">Średni ruch w lunchu (bp)</th><th class="n">13:00–14:00: średnia (t)</th><th class="n">dni z kontynuacją</th><th class="n">13:00–16:00: średnia (t)</th><th class="n">dni z kontynuacją</th></tr></thead>
+          <tbody>
+            <tr><td><b>Wszystkie</b></td><td class="n">723</td><td class="n">27,9</td><td class="n">+2,7 (1,75)</td><td class="n">50,2%</td><td class="n">+4,6 (1,96)</td><td class="n">53,7%</td></tr>
+            <tr><td><b>Największa 1/3 ruchów (od 30 bp)</b></td><td class="n">241</td><td class="n">57,9</td><td class="n">+5,9 (1,43)</td><td class="n">47,7%</td><td class="n">+7,4 (1,31)</td><td class="n">53,9%</td></tr>
+            <tr><td><b>Największa 1/5 (od 44 bp)</b></td><td class="n">145</td><td class="n">72,3</td><td class="n">+2,8 (0,45)</td><td class="n">44,1%</td><td class="n">+5,7 (0,64)</td><td class="n">51,7%</td></tr>
+            <tr><td><b>Największa 1/10 (od 63 bp)</b></td><td class="n">73</td><td class="n">91,9</td><td class="n">+9,3 (0,80)</td><td class="n">42,5%</td><td class="n">+17,3 (1,04)</td><td class="n">50,7%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Żadna średnia nie jest ujemna.</strong> Z największej jednej trzeciej ruchów 54% zostało do zamknięcia powiększonych, 26% oddało co najmniej połowę, a 14,5% zostało oddanych w całości.</li>
+        <li><strong>Cofnięcia są częstsze, ale płytkie.</strong> W pierwszej godzinie po dużym ruchu rynek cofa się w 52–58% dni, co przy takiej liczbie sesji mieści się w przypadku. Kontynuacje są za to głębsze, więc średnia wychodzi dodatnia przy medianie bliskiej zera (−0,4&nbsp;bp).</li>
+        <li><strong>Gra przeciw ruchowi boli po drodze.</strong> Pozycja przeciw dużemu ruchowi z lunchu, otwarta o 13:00 i trzymana do 16:00, miała medianę ruchu na niekorzyść 36&nbsp;bp, a na korzyść 31&nbsp;bp.</li>
+        <li><strong>Średnie zawyża kwiecień 2025.</strong> Po przycięciu 1% skrajnych wartości zostaje +2,5&nbsp;bp w pierwszej godzinie i +4,0&nbsp;bp do zamknięcia, oba przy t około 1. Korelacja rang między ruchem w lunchu a ruchem po 13:00 wynosi 0,00 dla następnej godziny i 0,06 do zamknięcia.</li>
+      </ul>
+      <p>Na świecach godzinowych od 2017 r. (lunch liczony jako 11:00–13:00, 2&nbsp;389 sesji) wynik idzie w tę samą stronę. Po największej jednej trzeciej ruchów popołudnie szło dalej w ich kierunku średnio o +8,9&nbsp;bp (t&nbsp;2,75, 56% dni). <span class="hl">To wynik najbliższy progu w całym badaniu i ma znak odwrotny do tezy.</span> Progu jednak nie przekracza, a rok po roku wygląda nierówno.</p>
+      <figure>
+        <div class="scroll"><svg viewBox="0 0 920 320" role="img" aria-label="Średnia zmiana po 13:00 w kierunku ruchu z lunchu, rok po roku od 2017 do 2026: osiem lat dodatnich, dwa ujemne, najwyższe 2018 i 2020">
+<line x1="52" x2="900" y1="264.6" y2="264.6" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="268.6" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">−10</text>
+<line x1="52" x2="900" y1="207.8" y2="207.8" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="211.8" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">0</text>
+<line x1="52" x2="900" y1="151.0" y2="151.0" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="155.0" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">10</text>
+<line x1="52" x2="900" y1="94.2" y2="94.2" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="98.2" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">20</text>
+<line x1="52" x2="900" y1="37.4" y2="37.4" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="41.4" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">30</text>
+<text x="44" y="16" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">bp</text>
+<rect x="70.4" y="207.8" width="48" height="25.9" fill="#14306b"><title>2017: −4,5 bp, t −0,82, 56 dni</title></rect>
+<text x="94.4" y="248.7" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">−4,5</text>
+<text x="94.4" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2017</text>
+<rect x="155.2" y="51.1" width="48" height="156.7" fill="#14306b"><title>2018: +27,6 bp, t 2,62, 82 dni</title></rect>
+<text x="179.2" y="45.1" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+27,6</text>
+<text x="179.2" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2018</text>
+<rect x="240.0" y="207.8" width="48" height="32.0" fill="#14306b"><title>2019: −5,6 bp, t −1,21, 83 dni</title></rect>
+<text x="264.0" y="254.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">−5,6</text>
+<text x="264.0" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2019</text>
+<rect x="324.8" y="99.1" width="48" height="108.7" fill="#14306b"><title>2020: +19,1 bp, t 1,35, 84 dni</title></rect>
+<text x="348.8" y="93.1" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+19,1</text>
+<text x="348.8" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2020</text>
+<rect x="409.6" y="173.7" width="48" height="34.1" fill="#14306b"><title>2021: +6,0 bp, t 0,82, 84 dni</title></rect>
+<text x="433.6" y="167.7" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+6,0</text>
+<text x="433.6" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2021</text>
+<rect x="494.4" y="198.0" width="48" height="9.8" fill="#14306b"><title>2022: +1,7 bp, t 0,13, 84 dni</title></rect>
+<text x="518.4" y="192.0" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+1,7</text>
+<text x="518.4" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2022</text>
+<rect x="579.2" y="153.3" width="48" height="54.5" fill="#14306b"><title>2023: +9,6 bp, t 1,43, 83 dni</title></rect>
+<text x="603.2" y="147.3" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+9,6</text>
+<text x="603.2" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2023</text>
+<rect x="664.0" y="204.2" width="48" height="3.6" fill="#14306b"><title>2024: +0,6 bp, t 0,10, 83 dni</title></rect>
+<text x="688.0" y="198.2" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+0,6</text>
+<text x="688.0" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2024</text>
+<rect x="748.8" y="157.8" width="48" height="50.1" fill="#14306b"><title>2025: +8,8 bp, t 0,63, 83 dni</title></rect>
+<text x="772.8" y="151.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+8,8</text>
+<text x="772.8" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2025</text>
+<rect x="833.6" y="175.4" width="48" height="32.4" fill="#14306b"><title>2026: +5,7 bp, t 0,73, 78 dni</title></rect>
+<text x="857.6" y="169.4" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">+5,7</text>
+<text x="857.6" y="294" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">2026</text>
+<line x1="52" x2="900" y1="207.8" y2="207.8" stroke="#85899a" stroke-width="1"/>
+<text x="900" y="40" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">powyżej zera: kontynuacja ruchu z lunchu</text>
+<text x="900" y="56" text-anchor="end" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">poniżej zera: oddanie ruchu</text>
+</svg></div>
+        <figcaption><b>Rys. 2</b> — średnia zmiana od 13:00 do 16:00 w kierunku ruchu z 11:00–13:00, po największej jednej trzeciej ruchów w danym roku (świece H1, 56–84 dni w roku). Dwa lata są ujemne, a średnią ciągną 2018 i 2020.</figcaption>
+      </figure>
+      <p>Lunch nie wyróżnia się też na tle reszty dnia. Ten sam test dla każdego innego 90-minutowego okna sesji (duży ruch, potem następna godzina) daje od −3,4 do +2,3&nbsp;bp, wszystko przy |t| nie większym niż 1,1.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Lunch przeciw porankowi</div>
+      <h2>Poranek nie wraca po lunchu</h2>
+      <p class="intro">Odmiana tej samej tezy mówi, że jeśli lunch idzie przeciw porannemu ruchowi, to po lunchu wraca kierunek poranka. Tak wyglądał 8 grudnia: spadkowy poranek, wzrost w lunchu, zwrot o 13:00.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Układ dnia (największa 1/3 ruchów w lunchu)</th><th class="n">Dni</th><th class="n">13:00–14:00: średnia (t)</th><th class="n">13:00–16:00: średnia (t)</th></tr></thead>
+          <tbody>
+            <tr><td><b>Lunch przeciw porankowi</b></td><td class="n">108</td><td class="n">+4,8 (1,35)</td><td class="n">+2,2 (0,41)</td></tr>
+            <tr><td><b>Lunch zgodny z porankiem</b></td><td class="n">133</td><td class="n">+6,8 (0,98)</td><td class="n">+11,6 (1,25)</td></tr>
+            <tr><td><b>Jak 8 grudnia:</b> spadkowy poranek i wzrost w lunchu o co najmniej 50 bp</td><td class="n">33</td><td class="n">+4,9 (0,82)</td><td class="n">+2,5 (0,23)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Wartości dodatnie oznaczają tu, jak wyżej, dalszy ruch w stronę lunchu. Po lunchu rynek nie wracał więc do kierunku poranka, choć żadna z tych liczb nie jest istotna.</p>
+      <ul>
+        <li>W 33 dniach o układzie takim jak 8 grudnia następna godzina była wzrostowa w 54% przypadków, a spadkowa w 46%.</li>
+        <li>Co najmniej połowę wzrostu z lunchu rynek oddał w tych dniach do zamknięcia w 21% przypadków.</li>
+        <li>Na świecach godzinowych od 2017 r. jest podobnie: po dużym ruchu w lunchu przeciw porankowi popołudnie szło w stronę lunchu średnio o +10,9&nbsp;bp (t&nbsp;2,1).</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">07 · Zakres lunchu</div>
+      <h2>Wybicie zakresu lunchu to rzut monetą</h2>
+      <p class="intro">Według materiałów ICT lunch buduje zakres, a sesja popołudniowa wybija jedną jego stronę, żeby zebrać zlecenia, i zawraca. Inne źródła radzą odwrotnie: czekać na wybicie po 13:30 i grać z nim. Dane nie popierają żadnej z tych rad.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Zakres z okna</th><th class="n">Wybity do 16:00</th><th class="n">Zamknięcie za wybitą stroną</th><th class="n">Powrót do zakresu</th><th class="n">Zamknięcie po przeciwnej stronie</th><th class="n">Od poziomu wybicia do 16:00: średnia bp (t)</th></tr></thead>
+          <tbody>
+            <tr><td><b>Lunch 12:00–13:00</b></td><td class="n">97,9%</td><td class="n">48,3%</td><td class="n">37,0%</td><td class="n">14,6%</td><td class="n">+2,7 (1,18)</td></tr>
+            <tr><td><b>Lunch 11:30–13:00</b></td><td class="n">93,5%</td><td class="n">49,3%</td><td class="n">41,6%</td><td class="n">9,1%</td><td class="n">+2,6 (1,13)</td></tr>
+            <tr><td><b>Dla porównania 10:30–11:30</b></td><td class="n">96,7%</td><td class="n">49,2%</td><td class="n">34,7%</td><td class="n">16,1%</td><td class="n">+1,7 (0,61)</td></tr>
+            <tr><td><b>Dla porównania 13:00–14:00</b></td><td class="n">95,3%</td><td class="n">48,2%</td><td class="n">40,4%</td><td class="n">11,4%</td><td class="n">+0,1 (0,03)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Zakres z godziny 12:00–13:00 ma medianę szerokości 37&nbsp;bp i po 13:00 pęka prawie zawsze, w 29% dni z obu stron.</li>
+        <li>Sesja kończy się za wybitą stroną w 48% przypadków, a w pozostałych wraca do zakresu albo przechodzi na drugą stronę.</li>
+        <li>Zakres z dowolnej innej godziny zachowuje się tak samo, więc ani „polowanie na płynność”, ani „prawdziwe wybicie po lunchu” nie mają tu przewagi.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">08 · Godziny zwrotu</div>
+      <h2>O 13:15 rynek zawraca tak często jak o każdej innej porze</h2>
+      <p class="intro">Harmonogram T3 Live wymienia dziewięć pór dnia, w których rynek ma zawracać, w tym 12:00, 13:15–13:30 i 14:15–14:30. Nie podaje żadnej próby.</p>
+      <p>Dla każdego kwadransa od 10:30 do 15:00 policzyłem, w ilu dniach godzina po danym momencie szła przeciwnie do godziny przed nim. Przy 725 sesjach wszystko między 46,3% a 53,7% jest nieodróżnialne od monety.</p>
+      <figure>
+        <div class="scroll"><svg viewBox="0 0 920 330" role="img" aria-label="Odsetek dni, w których godzina po danym momencie idzie przeciwnie do godziny przed nim, co kwadrans od 10:30 do 15:00: wszystkie punkty do 14:30 leżą między 46 a 51 procent, dopiero 14:45 ma 56 procent">
+<rect x="253.8" y="26" width="266.7" height="260" fill="#fdf3d0"/>
+<text x="387.1" y="41" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#8a6708">lunch</text>
+<line x1="52" x2="900" y1="242.7" y2="242.7" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="246.7" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">45%</text>
+<line x1="52" x2="900" y1="170.4" y2="170.4" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="174.4" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">50%</text>
+<line x1="52" x2="900" y1="98.2" y2="98.2" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="102.2" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">55%</text>
+<line x1="52" x2="900" y1="26.0" y2="26.0" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="30.0" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">60%</text>
+<line x1="52" x2="900" y1="223.9" y2="223.9" stroke="#85899a" stroke-width="1.2" stroke-dasharray="5 4"/>
+<line x1="52" x2="900" y1="117.0" y2="117.0" stroke="#85899a" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="58" y="111.0" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">powyżej tej linii: częściej zwrot</text>
+<text x="58" y="238.9" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">poniżej tej linii: częściej kontynuacja</text>
+<line x1="52" x2="900" y1="170.4" y2="170.4" stroke="#85899a" stroke-width="1"/>
+<polyline fill="none" stroke="#14306b" stroke-width="2" stroke-opacity="0.35" points="76.0,225.3 120.4,173.3 164.9,202.2 209.3,158.9 253.8,208.0 298.2,171.9 342.7,197.9 387.1,187.8 431.6,157.4 476.0,208.0 520.4,189.2 564.9,218.1 609.3,154.6 653.8,190.7 698.2,157.4 742.7,187.8 787.1,163.2 831.6,83.8 876.0,114.1"/>
+<circle cx="76.0" cy="225.3" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>10:30: 46,2% dni ze zwrotem</title></circle>
+<text x="76.0" y="214.3" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">46,2</text>
+<text x="76.0" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">10:30</text>
+<circle cx="120.4" cy="173.3" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>10:45: 49,8% dni ze zwrotem</title></circle>
+<circle cx="164.9" cy="202.2" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>11:00: 47,8% dni ze zwrotem</title></circle>
+<text x="164.9" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">11:00</text>
+<circle cx="209.3" cy="158.9" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>11:15: 50,8% dni ze zwrotem</title></circle>
+<circle cx="253.8" cy="208.0" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>11:30: 47,4% dni ze zwrotem</title></circle>
+<text x="253.8" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">11:30</text>
+<circle cx="298.2" cy="171.9" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>11:45: 49,9% dni ze zwrotem</title></circle>
+<circle cx="342.7" cy="197.9" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>12:00: 48,1% dni ze zwrotem</title></circle>
+<text x="342.7" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">12:00</text>
+<circle cx="387.1" cy="187.8" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>12:15: 48,8% dni ze zwrotem</title></circle>
+<circle cx="431.6" cy="157.4" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>12:30: 50,9% dni ze zwrotem</title></circle>
+<text x="431.6" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">12:30</text>
+<circle cx="476.0" cy="208.0" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>12:45: 47,4% dni ze zwrotem</title></circle>
+<circle cx="520.4" cy="189.2" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>13:00: 48,7% dni ze zwrotem</title></circle>
+<text x="520.4" y="178.2" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">48,7</text>
+<text x="520.4" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13:00</text>
+<circle cx="564.9" cy="218.1" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>13:15: 46,7% dni ze zwrotem</title></circle>
+<text x="564.9" y="238.1" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">46,7</text>
+<circle cx="609.3" cy="154.6" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>13:30: 51,1% dni ze zwrotem</title></circle>
+<text x="609.3" y="143.6" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">51,1</text>
+<text x="609.3" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13:30</text>
+<circle cx="653.8" cy="190.7" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>13:45: 48,6% dni ze zwrotem</title></circle>
+<circle cx="698.2" cy="157.4" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>14:00: 50,9% dni ze zwrotem</title></circle>
+<text x="698.2" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">14:00</text>
+<circle cx="742.7" cy="187.8" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>14:15: 48,8% dni ze zwrotem</title></circle>
+<text x="742.7" y="207.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">48,8</text>
+<circle cx="787.1" cy="163.2" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>14:30: 50,5% dni ze zwrotem</title></circle>
+<text x="787.1" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">14:30</text>
+<circle cx="831.6" cy="83.8" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>14:45: 56,0% dni ze zwrotem</title></circle>
+<text x="831.6" y="72.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">56,0</text>
+<circle cx="876.0" cy="114.1" r="5" fill="#14306b" stroke="#ffffff" stroke-width="2"><title>15:00: 53,9% dni ze zwrotem</title></circle>
+<text x="876.0" y="103.1" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">53,9</text>
+<text x="876.0" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">15:00</text>
+<text x="476.0" y="324" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">moment podziału, czas nowojorski</text>
+</svg></div>
+        <figcaption><b>Rys. 3</b> — odsetek dni, w których 60 minut po danym momencie ma kierunek przeciwny do 60 minut przed nim (M5, 2024–2026). Linie przerywane to granice dwóch błędów standardowych wokół 50%.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Godziny z harmonogramu:</strong> 13:00 ma 48,7%, 13:15 ma 46,7%, 13:30 ma 51,1%, a 14:15 ma 48,8%. Żadna nie wystaje poza pas przypadku.</li>
+        <li><strong>Każda linia harmonogramu osobno</strong>, w jej własnym brzmieniu (na przykład „o 14:15 odwrócenie ruchu z lunchu”): odsetek odwróceń wyszedł od 45,0% do 52,3%, a |t| nie przekroczyło 1,8.</li>
+        <li><strong>Lokalne szczyty i dołki</strong> (najwyższa lub najniższa świeca w oknie ±60 minut) rozkładają się równo: 12,0–17,9% dni na każdy kwadrans, średnio 15,1%. Najwięcej przypada na 13:15–13:30, ale to około dwóch błędów standardowych przy osiemnastu porównaniach.</li>
+        <li><strong>Jedyne odstępstwo leży poza lunchem.</strong> Po 14:45 rynek odwracał ruch z poprzedniej godziny w 56% dni, w każdym z trzech lat (55,5%, 56,6%, 56,0%). W latach 2017–2023 na świecach godzinowych zależność miała jednak znak przeciwny, więc traktuję to jako obserwację do osobnego sprawdzenia, a nie jako wynik.</li>
+      </ul>
+      <p>Zostaje teza, że ekstrema dnia nie powstają w lunchu. Jest prawdziwa: na 11:30–13:00 przypada 10,6% maksimów i minimów sesji, choć to 23% jej czasu. Tyle że niemal dokładnie tyle samo, 10,4%, daje zwykłe błądzenie losowe o tej samej zmienności w ciągu dnia. <span class="hl">Szczyty i dołki zbierają się przy otwarciu i zamknięciu z samej arytmetyki</span>, a nie dlatego, że lunch ma jakąś własność.</p>
+      <figure>
+        <div class="scroll"><svg viewBox="0 0 920 330" role="img" aria-label="W którym półgodzinie pada maksimum lub minimum sesji: 32 procent w pierwszym, 14 w ostatnim, po 3 do 4 w porze lunchu, niemal dokładnie tyle, ile daje błądzenie losowe">
+<rect x="312.9" y="26" width="195.7" height="260" fill="#fdf3d0"/>
+<text x="410.8" y="41" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#8a6708">lunch</text>
+<text x="410.8" y="55" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#8a6708">dane 10,6%</text>
+<text x="410.8" y="69" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#8a6708">losowo 10,4%</text>
+<line x1="52" x2="900" y1="286.0" y2="286.0" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="290.0" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">0%</text>
+<line x1="52" x2="900" y1="213.8" y2="213.8" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="217.8" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">10%</text>
+<line x1="52" x2="900" y1="141.6" y2="141.6" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="145.6" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">20%</text>
+<line x1="52" x2="900" y1="69.3" y2="69.3" stroke="#ebe8de" stroke-width="1"/>
+<text x="44" y="73.3" text-anchor="end" font-size="11" font-family="Roboto Mono, monospace" fill="#85899a">30%</text>
+<rect x="64.6" y="54.9" width="40" height="231.1" fill="#14306b"><title>9:30–10:00: dane 32,0%, błądzenie losowe 28,1%</title></rect>
+<line x1="57.6" x2="111.6" y1="83.1" y2="83.1" stroke="#ffffff" stroke-width="6"/>
+<line x1="58.6" x2="110.6" y1="83.1" y2="83.1" stroke="#85899a" stroke-width="3"/>
+<text x="84.6" y="46.9" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">32,0</text>
+<text x="84.6" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">9:30</text>
+<rect x="129.8" y="211.6" width="40" height="74.4" fill="#14306b"><title>10:00–10:30: dane 10,3%, błądzenie losowe 11,1%</title></rect>
+<line x1="122.8" x2="176.8" y1="205.8" y2="205.8" stroke="#ffffff" stroke-width="6"/>
+<line x1="123.8" x2="175.8" y1="205.8" y2="205.8" stroke="#85899a" stroke-width="3"/>
+<text x="149.8" y="197.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">10,3</text>
+<text x="149.8" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">10:00</text>
+<rect x="195.1" y="243.4" width="40" height="42.6" fill="#14306b"><title>10:30–11:00: dane 5,9%, błądzenie losowe 6,7%</title></rect>
+<line x1="188.1" x2="242.1" y1="237.6" y2="237.6" stroke="#ffffff" stroke-width="6"/>
+<line x1="189.1" x2="241.1" y1="237.6" y2="237.6" stroke="#85899a" stroke-width="3"/>
+<text x="215.1" y="229.6" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">5,9</text>
+<text x="215.1" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">10:30</text>
+<rect x="260.3" y="244.8" width="40" height="41.2" fill="#14306b"><title>11:00–11:30: dane 5,7%, błądzenie losowe 5,0%</title></rect>
+<line x1="253.3" x2="307.3" y1="249.9" y2="249.9" stroke="#ffffff" stroke-width="6"/>
+<line x1="254.3" x2="306.3" y1="249.9" y2="249.9" stroke="#85899a" stroke-width="3"/>
+<text x="280.3" y="236.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">5,7</text>
+<text x="280.3" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">11:00</text>
+<rect x="325.5" y="256.4" width="40" height="29.6" fill="#14306b"><title>11:30–12:00: dane 4,1%, błądzenie losowe 3,8%</title></rect>
+<line x1="318.5" x2="372.5" y1="258.6" y2="258.6" stroke="#ffffff" stroke-width="6"/>
+<line x1="319.5" x2="371.5" y1="258.6" y2="258.6" stroke="#85899a" stroke-width="3"/>
+<text x="345.5" y="248.4" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">4,1</text>
+<text x="345.5" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">11:30</text>
+<rect x="390.8" y="261.4" width="40" height="24.6" fill="#14306b"><title>12:00–12:30: dane 3,4%, błądzenie losowe 3,3%</title></rect>
+<line x1="383.8" x2="437.8" y1="262.2" y2="262.2" stroke="#ffffff" stroke-width="6"/>
+<line x1="384.8" x2="436.8" y1="262.2" y2="262.2" stroke="#85899a" stroke-width="3"/>
+<text x="410.8" y="253.4" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">3,4</text>
+<text x="410.8" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">12:00</text>
+<rect x="456.0" y="263.6" width="40" height="22.4" fill="#14306b"><title>12:30–13:00: dane 3,1%, błądzenie losowe 3,3%</title></rect>
+<line x1="449.0" x2="503.0" y1="262.2" y2="262.2" stroke="#ffffff" stroke-width="6"/>
+<line x1="450.0" x2="502.0" y1="262.2" y2="262.2" stroke="#85899a" stroke-width="3"/>
+<text x="476.0" y="254.2" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">3,1</text>
+<text x="476.0" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">12:30</text>
+<rect x="521.2" y="257.8" width="40" height="28.2" fill="#14306b"><title>13:00–13:30: dane 3,9%, błądzenie losowe 4,4%</title></rect>
+<line x1="514.2" x2="568.2" y1="254.2" y2="254.2" stroke="#ffffff" stroke-width="6"/>
+<line x1="515.2" x2="567.2" y1="254.2" y2="254.2" stroke="#85899a" stroke-width="3"/>
+<text x="541.2" y="246.2" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">3,9</text>
+<text x="541.2" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13:00</text>
+<rect x="586.5" y="259.3" width="40" height="26.7" fill="#14306b"><title>13:30–14:00: dane 3,7%, błądzenie losowe 3,6%</title></rect>
+<line x1="579.5" x2="633.5" y1="260.0" y2="260.0" stroke="#ffffff" stroke-width="6"/>
+<line x1="580.5" x2="632.5" y1="260.0" y2="260.0" stroke="#85899a" stroke-width="3"/>
+<text x="606.5" y="251.3" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">3,7</text>
+<text x="606.5" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">13:30</text>
+<rect x="651.7" y="262.2" width="40" height="23.8" fill="#14306b"><title>14:00–14:30: dane 3,3%, błądzenie losowe 4,0%</title></rect>
+<line x1="644.7" x2="698.7" y1="257.1" y2="257.1" stroke="#ffffff" stroke-width="6"/>
+<line x1="645.7" x2="697.7" y1="257.1" y2="257.1" stroke="#85899a" stroke-width="3"/>
+<text x="671.7" y="249.1" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">3,3</text>
+<text x="671.7" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">14:00</text>
+<rect x="716.9" y="252.8" width="40" height="33.2" fill="#14306b"><title>14:30–15:00: dane 4,6%, błądzenie losowe 4,1%</title></rect>
+<line x1="709.9" x2="763.9" y1="256.4" y2="256.4" stroke="#ffffff" stroke-width="6"/>
+<line x1="710.9" x2="762.9" y1="256.4" y2="256.4" stroke="#85899a" stroke-width="3"/>
+<text x="736.9" y="244.8" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">4,6</text>
+<text x="736.9" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">14:30</text>
+<rect x="782.2" y="244.1" width="40" height="41.9" fill="#14306b"><title>15:00–15:30: dane 5,8%, błądzenie losowe 5,1%</title></rect>
+<line x1="775.2" x2="829.2" y1="249.2" y2="249.2" stroke="#ffffff" stroke-width="6"/>
+<line x1="776.2" x2="828.2" y1="249.2" y2="249.2" stroke="#85899a" stroke-width="3"/>
+<text x="802.2" y="236.1" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">5,8</text>
+<text x="802.2" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">15:00</text>
+<rect x="847.4" y="184.2" width="40" height="101.8" fill="#14306b"><title>15:30–16:00: dane 14,1%, błądzenie losowe 17,4%</title></rect>
+<line x1="840.4" x2="894.4" y1="160.3" y2="160.3" stroke="#ffffff" stroke-width="6"/>
+<line x1="841.4" x2="893.4" y1="160.3" y2="160.3" stroke="#85899a" stroke-width="3"/>
+<text x="867.4" y="152.3" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#16181d">14,1</text>
+<text x="867.4" y="304" text-anchor="middle" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">15:30</text>
+<line x1="52" x2="900" y1="286" y2="286" stroke="#85899a" stroke-width="1"/>
+<rect x="560" y="32" width="14" height="14" fill="#14306b"/><text x="582" y="43" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">dane (liczba nad słupkiem)</text>
+<line x1="556" x2="578" y1="62" y2="62" stroke="#85899a" stroke-width="3"/><text x="582" y="66" font-size="11" font-family="Roboto Mono, monospace" fill="#4f535e">błądzenie losowe o tej samej zmienności</text>
+<text x="476.0" y="324" text-anchor="middle" font-size="10.5" font-family="Roboto Mono, monospace" fill="#85899a">początek półgodziny, czas nowojorski</text>
+</svg></div>
+        <figcaption><b>Rys. 4</b> — w którym półgodzinie pada maksimum albo minimum sesji (M5, 2024–2026) na tle błądzenia losowego z tym samym rozkładem zmienności w ciągu dnia.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <div class="eyebrow">09 · 8 grudnia</div>
+      <h2>Dzisiejszy zwrot o 13:00 to poziom, nie zegar</h2>
+      <p class="intro">Poranek dał −17&nbsp;bp (26&nbsp;536 → 26&nbsp;490), a lunch +69&nbsp;bp (26&nbsp;490 → 26&nbsp;673), czyli więcej niż w 92% sesji. Trzy kolejne szczyty wypadły na 26&nbsp;690, 26&nbsp;689 i 26&nbsp;692, tuż pod strefą 26&nbsp;685–26&nbsp;706 z analizy PSV.</p>
+      <p>Stamtąd cena cofnęła się do 26&nbsp;611, czyli o 23&nbsp;bp od ceny z 13:00, i do 13:47 odrobiła większość tego cofnięcia (26&nbsp;664). To stan z chwili pisania; sesja jeszcze trwała.</p>
+      <p>Historia nie daje podstaw, żeby przypisać ten zwrot porze dnia: po 33 podobnych dniach następna godzina częściej rosła, niż spadała. Bardziej przekonujące wyjaśnienie widać na wykresie. Cena doszła do strefy, która trzy razy zatrzymała ją w sesji europejskiej, i znów jej nie przeszła.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">10 · Werdykt</div>
+      <h2>Teza po tezie</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Teza</th><th>Co mówią nasze dane</th><th>Ocena</th></tr></thead>
+          <tbody>
+            <tr><td><b>Lunch jest cichy</b></td><td>Zakres świecy M5 spada do 57% poziomu z pierwszej godziny.</td><td><span class="tag ok">potwierdzona</span></td></tr>
+            <tr><td><b>Po lunchu wraca aktywność</b></td><td>Najcichsze są 13:30–15:00; zakres rośnie dopiero od 15:30.</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>Dryf 11–12 w dół, 13–14 w górę</b></td><td>11–12: +1,7&nbsp;bp; 13–14: +0,3&nbsp;bp (t&nbsp;0,4); reguła −1,4&nbsp;bp dziennie od 2017.</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>„Noon swoon” od 11:30</b></td><td>+0,4&nbsp;bp do zamknięcia, 54% dni w górę.</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>Ruch z lunchu jest oddawany</b></td><td>W całości oddane 14,5% dużych ruchów; średnio lekka kontynuacja, poniżej progu.</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>Po lunchu wraca kierunek poranka</b></td><td>+2,2&nbsp;bp w stronę lunchu, t&nbsp;0,4.</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>Wybicie zakresu lunchu jest fałszywe albo prawdziwe</b></td><td>48% zamknięć za wybitą stroną, tak samo jak dla innych godzin.</td><td><span class="tag stop">moneta</span></td></tr>
+            <tr><td><b>Stałe godziny zwrotu</b></td><td>46,7–51,1% dni ze zwrotem o 13:00, 13:15, 13:30 i 14:15.</td><td><span class="tag stop">nie</span></td></tr>
+            <tr><td><b>Ekstrema dnia omijają lunch</b></td><td>10,6% wobec 10,4% dla błądzenia losowego.</td><td><span class="tag att">prawda bez treści</span></td></tr>
+            <tr><td><b>Zwroty rozkładają się równo poza otwarciem i zamknięciem</b> (Bulkowski)</td><td>Zgodne z rys. 3 i 4.</td><td><span class="tag ok">zgodne</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">11 · Przy ekranie</div>
+      <h2>Co z tego wynika w praktyce</h2>
+      <ul>
+        <li><strong>Pora lunchu nie jest sygnałem w żadną stronę.</strong> Dane nie popierają ani gry przeciw ruchowi z lunchu, ani gry z nim.</li>
+        <li><strong>Zwrot o 13:00 albo 13:30 oceniaj po poziomie.</strong> Liczy się to, gdzie cena jest i co przy tym poziomie zrobiła, a nie godzina.</li>
+        <li><strong>Realna jest tylko niższa zmienność.</strong> Od około 11:30 do 15:30 zakres świecy M5 to mniej więcej połowa porannego, więc stop i cel dobrane pod poranek są wtedy za szerokie.</li>
+        <li><strong>Dwie obserwacje warto policzyć osobno w silniku, z kosztami:</strong> odwracanie ruchu po 14:45 w latach 2024–2026 oraz słabą kontynuację dużych ruchów z lunchu do zamknięcia. Żadna z nich nie jest dziś podstawą do transakcji.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">12 · Zastrzeżenia</div>
+      <h2>Co ogranicza te wyniki</h2>
+      <div class="fails">
+        <div class="fail"><h3>Trzy lata na M5</h3><p>Dokładne okna (11:30, 13:15, 14:45) da się policzyć tylko od 2024 r. Historia od 2017 jest godzinowa, więc lunch ma tam grubszą definicję: 11:00–13:00 albo 12:00–13:00.</p></div>
+        <div class="fail"><h3>CFD, strona bid, bez obrotu</h3><p>To notowania capital.com, a nie kontrakt ani rynek kasowy. Wolumenu w archiwum nie ma, więc „płynność” jest tu tylko zakresem ceny.</p></div>
+        <div class="fail"><h3>Około trzydziestu porównań</h3><p>Przy tylu testach pojedyncze t między 2 a 3 trafia się przypadkiem. Stąd próg |t|&nbsp;&gt;&nbsp;3 i wymóg zgodnego znaku w kolejnych latach.</p></div>
+        <div class="fail"><h3>Kalendarz z reguły, nie z giełdy</h3><p>Święta i sesje skrócone wyznaczyłem regułą kalendarzową. Kilka dni mogło wypaść niepotrzebnie, co nie zmienia wyników.</p></div>
+        <div class="fail"><h3>Obliczenia poza silnikiem strategii</h3><p>To jednorazowy skrypt na świecach z archiwum. Żadna liczba stąd nie przeszła przez silnik z kosztami brokera.</p></div>
+        <div class="fail"><h3>Źródła z drugiej ręki</h3><p>Strony Interactive Brokers i ThePatternSite odmówiły pobrania, więc ich tezy znam ze streszczeń w wynikach wyszukiwania. Quantpedia podaje swoje liczby tylko na wykresach.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="eyebrow">13 · Źródła</div>
+      <h2>Skąd pochodzą tezy</h2>
+      <ul>
+        <li><a href="https://quantpedia.com/lunch-effect-in-the-u-s-stock-market-indices/">Quantpedia, „Lunch Effect in the U.S. Stock Market Indices”</a> (21.08.2024)</li>
+        <li><a href="https://www.interactivebrokers.com/campus/traders-insight/securities/macro/the-noon-swoon/">Interactive Brokers, „The Noon Swoon”</a></li>
+        <li><a href="https://www.t3live.com/wp-content/uploads/2019/03/8-Reversal-Times-Explained.pdf">T3 Live, „Reversal Times”</a></li>
+        <li><a href="https://www.thepatternsite.com/ReversalTimes.html">Thomas Bulkowski, ThePatternSite, „Reversal Times”</a></li>
+        <li><a href="https://daytradingtoolkit.com/strategies/lunch-hour-day-trading-strategy">Day Trading Toolkit, „The Lunch Hour Trading Strategy”</a> i <a href="https://daytradingtoolkit.com/strategies/traders-playbook-midday-chop">„How to Day Trade the Midday Chop”</a></li>
+        <li><a href="https://nexusfi.com/a/strategies/intraday-seasonality-futures-trading">NexusFi, „Intraday Seasonality”</a> oraz <a href="https://www.luxalgo.com/library/concept/intraday-time-of-day-effects.md">LuxAlgo, „Intraday Time-of-day Effects”</a></li>
+        <li><a href="https://innercircletrader.net/tutorials/complete-ict-trading-strategy-2022/">innercircletrader.net, opisy sesji lunchowej i popołudniowej ICT</a></li>
+        <li><a href="https://alphaarchitect.com/2014/08/attention-prop-traders-the-first-half-hour-of-trading-predicts-the-last-half-hour/">Gao, Han, Li, Zhou, „Market Intraday Momentum” (omówienie Alpha Architect)</a></li>
+        <li><a href="https://www3.nd.edu/~zda/intramom.pdf">Baltussen, Da, Lammers, Martens, „Hedging Demand and Market Intraday Momentum”</a> (JFE 2021)</li>
+        <li><a href="https://arxiv.org/pdf/1204.5103">Praca o korelacjach śróddziennych z opisem kształtu „U” zmienności</a> (arXiv 1204.5103)</li>
+      </ul>
+      <p class="src">Liczby z naszych danych pochodzą z jednorazowego skryptu uruchomionego 8 grudnia 2026 na świecach pobranych z archiwum produkcyjnego narzędziem <code>get_candles</code>.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>US100 · efekt lunchu · 8 grudnia 2026</span>
+    <span>Opis danych, nie rekomendacja</span>
+  </div>
+</footer>

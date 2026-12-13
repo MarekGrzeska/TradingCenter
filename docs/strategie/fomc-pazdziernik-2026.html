@@ -1,0 +1,355 @@
+<title>FOMC: co wiemy i jak wypadł 28 października</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Karla:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --paper: #fcfbf7;
+    --card: #ffffff;
+    --band: #14306b;
+    --band-2: #1d4291;
+    --line: #ddd9cd;
+    --line-soft: #ebe8de;
+    --ink: #16181d;
+    --ink-2: #4f535e;
+    --ink-3: #85899a;
+    --navy: #14306b;
+    --navy-soft: #e6ebf5;
+    --yellow: #f2c313;
+    --yellow-soft: #fdf3d0;
+    --green: #17734c;
+    --green-soft: #e0f0e8;
+    --red: #b8322a;
+    --red-soft: #fae7e4;
+    --head: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Karla", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink-2);
+    font-family: var(--body); font-size: 16.5px; line-height: 1.64;
+    -webkit-font-smoothing: antialiased;
+  }
+  .inner { max-width: 1080px; margin: 0 auto; padding: 0 30px; }
+  @media (max-width: 620px) { .inner { padding: 0 18px; } }
+
+  header.hero { background: var(--band); color: #ffffff; padding: 52px 0 46px; }
+  header.hero .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--band);
+    background: var(--yellow); padding: 5px 11px; margin-bottom: 22px;
+  }
+  header.hero h1 {
+    font-family: var(--head); font-weight: 800; font-size: clamp(38px, 6.6vw, 76px);
+    line-height: 0.98; letter-spacing: -0.035em; color: #ffffff; margin: 0 0 18px;
+    max-width: 17ch; text-wrap: balance;
+  }
+  header.hero .lede { font-size: 20px; line-height: 1.48; color: #d6dcec; margin: 0; max-width: 56ch; }
+  header.hero .lede b { color: #ffffff; font-weight: 700; }
+  header.hero .strip {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; color: #a9b5d2;
+  }
+  header.hero .strip b { color: var(--yellow); font-weight: 700; }
+
+  main { padding-bottom: 96px; }
+
+  .rail {
+    background: var(--card); border: 1px solid var(--line); margin: -30px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    position: relative; box-shadow: 0 10px 30px -18px rgba(20, 48, 107, 0.4);
+  }
+  .rail .cell { padding: 18px 20px; border-right: 1px solid var(--line-soft); }
+  .rail .cell:last-child { border-right: none; }
+  .rail .v {
+    font-family: var(--head); font-weight: 800; font-size: 40px; line-height: 0.92;
+    letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums;
+  }
+  .rail .l { font-size: 13px; color: var(--ink-3); line-height: 1.4; margin-top: 9px; }
+
+  section { padding-top: 60px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--navy); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 3px; background: var(--yellow); }
+  h2 {
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.06; letter-spacing: -0.028em; color: var(--ink); margin: 0 0 18px;
+    max-width: 20ch; text-wrap: balance;
+  }
+  p { margin: 0 0 16px; max-width: 68ch; }
+  p.intro { font-size: 18.5px; line-height: 1.55; color: var(--ink); max-width: 60ch; }
+  strong { color: var(--ink); font-weight: 700; }
+  .hl { background-image: linear-gradient(transparent 58%, var(--yellow-soft) 58%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  a { color: var(--navy); }
+  a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: 0.83em; color: var(--navy); background: var(--navy-soft); padding: 1.5px 5px; }
+
+  figure { margin: 26px 0 0; background: var(--card); border: 1px solid var(--line); padding: 18px 18px 12px; }
+  .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; color: var(--ink-2); }
+  figcaption {
+    font-size: 13.5px; color: var(--ink-3); margin-top: 12px; padding-top: 10px;
+    border-top: 3px solid var(--yellow); max-width: 74ch;
+  }
+  figcaption b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--navy); }
+
+  .table-wrap { background: var(--card); border: 1px solid var(--line); overflow-x: auto; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 630px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; background: var(--navy);
+    padding: 10px 16px;
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { color: var(--ink); font-weight: 700; }
+  td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.void td { color: var(--ink-3); background: var(--red-soft); }
+
+  pre {
+    background: var(--navy); color: #e7ecf8; padding: 20px 22px; overflow-x: auto; margin: 4px 0 20px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.68;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .k { color: var(--yellow); font-weight: 700; }
+  .s { color: #8fd6b0; }
+  .c { color: #8f9ec4; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-soft); color: var(--green); }
+  .tag.att { background: var(--yellow-soft); color: #8a6708; }
+  .tag.stop { background: var(--red-soft); color: var(--red); }
+
+  .quote {
+    background: var(--yellow); color: var(--ink); padding: 26px 28px; margin: 30px 0;
+    font-family: var(--head); font-weight: 700; font-size: clamp(21px, 2.8vw, 29px);
+    line-height: 1.16; letter-spacing: -0.02em; max-width: 30ch;
+  }
+
+  .fails { display: grid; gap: 12px; margin-top: 6px; }
+  .fail {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--yellow);
+    padding: 15px 18px;
+  }
+  .fail.stop { border-left-color: var(--red); }
+  .fail.ok { border-left-color: var(--green); }
+  .fail h3 {
+    font-family: var(--head); font-weight: 700; font-size: 19px; letter-spacing: -0.018em;
+    color: var(--ink); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fail p { margin: 0; font-size: 15px; max-width: 72ch; }
+
+  footer {
+    background: var(--band); color: #a9b5d2; margin-top: 70px; padding: 22px 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: space-between; }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Strategie · US100 · FOMC</span>
+    <h1>Fed: co wiemy i jak wypadł 28 października</h1>
+    <p class="lede">Przypomnienie wniosków z badań 72 posiedzeń FOMC, szczegółowa analiza ostatniego posiedzenia — <b>decyzji, oświadczenia, konferencji Warsha i reakcji US100</b> — oraz okna na dzisiejszą decyzję grudniową.</p>
+    <div class="strip">
+      <span>TradingCenter / docs/strategie</span>
+      <span>9 grudnia 2026</span>
+      <span>instrument <b>US100</b> (CFD capital.com)</span>
+      <span><b>BADANIE</b> — nie rekomendacja, żadnego zlecenia</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inner">
+    <div class="rail">
+      <div class="cell"><div class="v">+27</div><div class="l">pb średnio: noc przed decyzją (t 5,0)</div></div>
+      <div class="cell"><div class="v">−36</div><div class="l">pb: koniec konferencji 2024–26</div></div>
+      <div class="cell"><div class="v">3,75–4</div><div class="l">% stopa po 28.10 — bez zmian</div></div>
+      <div class="cell"><div class="v">−11%</div><div class="l">US100 od decyzji do 8.12</div></div>
+    </div>
+
+    <section>
+      <div class="eyebrow">01 · Co wiemy</div>
+      <h2>Wnioski z badania 72 posiedzeń</h2>
+      <p class="intro">Wszystkie liczby w punktach bazowych (pb) US100, czas nowojorski (ET). P0 to zamknięcie świecy M5 13:55 ET, ostatniej przed oświadczeniem.</p>
+      <div class="fails">
+        <div class="fail ok">
+          <h3>Noc przed decyzją <span class="tag ok">najmocniejszy efekt</span></h3>
+          <p>16:00 dnia D−1 → 3:00 ET dnia decyzji: <strong>+27 pb średnio, t 5,0</strong> na 72 posiedzeniach; netto po kosztach +23 pb na transakcję (t 4,3), 69% zyskownych. Wymaga kalendarza FOMC — silnik sam nie wie, która noc jest „ta”.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Koniec konferencji spada <span class="tag ok">od 2024</span></h3>
+          <p>15:15 → 16:00 ET: <strong>−36 pb w latach 2024–26</strong>, 64% sesji w dół. Na H1 widać to samo: −21 pb na posiedzeniach z konferencją i +5 pb bez niej — czyli to konferencja, nie sama decyzja.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Spadek po FOMC jest odkupywany <span class="tag att">gruby ogon</span></h3>
+          <p>Jeśli D+2 zamyka się poniżej P0, long do D+10 dawał <strong>+118 pb netto (t 2,1)</strong>. Kontrola: zwykły spadek bez FOMC daje +73 pb — więc premia FOMC istnieje, ale jest mniejsza, niż sugeruje sama średnia.</p>
+        </div>
+        <div class="fail">
+          <h3>Przegrzana noc i poranek <span class="tag att">ostrzeżenie</span></h3>
+          <p>Gdy noc i poranek przed decyzją dały więcej niż +40 pb (górny tercyl), D+1 średnio −43 pb.</p>
+        </div>
+        <div class="fail stop">
+          <h3>Pierwsza reakcja to szum <span class="tag stop">odrzucone</span></h3>
+          <p>Kierunek pierwszej świecy M5 trafia w 45% (+1 pb). Reakcja dnia decyzji nie mówi nic o 10 kolejnych sesjach (ρ ≈ 0), a później korelacja robi się ujemna.</p>
+        </div>
+      </div>
+
+      <h2 style="margin-top:44px">Strategie z badania</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Pomysł</th><th>Okno</th><th class="n">Wynik</th><th>Uwagi</th></tr></thead>
+          <tbody>
+            <tr><td><b>#63</b></td><td>złożenie nóg FOMC</td><td>noc przed + short końca konferencji</td><td class="n">Sharpe 1,48</td><td><span class="tag ok">najlepsza</span></td></tr>
+            <tr><td><b>—</b></td><td>noc przed decyzją</td><td>16:00 D−1 → 3:00 ET</td><td class="n">+23 pb netto</td><td><span class="tag att">wymaga kalendarza</span></td></tr>
+            <tr><td><b>#61</b></td><td>long po konferencji do D+10</td><td>~16:25 ET → D+10</td><td class="n">Sharpe 1,24</td><td><span class="tag att">gruby ogon</span></td></tr>
+            <tr><td><b>#59</b></td><td>short końca konferencji</td><td>15:15 → 16:00 ET</td><td class="n">Sharpe 1,07</td><td>efekt od 2024</td></tr>
+            <tr><td><b>#60</b></td><td>odkup spadku po FOMC</td><td>D+2 &lt; P0 → long do D+10</td><td class="n">+118 pb</td><td>t 2,1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:16px"><strong>Odrzucone:</strong> pierwsza świeca; kierunek popołudnia lub D+1 jako sygnał; cykl „parzystych tygodni”; sama decyzja (podwyżka/utrzymanie); noc po decyzji.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">02 · Decyzja 28.10</div>
+      <h2>Utrzymanie po podwyżce, dwa głosy za kolejną</h2>
+      <p class="intro">Fed utrzymał przedział <strong>3,75–4,00%</strong> po wrześniowej podwyżce o 25 pb (16.09). Głosowanie 10–2: <strong>Cook i Hammack chcieli kolejnych +25 pb</strong>. Sprzeciw był więc jastrzębi — nikt nie głosował za obniżką.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fragment oświadczenia</th><th>Wrzesień</th><th>Październik</th><th>Wymowa</th></tr></thead>
+          <tbody>
+            <tr><td><b>wzrost gospodarczy</b></td><td>„solid pace”</td><td>„strong pace”</td><td><span class="tag stop">jastrzębia</span></td></tr>
+            <tr><td><b>uzasadnienie polityki</b></td><td>„Today's policy action will support a timelier return…”</td><td>„The accumulation of more information will help the Committee determine the policy stance…”</td><td><span class="tag att">zależność od danych</span></td></tr>
+            <tr><td><b>cel inflacyjny</b></td><td>„The Committee will deliver price stability”</td><td>bez zmian</td><td><span class="tag att">neutralna</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:16px">Nota wykonawcza: oprocentowanie rezerw (IORB) <code>3,90%</code>, zakupy w ramach zarządzania rezerwami — zero.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">03 · Konferencja</div>
+      <h2>Warsh: bez forward guidance, „bez żadnych ale”</h2>
+      <p>Kevin Warsh, pięć miesięcy na stanowisku przewodniczącego, mówił o „nowej medycynie monetarnej”: Fed bierze cel 2% na siebie i odpowiada za niego, ramy opisane w Jackson Hole obowiązują.</p>
+      <div class="quote">„We will deliver price stability — no ifs, ands, or buts.”</div>
+      <ul>
+        <li><strong>Brak wskazówek:</strong> „I don't believe in forward guidance… I also don't believe in prejudging meetings”. Okres jest „information-rich” — każda decyzja na bieżąco.</li>
+        <li><strong>Warunki finansowe</strong> zacieśniły się, ale Warsh był „unwilling and unable to call them ‘tight’” — czyli nie uważa, że rynek zrobił robotę za Fed.</li>
+        <li><strong>AI i capex:</strong> stopy wpływają na inwestycje w AI; capex się poszerza; gospodarka nie jest „za gorąca”, produktywność się poprawiła.</li>
+        <li><strong>Inflacja:</strong> ropa i energia pchają ją w górę, krótkoterminowe oczekiwania inflacyjne wzrosły.</li>
+        <li><strong>Polityka:</strong> „politics played no role” — sześć dni przed wyborami połowy kadencji. Padło pytanie o cytat Trumpa i o przesłuchanie Cook w Białym Domu.</li>
+        <li><strong>Instytucja:</strong> zmiana kalendarza FOMC — w 2027 jedno posiedzenie wyłącznie strategiczne, w 2028 dwa; raport zespołu ds. bilansu w I kwartale; przesłuchanie terenowe „Productivity and Jobs” 16 listopada.</li>
+      </ul>
+
+      <h2 style="margin-top:44px">Protokół (opublikowany 18.11)</h2>
+      <p>Część poniżej to parafraza, nie cytat.</p>
+      <ul>
+        <li>Inflacja 3,6% we wrześniu (energia), bazowy PCE 3,1%, bezrobocie 4,2%, przyrost zatrudnienia ok. 50 tys. miesięcznie.</li>
+        <li><strong>Niemal wszyscy uczestnicy</strong> uznali dalsze podwyżki za prawdopodobnie właściwe.</li>
+        <li>Ankieta Desku: podwyżka w grudniu i w marcu 2027, obniżka na początku 2028. Rynek wyceniał ok. 85% na grudniową podwyżkę i stopy blisko 4,7% we wrześniu 2027.</li>
+        <li>Ryzyka: odkotwiczenie oczekiwań; rozczarowujące zwroty z AI; wysokie wyceny i dźwignia funduszy hedgingowych; dług i długie rentowności. Stopa neutralna ok. 3,4%.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="eyebrow">04 · US100 w dniu decyzji</div>
+      <h2>Dzień, w którym wzorce zawiodły</h2>
+      <p class="intro">P0 = <strong>29 707,2</strong>. W tle: od poprzedniego FOMC +242 pb, ale −228 pb w 20 sesjach, 52 pb pod SMA50, dolna trzecia zakresu 20 sesji. Po sesji wyniki Alphabetu (−8,5%, rozczarowanie) i Microsoftu (+3,5%).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Okno (ET)</th><th class="n">Średnia historyczna</th><th class="n">28.10</th><th>Wzorzec</th></tr></thead>
+          <tbody>
+            <tr><td><b>noc przed</b> 16:00 D−1 → 3:00</td><td class="n">+27</td><td class="n">+46,7</td><td><span class="tag ok">zadziałał ×2</span></td></tr>
+            <tr><td><b>noc i poranek</b> do P0</td><td class="n">—</td><td class="n">+18,4</td><td>środkowy tercyl, bez ostrzeżenia</td></tr>
+            <tr><td><b>pierwsza M5</b> 14:00–14:05</td><td class="n">+1</td><td class="n">−7,8</td><td>zakres 20,6 pb — spokojnie</td></tr>
+            <tr><td><b>do konferencji</b> 14:00–14:30</td><td class="n">—</td><td class="n">−1,2</td><td>minimum 14:15: −25,9</td></tr>
+            <tr><td><b>konferencja</b> 14:30–15:30</td><td class="n">—</td><td class="n">+5,8</td><td>szczyt 14:40: +48,4</td></tr>
+            <tr><td><b>końcówka</b> 15:30–16:00</td><td class="n">—</td><td class="n">+37,4</td><td>rajd na zamknięciu</td></tr>
+            <tr><td><b>po decyzji</b> 14:00–16:00</td><td class="n">−28</td><td class="n">+42,0</td><td><span class="tag stop">odwrotnie</span></td></tr>
+            <tr><td><b>koniec konferencji</b> 15:15–16:00</td><td class="n">−36</td><td class="n">+34,9</td><td><span class="tag stop">#59 strata</span></td></tr>
+            <tr><td><b>noga short #63</b> 15:15–15:55</td><td class="n">—</td><td class="n">+24,5</td><td><span class="tag stop">strata</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style="margin-top:44px">Po dzwonku: wyniki przejęły rynek</h2>
+      <p>16:00–16:05 skok do <strong>30 015,8 (+61,4 pb od P0)</strong>, potem zjazd na wynikach Alphabetu do −107,4 pb o 16:50. Kontrakty na Nasdaq spadły ok. 1%. Od tej chwili FOMC przestał być głównym tematem.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Horyzont</th><th class="n">pb od P0</th><th>Komentarz</th></tr></thead>
+          <tbody>
+            <tr><td><b>D+1</b></td><td class="n">−144</td><td>Alphabet ciągnie indeks</td></tr>
+            <tr><td><b>D+2</b></td><td class="n">−455</td><td>warunek #60 spełniony (D+2 &lt; P0)</td></tr>
+            <tr><td><b>D+5</b></td><td class="n">−479</td><td>bez odbicia</td></tr>
+            <tr><td><b>D+10</b></td><td class="n">−500</td><td>średnia historyczna to odbicie</td></tr>
+            <tr class="void"><td><b>5.11 dołek</b></td><td class="n">−1277</td><td>osobny krach, ok. −7% w jeden dzień</td></tr>
+            <tr><td><b>do kolejnego FOMC</b> (8.12, 26 684,6)</td><td class="n">−1115</td><td>historycznie +275</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="fails" style="margin-top:22px">
+        <div class="fail stop">
+          <h3>#61 long po konferencji <span class="tag stop">−429 pb</span></h3>
+          <p>Wejście 29 622,9 (16:25 ET), wyjście D+10 28 378,6. Przy dźwigni 4× to ok. <strong>−17% kapitału</strong>. Strategia grubego ogona trafiła na spadek trendowy — dokładnie ten scenariusz, którego jej średnia nie pokazuje.</p>
+        </div>
+        <div class="fail">
+          <h3>#60 odkup spadku <span class="tag att">≈ 0</span></h3>
+          <p>Wejście D+2 28 385,6, wyjście D+10: −2,5 pb brutto, po kosztach lekko na minusie. Warunek wejścia ochronił przed większością spadku.</p>
+        </div>
+        <div class="fail ok">
+          <h3>Noc przed decyzją <span class="tag ok">+46,7 pb</span></h3>
+          <p>Jedyna noga, która zadziałała — i ta z najmocniejszą statystyką. Wyniki po sesji ani konferencja jej nie dotyczą: kończy się o 3:00 ET.</p>
+        </div>
+      </div>
+      <div class="quote">Wzorzec „po FOMC się odkupuje” przegrał z wynikami spółek i trendem — jedno posiedzenie nie obala statystyki, ale pokazuje cenę ogona.</div>
+    </section>
+
+    <section>
+      <div class="eyebrow">05 · Dziś, 9 grudnia</div>
+      <h2>Decyzja grudniowa: okna w czasie warszawskim</h2>
+      <p>USA są już na czasie zimowym (ET = UTC−5), Polska na CET — różnica 6 godzin.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Zdarzenie</th><th class="n">ET</th><th class="n">Warszawa</th><th>Stan / uwaga</th></tr></thead>
+          <tbody>
+            <tr><td><b>noc przed</b></td><td class="n">16:00 → 3:00</td><td class="n">22:00 → 9:00</td><td><span class="tag stop">−77,8 pb</span> 26 684,6 → 26 477,7, wbrew wzorcowi</td></tr>
+            <tr><td><b>oświadczenie</b></td><td class="n">14:00</td><td class="n">20:00</td><td>rynek wycenia podwyżkę</td></tr>
+            <tr><td><b>konferencja</b></td><td class="n">14:30</td><td class="n">20:30</td><td>Warsh: bez wskazówek na przyszłość</td></tr>
+            <tr><td><b>okno #59 (short)</b></td><td class="n">15:15 → 16:00</td><td class="n">21:15 → 22:00</td><td>#63: 21:15 → 21:55</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:16px">Do ok. 11:00 UTC US100 był −85,6 pb poniżej zamknięcia z 8.12. Pierwszej reakcji o 20:00 nie należy czytać jako kierunku — badanie mówi, że to szum.</p>
+    </section>
+
+    <section>
+      <div class="eyebrow">06 · Źródła</div>
+      <h2>Skąd te dane</h2>
+      <ul>
+        <li><a href="https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm">Oświadczenie FOMC, 28.10.2026</a> i <a href="https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a1.htm">nota wykonawcza</a></li>
+        <li><a href="https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261028.pdf">Zapis konferencji prasowej (PDF)</a></li>
+        <li><a href="https://www.federalreserve.gov/monetarypolicy/fomcminutes20261028.htm">Protokół posiedzenia</a></li>
+        <li>Świece US100: archiwum TradingCenter (M5, H1, DAY) · badania: artefakty „FOMC: odpowiedź rynku” i „Pięć strategii FOMC”</li>
+        <li>Wyniki Alphabet/Microsoft i reakcja kontraktów: relacje Yahoo Finance, Investing.com/Reuters z 28.10</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>TradingCenter · docs/strategie/fomc-pazdziernik-2026.html</span>
+    <span>Badanie, nie rekomendacja</span>
+  </div>
+</footer>
