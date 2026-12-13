@@ -18,6 +18,20 @@ provider: any machine that takes cloud-init user-data and runs Ubuntu 24.04 will
 | `scripts/backup-serve.sh` | the one command the `tcbackup` key may run: `list`, `get <dump>`, `ack`. Installed by Ansible as root's `/usr/local/bin/tc-backup-serve`. |
 | `../scripts/pull-backups.ps1` | runs on the operator's computer and collects the dumps (below). |
 
+## Changing `deploy.sh`
+
+**Install it on the server before the merge.** The deploy key runs `/opt/tradingcenter/bin/deploy`, a copy only Ansible
+puts there; `sync` sends the Compose file, the Caddyfile and the rest, never the script, and it must not: a key that can
+replace its own forced command can run anything. Merged first, the old script runs against the new files (2026-12-13:
+"network tradingcenter-edge declared as external, but could not be found").
+
+1. On the server: `install -o deploy -g deploy -m 0750 deploy.sh /opt/tradingcenter/bin/deploy` (or the Ansible play).
+2. Paste what `sudo sha256sum /opt/tradingcenter/bin/deploy` prints into the pull request's description.
+
+The `deploy-script` job in `checks.yml` (`scripts/deploy_script_guard.py`) fails until that digest is this commit's
+script; push again and it asks again. On `main` it reads the merged pull request, so a red one there means `deploy-vps`
+did not start: install, then dispatch it by hand.
+
 ## The first time
 
 1. A machine with ≥ 4 vCPU, 8 GB, 80 GB in the EU. Put the operator's public key into `cloud-init.yaml` (the line that says

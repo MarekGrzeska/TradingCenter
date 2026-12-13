@@ -29,6 +29,12 @@ operator approves it on the run's page. A step handed the whole secret store is 
 
 Read which step failed (`gh run view <id> --log-failed`):
 
+- **checks: `deploy-script`** — the commit changes `deploy/scripts/deploy.sh` and its pull request does not quote the
+  installed copy's digest. The deploy key runs `/opt/tradingcenter/bin/deploy`, which no deploy replaces: install the
+  script there first, paste `sudo sha256sum /opt/tradingcenter/bin/deploy` into the description, re-run the job
+  (`deploy/README.md`, "Changing `deploy.sh`"). Red on `main`, nothing deployed: install, then `workflow_dispatch`.
+- **Sync / Release: "declared as external, but could not be found"** or another verb the server does not know — the
+  old script on the server ran against new files. Same remedy, then re-run the deploy.
 - **Assemble the environment** — a name in `deploy/env.required` has no secret or variable in the environment `vps`.
   `deploy/scripts/fill-github-environment.sh` fills what can be filled; nothing was sent to the server.
 - **Release** — the server did not get healthy; `deploy.sh` already rolled back. Confirm, then read the logs:

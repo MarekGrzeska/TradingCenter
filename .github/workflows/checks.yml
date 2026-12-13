@@ -33,10 +33,12 @@ jobs:
       openspec: ${{ steps.filter.outputs.openspec }}
       packages: ${{ steps.filter.outputs.packages }}
       scripts: ${{ steps.filter.outputs.scripts }}
+      deploy-script: ${{ steps.filter.outputs.deploy-script }}
       infra: ${{ steps.filter.outputs.infra }}
       # The diff's package names intersected with the directory: the diff alone lists a package this PR deletes,
       # the directory alone runs all three on a one-package edit. Empty means this file itself changed.
       package-list: ${{ steps.filter.outputs.package-list }}
+      base: ${{ steps.filter.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +58,7 @@ jobs:
               base="$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)"
             fi
           fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           changed="$(git diff --name-only "$base" HEAD)"
           echo "changed files:"
           echo "$changed" | sed 's/^/  /'
@@ -107,6 +110,8 @@ jobs:
           # Terraform reached `main` unvalidated until 18 August 2026, since `terraform.yml` runs on pull_request only.
           # `fmt` and `validate` need no credentials, so they belong here. Both roots — bootstrap keeps its own state.
           PATTERNS[infra]='^infra/'
+          # The deploy key's forced command: a change must already be installed on the server (`deploy_script_guard.py`).
+          PATTERNS[deploy-script]='^deploy/scripts/deploy\.sh$'
 
           for name in "${!PATTERNS[@]}"; do
             if matches "${PATTERNS[$name]}|$self"; then
@@ -375,6 +380,36 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pyright
       - run: uv run pytest -q
+
+  # The deploy key runs `/opt/tradingcenter/bin/deploy`, which only Ansible installs and no deploy may replace: a change to
+  # `deploy.sh` merged before it is installed runs the old script on the new files. Red on `main` stops the auto-deploy.
+  deploy-script:
+    name: deploy-script
+    needs: changes
+    if: needs.changes.outputs.deploy-script == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.changes.outputs.base }}
+          HEAD: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: >-
+          uv run python deploy_script_guard.py
+          --base "$BASE" --head "$HEAD" --repo "$REPO" --pull-request "$PULL_REQUEST"
 
   # Terraform reached `main` unvalidated, since `terraform.yml` runs on pull_request only. `apply` stays with the
   # operator; what changes is that `fmt` and `validate` run on both doors, needing neither credential nor state.
