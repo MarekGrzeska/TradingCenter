@@ -11,7 +11,7 @@
 - [x] 2.1 Migracja `0004`: pytania, wskazówki, znacznik dostarczenia z numerem biegu i utrwaleniem; `max_turns` na automatyzacji z wartością 80 dla istniejących
 - [x] 2.2 Reguły jako funkcje czyste z testami jednostkowymi: kształt pytania, sufit na bieg, stany, wygaśnięcie liczone z daty, kiedy odpowiedź wolno zmienić
 - [x] 2.3 Zapis pytań, odpowiedź, pominięcie, wskazówka, odczyt dla biegu z oznaczeniem; koniec biegu utrwala albo zwalnia oznaczenie; usunięcie automatyzacji wycofuje otwarte pytania; testy `db`: odczyt dwa razy w biegu, bieg nieudany zwalnia, inna automatyzacja nie dostaje
-- [ ] 2.4 `db-cost-check`: lista automatyzacji z liczbą otwartych pytań i odczyt dla biegu; wynik w opisie PR
+- [x] 2.4 `db-cost-check`: lista automatyzacji z liczbą otwartych pytań i odczyt dla biegu; wynik w opisie PR
 - [x] 2.5 Narzędzia `leave_questions` i `read_operator_input` (runner, trwający bieg, narzędzie w profilu), `list_questions` (odczyt), odpowiedź i wskazówka dla piszących; test ról: runner nie odpowiada
 - [x] 2.6 Trasy REST: lista pytań z filtrami, odpowiedź, pominięcie, wskazówka (rola działań operatora); `contract.py`; liczba otwartych pytań na liście automatyzacji
 - [x] 2.7 Ustawienia: sufit pytań na bieg, okres ważności; `.env.example`, `deploy/docker-compose.yml`

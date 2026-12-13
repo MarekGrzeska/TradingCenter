@@ -221,8 +221,10 @@ async def read_for_run(conn: asyncpg.Connection, run_id: int, *, now: datetime, 
             grant.automation,
             run_id,
         )
+        # `NOT delivered` changes no answer (an open question is never delivered) but lets `questions_pending` serve it.
         still_open = await conn.fetch(
-            "SELECT * FROM questions WHERE automation_name = $1 AND state = 'open' AND created_at > $2 ORDER BY id",
+            "SELECT * FROM questions WHERE automation_name = $1 AND NOT delivered AND state = 'open' AND created_at > $2"
+            " ORDER BY id",
             grant.automation,
             cutoff,
         )
