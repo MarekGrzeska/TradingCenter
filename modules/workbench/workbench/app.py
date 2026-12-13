@@ -170,7 +170,7 @@ async def lifespan(app: FastAPI):
     strategies_tools = (
         None
         if strategies_app is None
-        else ConversationLocalTools("strategies", strategies_app.state.mcp_server)
+        else ConversationLocalTools("strategies", strategies_app.state.conversation_mcp_server)
     )
     # Its own server for the conversation, mounted nowhere: reading, saving and running an automation. Never a team's.
     automations_tools = (
@@ -261,7 +261,14 @@ async def lifespan(app: FastAPI):
             else nullcontext(None)
         ) as strategies_market,
         (
-            strategies.app.serving(strategies_app, strategies_settings, market=strategies_market)
+            package_client(automations_app, "the strategy engine", "http://automations.in-process")
+            if strategies_app is not None and automations_app is not None
+            else nullcontext(None)
+        ) as strategies_automation_runs,
+        (
+            strategies.app.serving(
+                strategies_app, strategies_settings, market=strategies_market, automation_runs=strategies_automation_runs
+            )
             if strategies_app is not None and strategies_settings is not None
             else nullcontext()
         ),
@@ -508,9 +515,10 @@ if alerts_app is not None:
 else:
     log.info("the alerts package is not part of this process: ALERTS_DATABASE_URL is not set")
 
-# The strategy engine, whole, and only when its database is configured — the same half-state refused.
+# The strategy engine, whole, and only when its database is configured — the same half-state refused. Its research tools
+# exist only beside the automations package, which says which run may use them.
 STRATEGIES_MOUNTED = strategies_enabled()
-strategies_app = strategies.app.create_app() if STRATEGIES_MOUNTED else None
+strategies_app = strategies.app.create_app(research_tools=automations_enabled()) if STRATEGIES_MOUNTED else None
 if strategies_app is not None:
     mount_package(app, "/strategies", strategies_app)
 else:

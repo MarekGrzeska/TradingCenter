@@ -23,17 +23,17 @@
 
 ## 4. Pakiet strategii: narzędzia badawcze
 
-- [ ] 4.1 `automation` w `Author` i `Requester`; migracja: numer biegu automatyzacji na rewizji i na uruchomieniu
-- [ ] 4.2 Montaż podaje pakietowi strategii klienta potwierdzającego bieg (trwa, nazwa automatyzacji, profil); bez pakietu automatyzacji narzędzia badawcze nie są publikowane; `tests/test_layering.py` dalej zielony
-- [ ] 4.3 `automation_save_strategy`, `automation_run_backtest`, `automation_label_strategy`: pochodzenie i etykiety przy założeniu, tylko strategie tej samej automatyzacji, budżety z ustawień, bez parametru kosztów, odmowa `demo` i `live`
-- [ ] 4.4 Testy ścieżki zapisu: cudza strategia, budżet przekroczony, bieg zakończony, narzędzie poza profilem, brak w rejestrze rozmowy i zespołów
-- [ ] 4.5 Budżety w `config.py` i `.env.example`; sufit znaków powierzchni narzędzi pakietu
+- [x] 4.1 `automation` w `Author` i `Requester`; migracja: numer biegu automatyzacji na rewizji i na uruchomieniu
+- [x] 4.2 Montaż podaje pakietowi strategii klienta potwierdzającego bieg (trwa, nazwa automatyzacji, profil); bez pakietu automatyzacji narzędzia badawcze nie są publikowane; `tests/test_layering.py` dalej zielony
+- [x] 4.3 `automation_save_strategy`, `automation_run_backtest`, `automation_label_strategy`: pochodzenie i etykiety przy założeniu, tylko strategie tej samej automatyzacji, budżety z ustawień, bez parametru kosztów, odmowa `demo` i `live`
+- [x] 4.4 Testy ścieżki zapisu: cudza strategia, budżet przekroczony, bieg zakończony, narzędzie poza profilem, brak w rejestrze rozmowy i zespołów
+- [x] 4.5 Budżety w `config.py` i `.env.example`; sufit znaków powierzchni narzędzi pakietu
 - [ ] 4.6 `contract-sync`: kontrakty automatyzacji i strategii dla terminala i iOS; terminal nazywa zlecającego i autora „automatyzacja”
 
 ## 5. Runner i instrukcja biegu
 
-- [ ] 5.1 `runner.py`: limit tur z odbioru, 80 gdy go brak; powód porażki nazywa limit tur; testy funkcji `command` i `outcome`
-- [ ] 5.2 `agent/run/CLAUDE.md`: pytanie tylko narzędziem pytań, z odpowiedzią domyślną, bez czekania
+- [x] 5.1 `runner.py`: limit tur z odbioru, 80 gdy go brak; powód porażki nazywa limit tur; testy funkcji `command` i `outcome`
+- [x] 5.2 `agent/run/CLAUDE.md`: pytanie tylko narzędziem pytań, z odpowiedzią domyślną, bez czekania
 
 ## 6. Rozmowa
 

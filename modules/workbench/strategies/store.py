@@ -17,11 +17,41 @@ from .document import SCHEMA_VERSION, Checked
 from .labels import LabelChange, Origin
 from .problems import Problem
 
-Author = Literal["operator", "agent"]
+Author = Literal["operator", "agent", "automation"]
 
 
 class NotFound(Exception):
     pass
+
+
+class NotTheRunsOwn(Exception):
+    """A run of an automation writes only the strategies that automation created; nothing was written."""
+
+
+class BudgetSpent(Exception):
+    """A run of an automation asked for more than its budget allows; nothing was written."""
+
+
+@dataclass(frozen=True)
+class AutomationRun:
+    """The run of an automation a write is made in the name of, with what is left of its budget to check."""
+
+    run_id: int
+    automation: str
+    max_saves: int
+
+
+# Two-key advisory lock, class for an automation run's budget: two of its tool calls at once take turns.
+RUN_BUDGET_LOCK_CLASS = 8132
+
+
+async def _within_budget(conn: Conn, run: AutomationRun) -> None:
+    await conn.execute("SELECT pg_advisory_xact_lock($1, $2)", RUN_BUDGET_LOCK_CLASS, run.run_id % 2**31)
+    saved = await conn.fetchval(
+        "SELECT count(*) FROM strategy_revisions WHERE automation_run_id = $1", run.run_id
+    )
+    if (saved or 0) >= run.max_saves:
+        raise BudgetSpent(f"the run's budget of {run.max_saves} strategy saves (max_saves_per_automation_run) is spent")
 
 
 class Conflict(Exception):
@@ -44,30 +74,65 @@ class Saved:
     created: bool
 
 
-async def create(pool: asyncpg.Pool, checked: Checked, author: Author, origin: Origin | None = None) -> Saved:
-    """`origin` is the author unless named — a strategy an automation's run saves is the agent's writing too."""
+async def create(
+    pool: asyncpg.Pool,
+    checked: Checked,
+    author: Author,
+    origin: Origin | None = None,
+    *,
+    run: AutomationRun | None = None,
+    labels_at_birth: LabelChange | None = None,
+) -> Saved:
+    """`origin` is the author unless named. A run of an automation (`run`) saves within its budget, and its strategy is
+    born with the labels it asked for."""
     origin = origin or Origin(author)
     async with pool.acquire() as conn, conn.transaction():
+        if run is not None:
+            await _within_budget(conn, run)
         strategy_id = await conn.fetchval(
             "INSERT INTO strategies (name, origin, origin_automation, origin_run_id) VALUES ($1, $2, $3, $4) RETURNING id",
             checked.document.name, origin.kind, origin.automation, origin.run_id,
         )
-        await _insert_revision(conn, strategy_id, 1, checked, author)
-        # The new strategy's draft became this strategy; left, it would come back the next time "new" is opened.
-        await conn.execute("DELETE FROM strategy_drafts WHERE strategy_id IS NULL")
+        await _insert_revision(conn, strategy_id, 1, checked, author, run)
+        if labels_at_birth is not None and not labels_at_birth.empty:
+            await conn.execute(
+                "UPDATE strategies SET label_group = $2, status = coalesce($3, status), tags = $4 WHERE id = $1",
+                strategy_id,
+                None if labels_at_birth.group is None else labels.group_name(labels_at_birth.group),
+                labels_at_birth.status,
+                labels.tags_after([], labels_at_birth),
+            )
+        if run is None:
+            # The new strategy's draft became this strategy; left, it would come back the next time "new" is opened.
+            await conn.execute("DELETE FROM strategy_drafts WHERE strategy_id IS NULL")
     return Saved(strategy_id, 1, True)
 
 
 async def save_revision(
-    pool: asyncpg.Pool, strategy_id: int, checked: Checked, author: Author, based_on: int | None = None
+    pool: asyncpg.Pool,
+    strategy_id: int,
+    checked: Checked,
+    author: Author,
+    based_on: int | None = None,
+    *,
+    run: AutomationRun | None = None,
 ) -> Saved:
     """The next revision, or the latest one unchanged when the content is the same. The strategy's row is locked for the
     length of it, so two saves at once take numbers one after the other instead of the same one. `based_on`, when given,
     is the revision the change was made to; a different latest one is a `Conflict` (design D3)."""
     async with pool.acquire() as conn, conn.transaction():
-        found = await conn.fetchval("SELECT id FROM strategies WHERE id = $1 FOR UPDATE", strategy_id)
+        found = await conn.fetchrow(
+            "SELECT origin_automation FROM strategies WHERE id = $1 FOR UPDATE", strategy_id
+        )
         if found is None:
             raise NotFound(strategy_id)
+        if run is not None:
+            if found["origin_automation"] != run.automation:
+                raise NotTheRunsOwn(
+                    f"strategy {strategy_id} was not created by the automation {run.automation}; a run changes only its "
+                    "own automation's strategies"
+                )
+            await _within_budget(conn, run)
         # A save ends the draft, whether or not the content was new: the editor now shows what is saved.
         await conn.execute("DELETE FROM strategy_drafts WHERE strategy_id = $1", strategy_id)
         latest = await conn.fetchrow(
@@ -78,16 +143,19 @@ async def save_revision(
         if based_on is not None and latest is not None and latest["n"] != based_on:
             raise Conflict(latest["n"])
         n = 1 if latest is None else latest["n"] + 1
-        await _insert_revision(conn, strategy_id, n, checked, author)
+        await _insert_revision(conn, strategy_id, n, checked, author, run)
         await conn.execute("UPDATE strategies SET name = $2 WHERE id = $1", strategy_id, checked.document.name)
     return Saved(strategy_id, n, True)
 
 
-async def _insert_revision(conn: Conn, strategy_id: int, n: int, checked: Checked, author: Author) -> None:
+async def _insert_revision(
+    conn: Conn, strategy_id: int, n: int, checked: Checked, author: Author, run: AutomationRun | None = None
+) -> None:
     await conn.execute(
-        "INSERT INTO strategy_revisions (strategy_id, n, document, content_hash, schema_version, author) "
-        "VALUES ($1, $2, $3::jsonb, $4, $5, $6)",
+        "INSERT INTO strategy_revisions (strategy_id, n, document, content_hash, schema_version, author, "
+        "automation_run_id) VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7)",
         strategy_id, n, json.dumps(checked.canonical), checked.hash, SCHEMA_VERSION, author,
+        None if run is None else run.run_id,
     )
 
 
@@ -228,19 +296,27 @@ class LabelsRefused(Exception):
         return [Problem("strategy_ids", f"strategy {i} does not exist") for i in self.missing] + self.problems
 
 
-async def set_labels(conn: Conn, strategy_ids: Sequence[int], change: LabelChange) -> list[Summary]:
+async def set_labels(
+    conn: Conn, strategy_ids: Sequence[int], change: LabelChange, *, owner: str | None = None
+) -> list[Summary]:
     """All of them or none. A group spelled like one already in use, but for the case, takes that one's spelling — unless
     every strategy carrying it is among those relabelled, which is how a group is renamed. Archived strategies do not
-    decide the spelling: the screen cannot select them, so they would make a rename impossible."""
+    decide the spelling: the screen cannot select them, so they would make a rename impossible. `owner`: only strategies
+    that automation created."""
     async with conn.transaction():
         rows = await conn.fetch(
-            "SELECT id, name, tags FROM strategies WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE",
+            "SELECT id, name, tags, origin_automation FROM strategies WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE",
             list(strategy_ids),
         )
         found = {row["id"]: row for row in rows}
         missing = [i for i in strategy_ids if i not in found]
         if missing:
             raise LabelsRefused(missing, [])
+        if owner is not None and (others := [i for i, row in found.items() if row["origin_automation"] != owner]):
+            raise NotTheRunsOwn(
+                f"strategies {', '.join(map(str, others))} were not created by the automation {owner}; a run labels only "
+                "its own automation's strategies"
+            )
         tags = {i: labels.tags_after(row["tags"], change) for i, row in found.items()}
         problems = [p for i, row in found.items() if (p := labels.too_many_tags(i, row["name"], tags[i])) is not None]
         if problems:

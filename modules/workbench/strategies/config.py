@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # run of the exits — the reason it is a hundred, not a thousand.
     random_entry_repetitions: int = 100
 
+    # What one run of an automation may do with the research tools: strategy saves (a new strategy or a revision) and
+    # backtests queued. A skill may ask for less, never more (`strategy-lab`, design 3).
+    max_saves_per_automation_run: int = 6
+    max_backtests_per_automation_run: int = 12
+
     # The operator's screen over REST, and the operator's own MCP client over `/mcp`: what this package holds is research
     # the operator decides on, and neither list holds anybody else.
     require_authenticated_principal: bool = False
@@ -84,7 +89,10 @@ class Settings(BaseSettings):
             return None
         return value.strip()
 
-    @field_validator("database_pool_size", "run_concurrency", "max_execution_bars", "random_entry_repetitions")
+    @field_validator(
+        "database_pool_size", "run_concurrency", "max_execution_bars", "random_entry_repetitions",
+        "max_saves_per_automation_run", "max_backtests_per_automation_run",
+    )
     @classmethod
     def _positive(cls, value: int, info: ValidationInfo) -> int:
         if value < 1:

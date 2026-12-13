@@ -11,7 +11,9 @@ from .costs import CostModel
 from .labels import MAX_GROUP, MAX_STRATEGIES, MAX_TAGS, OriginKind, Status
 
 RunStatus = Literal["queued", "running", "done", "failed", "cancelled"]
-Requester = Literal["operator", "agent"]
+Requester = Literal["operator", "agent", "automation"]
+Author = Literal["operator", "agent", "automation"]
+_AUTOMATION_RUN = "the run of an automation that asked for it, when `requested_by` is `automation`"
 CostsSource = Literal["request", "broker", "operator", "none"]
 _COSTS_SOURCE = (
     "where the run's costs came from: the request, the instrument's profile read off the broker or typed by the "
@@ -72,6 +74,7 @@ class RunSummaryOut(BaseModel):
     engine_version: int | None
     request: dict
     requested_by: Requester
+    automation_run_id: int | None = Field(default=None, description=_AUTOMATION_RUN)
     queued_at: datetime
     started_at: datetime | None
     finished_at: datetime | None
@@ -204,6 +207,7 @@ class RunOut(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     requested_by: Requester
+    automation_run_id: int | None = Field(default=None, description=_AUTOMATION_RUN)
     report: ReportOut | None
     provenance: dict | None
 
@@ -225,7 +229,7 @@ class StrategyOut(BaseModel):
     created_at: datetime
     archived_at: datetime | None
     latest_revision: int
-    latest_author: Literal["operator", "agent"]
+    latest_author: Author
     changed_at: datetime = Field(description="when the latest revision was saved")
     symbol: str
     timeframe: str
@@ -274,7 +278,7 @@ class RevisionOut(BaseModel):
     document: dict
     content_hash: str
     schema_version: int
-    author: Literal["operator", "agent"]
+    author: Author
     created_at: datetime
     summary: SummaryOut | None = Field(description="null only for a document this engine can no longer read")
     execution: str | None = Field(
@@ -285,7 +289,7 @@ class RevisionOut(BaseModel):
 
 class RevisionEntryOut(BaseModel):
     n: int
-    author: Literal["operator", "agent"]
+    author: Author
     created_at: datetime
     content_hash: str
 

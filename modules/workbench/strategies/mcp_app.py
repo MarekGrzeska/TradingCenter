@@ -46,13 +46,16 @@ TEAM_INSTRUCTIONS = (
 )
 
 
-def build_server(app) -> FastMCP:
-    return _build("strategies", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app)))
+def build_server(app, *, research_tools: bool = False) -> FastMCP:
+    return _build(
+        "strategies", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app), research_tools=research_tools)
+    )
 
 
-def build_mcp_app(app) -> tuple[FastMCP, ASGIApp]:
-    """The streamable-http transport and the server behind it, to be mounted under `/mcp`."""
-    return _mount(build_server(app))
+def build_mcp_app(app, *, research_tools: bool = False) -> tuple[FastMCP, ASGIApp]:
+    """The streamable-http transport and the server behind it, to be mounted under `/mcp` — the surface the operator's
+    clients and the runner reach, so the only one that may carry the research tools."""
+    return _mount(build_server(app, research_tools=research_tools))
 
 
 def _only(app, kept: frozenset[str]):
