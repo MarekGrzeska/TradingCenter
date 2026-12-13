@@ -44,6 +44,10 @@ class Settings(BaseSettings):
 
     # The most artifacts one run may write: a skill that loops writes the ceiling, not the disk.
     max_artifacts_per_run: int = 5
+    # Questions one run may leave the operator, and how many days one waits for an answer before it expires and the next
+    # run takes its default answer (`automations-questions`).
+    max_questions_per_run: int = 5
+    question_valid_days: int = 7
 
     # Runs created in one day (midnight to midnight in Warsaw), whoever asked: the subscription's limits are shared with
     # the operator's own conversation, and a rule that fires in a loop would otherwise spend them.
@@ -105,7 +109,10 @@ class Settings(BaseSettings):
             return None
         return value.strip()
 
-    @field_validator("database_pool_size", "max_artifacts_per_run", "max_runs_per_day", "lost_grace_minutes")
+    @field_validator(
+        "database_pool_size", "max_artifacts_per_run", "max_runs_per_day", "lost_grace_minutes", "max_questions_per_run",
+        "question_valid_days",
+    )
     @classmethod
     def _positive(cls, value: int, info: ValidationInfo) -> int:
         if value < 1:

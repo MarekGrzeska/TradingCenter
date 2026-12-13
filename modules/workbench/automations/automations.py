@@ -11,7 +11,8 @@ from typing import Any, Literal
 
 import asyncpg
 
-from .catalogue import outside
+from . import questions
+from .catalogue import mixed, outside
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 FIELD = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -23,6 +24,8 @@ MAX_TIMES = 24
 MAX_TIMEOUT_MINUTES = 120
 MAX_DELAY_MINUTES = 24 * 60
 MAX_TOOLS = 60
+MAX_TURNS = 400
+DEFAULT_TURNS = 80
 
 
 class AutomationRefused(ValueError):
@@ -63,6 +66,7 @@ class AutomationDraft:
     max_delay_minutes: int = 120
     schedule: Schedule | None = None
     enabled: bool = True
+    max_turns: int = DEFAULT_TURNS
 
 
 _PYTHON: dict[str, tuple[type, ...]] = {"string": (str,), "number": (int, float), "integer": (int,), "boolean": (bool,)}
@@ -89,6 +93,10 @@ def check(draft: AutomationDraft) -> list[str]:
         reasons.append(f"tools: at most {MAX_TOOLS}")
     for tool in outside(draft.tools):
         reasons.append(f"tools: {tool} is not one a run may be given")
+    if collision := mixed(draft.tools):
+        reasons.append(f"tools: {', '.join(collision)} — a run that writes strategies is not given the web")
+    if not 1 <= draft.max_turns <= MAX_TURNS:
+        reasons.append(f"max_turns: between 1 and {MAX_TURNS}")
     if not 1 <= draft.timeout_minutes <= MAX_TIMEOUT_MINUTES:
         reasons.append(f"timeout_minutes: between 1 and {MAX_TIMEOUT_MINUTES}")
     if not 1 <= draft.max_delay_minutes <= MAX_DELAY_MINUTES:
@@ -147,6 +155,7 @@ class Automation:
     schedule: Schedule | None
     enabled: bool
     updated_at: datetime
+    max_turns: int = DEFAULT_TURNS
 
 
 def _json(raw: Any) -> Any:
@@ -168,12 +177,13 @@ def from_row(row: asyncpg.Record) -> Automation:
         schedule=None if schedule is None else Schedule(times=schedule["times"], days=schedule["days"]),
         enabled=row["enabled"],
         updated_at=row["updated_at"],
+        max_turns=row["max_turns"],
     )
 
 
 COLUMNS = (
     "id, name, skill_name, description, input_schema, tools, timeout_minutes, max_delay_minutes, schedule, enabled, "
-    "updated_at"
+    "updated_at, max_turns"
 )
 
 
@@ -214,13 +224,14 @@ async def save(conn: asyncpg.Connection, draft: AutomationDraft, *, expect: Expe
         row = await conn.fetchrow(
             f"""
             INSERT INTO automations (name, skill_name, description, input_schema, input_defaults, tools,
-                                     timeout_minutes, max_delay_minutes, schedule, enabled)
-            VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6, $7, $8, $9::jsonb, $10)
+                                     timeout_minutes, max_delay_minutes, schedule, enabled, max_turns)
+            VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6, $7, $8, $9::jsonb, $10, $11)
             ON CONFLICT (name) DO UPDATE SET
                 skill_name = EXCLUDED.skill_name, description = EXCLUDED.description,
                 input_schema = EXCLUDED.input_schema, input_defaults = EXCLUDED.input_defaults, tools = EXCLUDED.tools,
                 timeout_minutes = EXCLUDED.timeout_minutes, max_delay_minutes = EXCLUDED.max_delay_minutes,
-                schedule = EXCLUDED.schedule, enabled = EXCLUDED.enabled, updated_at = now()
+                schedule = EXCLUDED.schedule, enabled = EXCLUDED.enabled, max_turns = EXCLUDED.max_turns,
+                updated_at = now()
             RETURNING {COLUMNS}, (xmax = 0) AS created
             """,
             draft.name,
@@ -233,6 +244,7 @@ async def save(conn: asyncpg.Connection, draft: AutomationDraft, *, expect: Expe
             draft.max_delay_minutes,
             schedule,
             draft.enabled,
+            draft.max_turns,
         )
     assert row is not None
     return from_row(row), bool(row["created"])
@@ -266,8 +278,8 @@ async def read(conn: asyncpg.Connection, name: str) -> Automation:
 
 
 async def delete(conn: asyncpg.Connection, name: str, *, expect: datetime | None = None) -> None:
-    """Gone; its runs stay, by name, and the ones still waiting are cancelled with it so nothing claims them. `expect`:
-    only the version the caller read."""
+    """Gone; its runs and questions stay, by name, the runs still waiting are cancelled with it so nothing claims them,
+    and its open questions are withdrawn. `expect`: only the version the caller read."""
     async with conn.transaction():
         if expect is not None:
             if await conn.fetchval("SELECT 1 FROM automations WHERE name = $1", name) is None:
@@ -281,3 +293,4 @@ async def delete(conn: asyncpg.Connection, name: str, *, expect: datetime | None
             "WHERE automation_name = $1 AND status = 'queued'",
             name,
         )
+        await questions.withdraw(conn, name)

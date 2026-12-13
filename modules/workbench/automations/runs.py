@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 import asyncpg
 
-from . import automations, skills
+from . import automations, questions, skills
 
 Status = Literal["queued", "running", "completed", "failed", "cancelled", "expired"]
 Source = Literal["operator", "schedule", "alert"]
@@ -129,6 +129,7 @@ class Claimed:
     tools: list[str]
     timeout_minutes: int
     skill: skills.Revision
+    max_turns: int
 
 
 async def claim(conn: asyncpg.Connection, now: datetime) -> Claimed | None:
@@ -148,12 +149,14 @@ async def claim(conn: asyncpg.Connection, now: datetime) -> Claimed | None:
                 ORDER BY r.id LIMIT 1
                 FOR UPDATE OF r SKIP LOCKED
             )
-            UPDATE runs r SET status = 'running', started_at = $1, skill_name = a.skill_name,
+            UPDATE runs r SET status = 'running', started_at = $1, skill_name = a.skill_name, tools = a.tools,
+                   max_turns = a.max_turns,
                    skill_revision = (SELECT max(v.n) FROM skill_revisions v JOIN skills s ON s.id = v.skill_id
                                      WHERE s.name = a.skill_name)
             FROM next, automations a
             WHERE r.id = next.id AND a.id = r.automation_id
-            RETURNING r.id, r.automation_name, r.input, a.tools, a.timeout_minutes, r.skill_name, r.skill_revision
+            RETURNING r.id, r.automation_name, r.input, r.tools, a.timeout_minutes, r.skill_name, r.skill_revision,
+                      r.max_turns
             """,
             now,
         )
@@ -168,6 +171,7 @@ async def claim(conn: asyncpg.Connection, now: datetime) -> Claimed | None:
         tools=list(row["tools"]),
         timeout_minutes=row["timeout_minutes"],
         skill=revision,
+        max_turns=row["max_turns"],
     )
 
 
@@ -181,8 +185,30 @@ async def finish(
     result: dict[str, Any] | None,
     now: datetime,
 ) -> None:
-    """The end the runner reports. Only a running run ends this way; any other is refused and stays as it was."""
-    ended = await conn.fetchval(
+    """The end the runner reports. Only a running run ends this way; any other is refused and stays as it was. What the
+    run took of the operator's answers is delivered when it completed and let go otherwise."""
+    async with conn.transaction():
+        ended = await _finish(conn, run_id, status, reason=reason, summary=summary, result=result, now=now)
+        if ended is not None:
+            await questions.settle(conn, run_id, completed=status == "completed")
+    if ended is None:
+        current = await conn.fetchval("SELECT status FROM runs WHERE id = $1", run_id)
+        if current is None:
+            raise RunNotFound(str(run_id))
+        raise RunRefused("ended", [f"the run {run_id} is {current}; only a running run can be finished"])
+
+
+async def _finish(
+    conn: asyncpg.Connection,
+    run_id: int,
+    status: str,
+    *,
+    reason: str | None,
+    summary: str | None,
+    result: dict[str, Any] | None,
+    now: datetime,
+) -> int | None:
+    return await conn.fetchval(
         """
         UPDATE runs SET status = $2, reason = $3, summary = $4, result = $5::jsonb, finished_at = $6
         WHERE id = $1 AND status = 'running' RETURNING id
@@ -194,16 +220,24 @@ async def finish(
         None if result is None else json.dumps(result),
         now,
     )
-    if ended is None:
-        current = await conn.fetchval("SELECT status FROM runs WHERE id = $1", run_id)
-        if current is None:
-            raise RunNotFound(str(run_id))
-        raise RunRefused("ended", [f"the run {run_id} is {current}; only a running run can be finished"])
 
 
 async def cancel(conn: asyncpg.Connection, run_id: int, now: datetime) -> str:
     """Cancelled, and what it was: a running run is marked so, but the runner's process is not stopped from here."""
-    row = await conn.fetchrow(
+    async with conn.transaction():
+        row = await _cancel(conn, run_id, now)
+        if row is not None:
+            await questions.settle(conn, run_id, completed=False)
+    if row is not None:
+        return row["status"]
+    current = await conn.fetchval("SELECT status FROM runs WHERE id = $1", run_id)
+    if current is None:
+        raise RunNotFound(str(run_id))
+    raise RunRefused("ended", [f"the run {run_id} is already {current}"])
+
+
+async def _cancel(conn: asyncpg.Connection, run_id: int, now: datetime) -> asyncpg.Record | None:
+    return await conn.fetchrow(
         """
         UPDATE runs r SET status = 'cancelled', reason = 'cancelled by the operator', finished_at = $2
         FROM runs prior WHERE r.id = $1 AND prior.id = r.id AND r.status IN ('queued', 'running')
@@ -212,12 +246,6 @@ async def cancel(conn: asyncpg.Connection, run_id: int, now: datetime) -> str:
         run_id,
         now,
     )
-    if row is not None:
-        return row["status"]
-    current = await conn.fetchval("SELECT status FROM runs WHERE id = $1", run_id)
-    if current is None:
-        raise RunNotFound(str(run_id))
-    raise RunRefused("ended", [f"the run {run_id} is already {current}"])
 
 
 async def sweep(conn: asyncpg.Connection, now: datetime, *, grace_minutes: int) -> tuple[int, int]:
@@ -245,12 +273,14 @@ async def sweep(conn: asyncpg.Connection, now: datetime, *, grace_minutes: int) 
         now,
         grace_minutes,
     )
+    for row in lost:
+        await questions.settle(conn, row["id"], completed=False)
     return len(expired), len(lost)
 
 
 _RUN = """
     r.id, r.automation_name, r.input, r.source, r.source_key, r.status, r.reason, r.skill_name, r.skill_revision,
-    r.summary, r.result, r.queued_at, r.started_at, r.finished_at
+    r.summary, r.result, r.queued_at, r.started_at, r.finished_at, r.tools
 """
 
 

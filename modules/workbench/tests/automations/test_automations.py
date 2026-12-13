@@ -18,6 +18,9 @@ FORBIDDEN = [
     "mcp__tc-alerts__create_alert_rule",
     "mcp__tc-automations__save_skill",
     "mcp__tc-automations__save_automation",
+    "mcp__tc-strategies__save_strategy",
+    "mcp__tc-strategies__run_backtest",
+    "mcp__tc-strategies__label_strategy",
     "Bash",
 ]
 
@@ -35,6 +38,27 @@ def test_a_profile_naming_a_forbidden_tool_is_refused_naming_it(tool: str) -> No
 
 def test_a_profile_of_reads_drawings_a_saved_artifact_and_the_web_is_accepted() -> None:
     assert check(automation()) == []
+
+
+RESEARCH = ("mcp__tc-strategies__automation_save_strategy", "mcp__tc-strategies__automation_run_backtest")
+
+
+def test_a_backtest_profile_of_research_tools_questions_and_a_saved_artifact_is_accepted() -> None:
+    tools = (*RESEARCH, "mcp__tc-strategies__read_strategy", "mcp__tc-automations__leave_questions",
+             "mcp__tc-automations__read_operator_input", "mcp__tc-automations__save_artifact")
+
+    assert check(automation(tools=tools)) == []
+
+
+def test_a_research_tool_beside_the_web_is_refused_naming_both() -> None:
+    reasons = check(automation(tools=("WebFetch", RESEARCH[0], "mcp__tc-automations__save_artifact")))
+
+    assert reasons == [f"tools: WebFetch, {RESEARCH[0]} — a run that writes strategies is not given the web"]
+
+
+@pytest.mark.parametrize(("turns", "refused"), [(80, False), (400, False), (0, True), (1000, True)])
+def test_the_turn_limit_is_between_1_and_400(turns: int, refused: bool) -> None:
+    assert check(automation(max_turns=turns)) == (["max_turns: between 1 and 400"] if refused else [])
 
 
 def test_a_schedule_of_bad_times_and_days_is_refused_field_by_field() -> None:
