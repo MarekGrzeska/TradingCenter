@@ -7,8 +7,10 @@ wyjście awaryjne na koncie live, nigdy zlecenie.
 
 ### Requirement: Odczyt kont tylko na pierwszym planie, rzadziej niż terminal
 
-Zakładka Konto MUST pokazywać konta demo, kapitał, depozyt i otwarte pozycje z wynikiem. Konto live MUST być
-pokazywane osobno, jeśli aplikacja została zbudowana z jego adresem. Odpytywanie MUST odbywać się tylko wtedy, gdy
+Zakładka Konto MUST pokazywać konta demo, kapitał, depozyt i otwarte pozycje z wynikiem. Wszystkie konta loginu live
+MUST być pokazywane osobno, jeśli aplikacja została zbudowana z adresem gatewaya live, z kontem, na którym system
+handluje, oznaczonym tekstem; pozycje i zlecenia MUST być pokazywane dla jednego konta live naraz — domyślnie
+handlowanego, po dotknięciu innego tego innego, jako tylko podgląd (`live-accounts-read-all`). Odpytywanie MUST odbywać się tylko wtedy, gdy
 zakładka jest widoczna i aplikacja jest na pierwszym planie, nie częściej niż co 10 sekund. Przeciągnięcie listy
 w dół MUST odczytać od razu.
 
@@ -17,11 +19,17 @@ w dół MUST odczytać od razu.
 - **WHEN** aplikacja jest w tle albo otwarta jest inna zakładka
 - **THEN** aplikacja nie wysyła żadnego żądania do gatewaya
 
+#### Scenario: Podgląd innego konta live
+
+- **WHEN** operator dotyka konta live, na którym system nie handluje
+- **THEN** aplikacja pokazuje pozycje i zlecenia tego konta z informacją, że system nim nie handluje
+- **AND** nie oferuje zamknięcia wszystkiego
+
 ### Requirement: Telefon nie składa zleceń
 
 Aplikacja MUST NOT oferować otwarcia, zmiany ani zamknięcia pojedynczej pozycji i MUST NOT składać zleceń na żadnym
 koncie. Zapisami w aplikacji MUST być tylko dwie akcje: przełączenie aktywnego konta demo i zamknięcie wszystkiego
-na koncie live. Zlecenia pozostają domeną agenta i zespołów, w granicach gatewaya.
+na koncie live, na którym system handluje — oferowane tylko przy podglądzie tego konta. Zlecenia pozostają domeną agenta i zespołów, w granicach gatewaya.
 
 #### Scenario: Szukanie przycisku kupna
 

@@ -1,5 +1,6 @@
-// Konto: demo accounts and, where the build knows it, the live one. Read-only beside two writes, each behind Face ID:
-// switching the active demo account, and closing everything on live. There is no order, and no way to close one position.
+// Konto: every live account first, where the build knows the live gateway, then the demo accounts. Read-only beside two
+// writes, each behind Face ID: switching the active demo account, and closing everything on the live account this system
+// trades. There is no order, and no way to close one position.
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
@@ -7,7 +8,7 @@ import { classify } from "../api/http.ts";
 import { AccountCard, CloseAllSheet, OrderRow, PositionRow } from "../accounts/AccountViews.tsx";
 import type { CloseAllItem } from "../accounts/api.ts";
 import { guardedWrite, WriteBlocked, type Authenticate } from "../access/guard.ts";
-import { useDemoAccounts, useLiveAccount } from "../accounts/useAccounts.ts";
+import { useDemoAccounts, useLiveAccounts } from "../accounts/useAccounts.ts";
 import { Body, Button, Card, Heading, Loading, Page, Problem } from "../components/ui.tsx";
 import { cachedAt, isNetworkError, writeErrorText } from "../query.ts";
 import { t } from "../strings.ts";
@@ -17,7 +18,8 @@ export function AccountScreen({ authenticate }: { authenticate?: Authenticate })
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const demo = useDemoAccounts(selected);
-  const live = useLiveAccount();
+  const [liveViewing, setLiveViewing] = useState<string | null>(null);
+  const live = useLiveAccounts(liveViewing);
   const [note, setNote] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const [working, setWorking] = useState(false);
@@ -66,6 +68,9 @@ export function AccountScreen({ authenticate }: { authenticate?: Authenticate })
   const stale = cachedAt(demo.accounts);
   const livePositions = live.positions.data ?? [];
   const liveOrders = live.orders.data ?? [];
+  const liveAccounts = live.accounts.data ?? [];
+  const liveTraded = liveAccounts.find((a) => a.active) ?? null;
+  const liveViewed = liveViewing === null ? liveTraded : (liveAccounts.find((a) => a.id === liveViewing) ?? null);
 
   return (
     <Page style={{ padding: 0 }}>
@@ -74,6 +79,43 @@ export function AccountScreen({ authenticate }: { authenticate?: Authenticate })
         {stale !== null ? <Body muted>{t.offline.cached(new Date(stale).toLocaleTimeString("pl-PL"))}</Body> : null}
         {demo.accounts.isError && stale === null ? <Problem kind={classify(demo.accounts.error)} onRetry={() => void demo.accounts.refetch()} /> : null}
         {note !== null ? <Body>{note}</Body> : null}
+
+        {live.api !== null ? (
+          <>
+            <Text style={{ ...type.kicker, color: colors.down }}>LIVE · PRAWDZIWE PIENIĄDZE</Text>
+            {live.accounts.isError ? <Problem kind={classify(live.accounts.error)} onRetry={() => void live.accounts.refetch()} /> : null}
+            {liveAccounts.map((account) => (
+              <AccountCard
+                key={account.id}
+                account={account}
+                activeLabel="system może tu handlować"
+                selected={liveViewed?.id === account.id}
+                onSelect={() => setLiveViewing(account.active ? null : account.id)}
+              />
+            ))}
+            <Card>
+              <Text style={{ ...type.heading, color: colors.text }}>Pozycje i zlecenia{liveViewed === null ? "" : ` · ${liveViewed.name}`}</Text>
+              {liveViewing !== null ? <Body muted>Tylko podgląd — system nie może handlować na tym koncie.</Body> : null}
+              {livePositions.length + liveOrders.length === 0 ? <Body muted>Brak pozycji i zleceń oczekujących.</Body> : null}
+              {livePositions.map((p) => (
+                <PositionRow key={p.id} position={p} />
+              ))}
+              {liveOrders.map((o) => (
+                <OrderRow key={o.id} order={o} />
+              ))}
+            </Card>
+            {liveViewing === null ? (
+              <View>
+                <Button
+                  label="Zamknij wszystko"
+                  tone="danger"
+                  disabled={offline || livePositions.length + liveOrders.length === 0}
+                  onPress={() => setSheet(true)}
+                />
+              </View>
+            ) : null}
+          </>
+        ) : null}
 
         <Text style={{ ...type.kicker, color: colors.muted }}>DEMO</Text>
         {(demo.accounts.data ?? []).map((account) => (
@@ -93,36 +135,8 @@ export function AccountScreen({ authenticate }: { authenticate?: Authenticate })
             <PositionRow key={p.id} position={p} />
           ))}
         </Card>
-
-        {live.api !== null ? (
-          <>
-            <Text style={{ ...type.kicker, color: colors.down }}>LIVE · PRAWDZIWE PIENIĄDZE</Text>
-            {live.accounts.isError ? <Problem kind={classify(live.accounts.error)} onRetry={() => void live.accounts.refetch()} /> : null}
-            {(live.accounts.data ?? []).map((account) => (
-              <AccountCard key={account.id} account={account} />
-            ))}
-            <Card>
-              <Text style={{ ...type.heading, color: colors.text }}>Pozycje i zlecenia</Text>
-              {livePositions.length + liveOrders.length === 0 ? <Body muted>Brak pozycji i zleceń oczekujących.</Body> : null}
-              {livePositions.map((p) => (
-                <PositionRow key={p.id} position={p} />
-              ))}
-              {liveOrders.map((o) => (
-                <OrderRow key={o.id} order={o} />
-              ))}
-            </Card>
-            <View>
-              <Button
-                label="Zamknij wszystko"
-                tone="danger"
-                disabled={offline || livePositions.length + liveOrders.length === 0}
-                onPress={() => setSheet(true)}
-              />
-            </View>
-          </>
-        ) : null}
       </ScrollView>
-      <CloseAllSheet visible={sheet} positions={livePositions} orders={liveOrders} result={result} working={working} message={sheetMessage} onConfirm={() => void closeAll()} onClose={closeSheet} />
+      <CloseAllSheet visible={sheet} accountName={liveTraded?.name ?? null} positions={livePositions} orders={liveOrders} result={result} working={working} message={sheetMessage} onConfirm={() => void closeAll()} onClose={closeSheet} />
     </Page>
   );
 }

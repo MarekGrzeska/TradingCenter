@@ -7,13 +7,13 @@ import { formatMoney, formatPnl } from "./format.ts";
 
 const pnlColor = (value: number | null) => (value === null || value === 0 ? colors.muted : value > 0 ? colors.up : colors.down);
 
-export function AccountCard({ account, selected, onSelect, onActivate, canWrite }: { account: Account; selected?: boolean; onSelect?(): void; onActivate?(): void; canWrite?: boolean }) {
+export function AccountCard({ account, selected, onSelect, onActivate, canWrite, activeLabel = "aktywne" }: { account: Account; selected?: boolean; onSelect?(): void; onActivate?(): void; canWrite?: boolean; activeLabel?: string }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Konto ${account.name}`} onPress={onSelect} disabled={onSelect === undefined}>
       <Card style={selected ? { borderWidth: 1, borderColor: colors.accent } : undefined}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <Text style={{ ...type.heading, color: colors.text }}>{account.name}</Text>
-          {account.active ? <Text style={{ ...type.kicker, color: colors.accent }}>aktywne</Text> : null}
+          {account.active ? <Text style={{ ...type.kicker, color: colors.accent }}>{activeLabel}</Text> : null}
         </View>
         <Text style={{ ...type.number, color: colors.text }}>{formatMoney(account.balance, account.currency)}</Text>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -58,6 +58,7 @@ const outcome = (item: CloseAllItem): { text: string; color: string } =>
 /** The question before closing everything on the live account, and afterwards what happened to each item. */
 export function CloseAllSheet({
   visible,
+  accountName,
   positions,
   orders,
   result,
@@ -67,6 +68,8 @@ export function CloseAllSheet({
   onClose,
 }: {
   visible: boolean;
+  /** The traded live account, named so that with several live accounts on screen there is no doubt which one closes. */
+  accountName: string | null;
   positions: Position[];
   orders: WorkingOrder[];
   result: CloseAllItem[] | null;
@@ -79,7 +82,7 @@ export function CloseAllSheet({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.6)" }}>
         <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: space.l, gap: space.m, maxHeight: "85%" }}>
-          <Text style={{ ...type.kicker, color: colors.down }}>PRAWDZIWE PIENIĄDZE · KONTO LIVE</Text>
+          <Text style={{ ...type.kicker, color: colors.down }}>PRAWDZIWE PIENIĄDZE · KONTO LIVE{accountName === null ? "" : ` ${accountName}`}</Text>
           {result === null ? (
             <>
               <Text style={{ ...type.heading, color: colors.text }}>

@@ -35,16 +35,20 @@ class SessionPool:
             self._settings, gate=self._gate, login_gate=self._login_gate, account_id=account_id
         )
 
-    async def for_account(self, account_id: str) -> CapitalAdapter:
+    async def for_account(self, account_id: str, *, read: bool = False) -> CapitalAdapter:
         """The session standing on `account_id`. An id the provider does not list is refused before any
-        login: falling back to the active account would put the caller's order on somebody else's."""
+        login: falling back to the active account would put the caller's order on somebody else's.
+
+        On the live account only a `read` may stand on another account of the login; every write stays on the pinned one.
+        """
         if self._pinned is not None:
-            if account_id != self._pinned:
+            if account_id == self._pinned:
+                return self.default
+            if not read:
                 raise GatewayError(
                     f"refused: this process trades only the live account {self._pinned}, not {account_id}",
                     status_code=400,
                 )
-            return self.default
         # Outside the lock: a pooled account must not queue behind another account's first login.
         if (adapter := self._by_account.get(account_id)) is not None:
             return adapter

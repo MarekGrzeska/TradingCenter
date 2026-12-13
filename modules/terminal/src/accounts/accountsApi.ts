@@ -90,7 +90,7 @@ const mapStatus = statusMapper({ 403: "refused", 404: "not-found", 422: "refused
 /** The gateway's name for "act on this account"; absent, it acts on the active one. */
 const ACCOUNT_HEADER = "X-Capital-Account";
 
-function onAccount(accountId: string | null | undefined): Record<string, string> {
+export function onAccount(accountId: string | null | undefined): Record<string, string> {
   return accountId ? { [ACCOUNT_HEADER]: accountId } : {};
 }
 

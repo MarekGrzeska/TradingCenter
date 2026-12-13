@@ -89,14 +89,15 @@ export interface DemoApi {
   switchActive(accountId: string, signal: AbortSignal): Promise<Account>;
 }
 
+const onAccount = (accountId?: string | null) => (accountId ? { "X-Capital-Account": accountId } : undefined);
+
 export function createDemoApi(http: Http): DemoApi {
   return {
     async accounts(signal) {
       return (await http.json<RawAccount[]>("/accounts", { signal })).map(account);
     },
     async positions(signal, accountId) {
-      const headers = accountId ? { "X-Capital-Account": accountId } : undefined;
-      return (await http.json<RawPosition[]>("/positions", { signal, headers })).map(position);
+      return (await http.json<RawPosition[]>("/positions", { signal, headers: onAccount(accountId) })).map(position);
     },
     async switchActive(accountId, signal) {
       return account(await http.json<RawAccount>("/accounts/active", { method: "PUT", body: { account_id: accountId }, signal }));
@@ -105,23 +106,25 @@ export function createDemoApi(http: Http): DemoApi {
 }
 
 export interface LiveApi {
+  /** Every account of the live login; `active` marks the one this system trades. */
   accounts(signal: AbortSignal): Promise<Account[]>;
-  positions(signal: AbortSignal): Promise<Position[]>;
-  workingOrders(signal: AbortSignal): Promise<WorkingOrder[]>;
-  /** Every position closed and every working order cancelled, each with its own outcome. */
+  /** Of `accountId`, or of the traded account. Reading another never moves the one orders land on. */
+  positions(signal: AbortSignal, accountId?: string | null): Promise<Position[]>;
+  workingOrders(signal: AbortSignal, accountId?: string | null): Promise<WorkingOrder[]>;
+  /** On the traded account only: every position closed and every working order cancelled, each with its own outcome. */
   closeAll(signal: AbortSignal): Promise<CloseAllItem[]>;
 }
 
 export function createLiveApi(http: Http): LiveApi {
   return {
     async accounts(signal) {
-      return (await http.json<RawAccount[]>("/accounts", { signal })).map(account);
+      return (await http.json<RawAccount[]>("/accounts?all=true", { signal })).map(account);
     },
-    async positions(signal) {
-      return (await http.json<RawPosition[]>("/positions", { signal })).map(position);
+    async positions(signal, accountId) {
+      return (await http.json<RawPosition[]>("/positions", { signal, headers: onAccount(accountId) })).map(position);
     },
-    async workingOrders(signal) {
-      return (await http.json<RawWorkingOrder[]>("/working-orders", { signal })).map((o) => ({
+    async workingOrders(signal, accountId) {
+      return (await http.json<RawWorkingOrder[]>("/working-orders", { signal, headers: onAccount(accountId) })).map((o) => ({
         id: o.id,
         symbol: o.symbol,
         direction: o.direction,

@@ -10,9 +10,13 @@ function fakeLive(outcome: CloseAllItem[]) {
     async listAccounts() {
       return [
         { id: "L1", name: "Live", currency: "USD", balance: 1000, available: 900, pnl: 3, active: true },
+        { id: "L2", name: "Savings", currency: "PLN", balance: 500, available: 500, pnl: 0, active: false },
       ];
     },
-    async listPositions() {
+    async listPositions(_signal, accountId) {
+      if (accountId === "L2") {
+        return [{ id: "s1", symbol: "GOLD", direction: "SELL", size: 1, openLevel: 2000, pnl: -4, currency: "PLN" }];
+      }
       return Array.from({ length: state.positions }, (_, i) => ({
         id: `p${i + 1}`,
         symbol: "US100",
@@ -56,7 +60,23 @@ describe("LiveAccountSection", () => {
 
     expect(state.closed).toBe(1);
     expect(await screen.findByText(/position p1 \(US100\): CLOSED/)).toBeInTheDocument();
-    expect(await screen.findByText("nothing open on the live account")).toBeInTheDocument();
+    expect(await screen.findByText("nothing open on this live account")).toBeInTheDocument();
+  });
+
+  it("shows another live account's positions read only, with no way to close them", async () => {
+    // `terminal-accounts` spec, "Operator podgląda inne konto realne"
+    const user = userEvent.setup();
+    const { api } = fakeLive(CLOSED);
+    render(<LiveAccountSection api={api} pollMs={5000} />);
+    await screen.findAllByText("US100");
+    expect(screen.getByText("this system may trade here")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Savings" }));
+
+    expect(await screen.findByText("GOLD")).toBeInTheDocument();
+    expect(screen.queryByText("US100")).not.toBeInTheDocument();
+    expect(screen.getByText(/this system may not trade on this account/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close everything" })).not.toBeInTheDocument();
   });
 
   it("sends nothing when the operator backs out", async () => {

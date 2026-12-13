@@ -1,12 +1,13 @@
 /**
- * The live account, read from the live account's own `capital-gateway` process (`capital-live-account`): one account,
- * its positions and working orders, and one write — close everything. Nothing else of the account is offered here;
- * orders on real money come from the operator's tools and the teams, held to the gateway's limits.
+ * The live accounts, read from the live account's own `capital-gateway` process (`capital-live-account`): every account
+ * of the live login and the positions and working orders of any one of them, and one write — close everything on the one
+ * account this system trades. Orders on real money come from the operator's tools and the teams, held to the gateway's
+ * limits.
  */
 
 import { noIdentity, type Identity } from "../auth/identity";
 import { jsonClient, statusMapper } from "../data/http";
-import type { AccountPosition, DemoAccount } from "./accountsApi";
+import { onAccount, type AccountPosition, type DemoAccount } from "./accountsApi";
 
 export interface LiveWorkingOrder {
   id: string;
@@ -27,10 +28,12 @@ export interface CloseAllItem {
 }
 
 export interface LiveAccountApi {
+  /** Every account of the live login; `active` marks the one this system trades. */
   listAccounts(signal: AbortSignal): Promise<DemoAccount[]>;
-  listPositions(signal: AbortSignal): Promise<AccountPosition[]>;
-  listWorkingOrders(signal: AbortSignal): Promise<LiveWorkingOrder[]>;
-  /** Every position closed and every working order cancelled, each with its own outcome. */
+  /** Of `accountId`, or of the traded account. Reading another never moves the one orders land on. */
+  listPositions(signal: AbortSignal, accountId?: string | null): Promise<AccountPosition[]>;
+  listWorkingOrders(signal: AbortSignal, accountId?: string | null): Promise<LiveWorkingOrder[]>;
+  /** On the traded account only: every position closed and every working order cancelled, each with its own outcome. */
   closeAll(signal: AbortSignal): Promise<CloseAllItem[]>;
 }
 
@@ -80,7 +83,7 @@ export function createLiveAccountApi(httpBase: string, identity: Identity = noId
 
   return {
     async listAccounts(signal) {
-      const raw = await http.json<RawAccount[]>(`${httpBase}/accounts`, { signal });
+      const raw = await http.json<RawAccount[]>(`${httpBase}/accounts?all=true`, { signal });
       return raw.map((account) => ({
         id: account.id,
         name: account.name,
@@ -92,8 +95,11 @@ export function createLiveAccountApi(httpBase: string, identity: Identity = noId
       }));
     },
 
-    async listPositions(signal) {
-      const raw = await http.json<RawPosition[]>(`${httpBase}/positions`, { signal });
+    async listPositions(signal, accountId) {
+      const raw = await http.json<RawPosition[]>(`${httpBase}/positions`, {
+        signal,
+        headers: onAccount(accountId),
+      });
       return raw.map((position) => ({
         id: position.id,
         symbol: position.symbol,
@@ -105,8 +111,11 @@ export function createLiveAccountApi(httpBase: string, identity: Identity = noId
       }));
     },
 
-    async listWorkingOrders(signal) {
-      const raw = await http.json<RawWorkingOrder[]>(`${httpBase}/working-orders`, { signal });
+    async listWorkingOrders(signal, accountId) {
+      const raw = await http.json<RawWorkingOrder[]>(`${httpBase}/working-orders`, {
+        signal,
+        headers: onAccount(accountId),
+      });
       return raw.map((order) => ({
         id: order.id,
         symbol: order.symbol,
