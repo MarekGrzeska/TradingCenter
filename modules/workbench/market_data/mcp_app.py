@@ -27,18 +27,36 @@ __all__ = [
     "ToolSurfaceAddress",
     "build_mcp_app",
     "build_server",
+    "build_team_server",
     "tool_surface_session",
 ]
 
 INSTRUCTIONS = (
-    "Read-only tools over this archive's candles and indicator catalogue. No tool here "
-    "changes state: starting collection on a pair, or deleting one, happens in the "
-    "terminal, never through this server."
+    "Tools over this archive's candles and indicator catalogue. Every tool reads, except "
+    "track_pairs, which starts collecting a pair when the operator asks for it. Stopping "
+    "or deleting a pair happens in the terminal, never through this server."
+)
+
+TEAM_INSTRUCTIONS = (
+    "Read-only tools over this archive's candles and indicator catalogue. Which pairs are "
+    "collected is the operator's decision, taken in the terminal or the conversation."
 )
 
 
 def build_server(app) -> FastMCP:
     return _build("market-data", INSTRUCTIONS, lambda mcp: tools.register(mcp, ToolContext(app=app)))
+
+
+def build_team_server(app) -> FastMCP:
+    """What a team reads: everything but starting collection — a schedule would spend the provider's shared request
+    budget on history fills nobody asked for (`market-data-tools`, "Zespoły nie rozpoczynają zbierania")."""
+
+    def register(mcp: FastMCP) -> None:
+        tools.register(mcp, ToolContext(app=app))
+        for name in tools.WRITING_TOOLS:
+            mcp.remove_tool(name)
+
+    return _build("market-data", TEAM_INSTRUCTIONS, register)
 
 
 def build_mcp_app(app) -> tuple[FastMCP, ASGIApp]:
