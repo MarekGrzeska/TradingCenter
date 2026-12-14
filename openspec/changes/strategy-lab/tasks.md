@@ -59,8 +59,8 @@ workbencha nie dostaje narzędzi pytań; test listy narzędzi rozmowy pilnuje, �
 
 ## 9. Laboratorium jako dane
 
-- [ ] 9.1 Wdrożenie grup 2–8; `deploy-watch`
-- [ ] 9.2 Skill `lab-koncepcje`, rewizja 2: `read_operator_input` i `leave_questions` zamiast notatki
+- [x] 9.1 Wdrożenie grup 2–8; `deploy-watch`
+- [x] 9.2 Skill `lab-koncepcje`, rewizja 2: `read_operator_input` i `leave_questions` zamiast notatki
 - [ ] 9.3 Skill `lab-backtesty`: czyta artefakt „Koncepcje”, protokół badań, budżet nocy, klasyfikacja według zatwierdzonych progów, format artefaktu „Strategie i wyniki”, aktualizacja rejestru, pytania
 - [ ] 9.4 Automatyzacja `lab-backtesty` (profil bez sieci, limit tur z pomiaru pilota); reguła alertu: `lab-koncepcje` zakończona powodzeniem → uruchom `lab-backtesty`; reguła push po `lab-backtesty`
 - [ ] 9.5 Próba ręczna: jeden bieg każdej automatyzacji uruchomiony z terminala, przegląd obu artefaktów i strategii w grupie `Laboratorium`
