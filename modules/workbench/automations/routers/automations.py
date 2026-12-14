@@ -43,11 +43,16 @@ async def list_automations(request: Request) -> AutomationsOut:
 
 @router.get("/automations/{name}", response_model=AutomationOut, responses=REFUSALS)
 async def read_automation(request: Request, name: str = NAME) -> AutomationOut:
+    state = request.app.state
     async with pool(request).acquire() as conn:
         try:
-            return automation_out(await automations.read(conn, name), None)
+            found = await automations.read(conn, name)
         except automations.AutomationNotFound:
             raise not_found(f"the automation {name}") from None
+        counts = await questions.open_counts(
+            conn, now=clock(state), valid_days=state.settings.question_valid_days, automation=name
+        )
+    return automation_out(found, None, counts.get(name, 0))
 
 
 @router.put(

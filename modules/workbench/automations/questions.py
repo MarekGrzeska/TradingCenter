@@ -64,6 +64,8 @@ def check_draft(index: int, draft: Draft) -> list[str]:
     for i, option in enumerate(draft.options):
         if not 1 <= len(option.strip()) <= MAX_OPTION:
             reasons.append(f"{at}.options[{i}]: 1 to {MAX_OPTION} characters")
+        elif option.strip() in (o.strip() for o in draft.options[:i]):
+            reasons.append(f"{at}.options[{i}]: the same as an earlier option")
     if not draft.default_answer.strip():
         reasons.append(f"{at}.default_answer: say what the run will do if the operator does not answer")
     elif len(draft.default_answer) > MAX_DEFAULT:
@@ -158,6 +160,8 @@ async def leave(conn: asyncpg.Connection, run_id: int, drafts: list[Draft], *, c
         raise QuestionRefused(reasons)
     async with conn.transaction():
         grant = await granted(conn, run_id, LEAVE_TOOL)
+        # FOR SHARE in `granted` lets two calls of one run count the same `already`; this makes them take turns.
+        await conn.execute("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", run_id)
         already = await conn.fetchval("SELECT count(*) FROM questions WHERE run_id = $1", run_id)
         if (problem := over_ceiling(int(already or 0), len(drafts), ceiling)) is not None:
             raise QuestionRefused([problem])
@@ -286,7 +290,8 @@ async def answer(
 
 async def add_hint(conn: asyncpg.Connection, automation: str, text: str, *, via: Via) -> asyncpg.Record:
     async with conn.transaction():
-        automation_id = await conn.fetchval("SELECT id FROM automations WHERE name = $1 FOR SHARE", automation)
+        # FOR UPDATE, not SHARE: two hints at once would both count the same pending ones and pass the ceiling.
+        automation_id = await conn.fetchval("SELECT id FROM automations WHERE name = $1 FOR UPDATE", automation)
         if automation_id is None:
             raise QuestionRefused([f"automation: there is no automation {automation}"])
         pending = await conn.fetchval(
@@ -315,8 +320,13 @@ async def delete_hint(conn: asyncpg.Connection, hint_id: int) -> None:
 
 
 async def withdraw(conn: asyncpg.Connection, automation: str) -> None:
-    """With the automation: its open questions take no answer any more."""
-    await conn.execute("UPDATE questions SET state = 'withdrawn' WHERE automation_name = $1 AND state = 'open'", automation)
+    """With the automation: nothing of it waits for a run any more, so a later automation of the same name inherits no
+    answer."""
+    await conn.execute(
+        "UPDATE questions SET state = 'withdrawn', taken_by_run = NULL WHERE automation_name = $1 AND NOT delivered "
+        "AND state <> 'withdrawn'",
+        automation,
+    )
 
 
 # -------------------------------------------------------------------------------------------------------------- reading
@@ -368,14 +378,18 @@ async def pending_hints(conn: asyncpg.Connection, automation: str | None = None)
     )
 
 
-async def open_counts(conn: asyncpg.Connection, *, now: datetime, valid_days: int) -> dict[str, int]:
-    """Open questions by automation, for the list: a scan of the pending ones only (`questions_pending`)."""
+async def open_counts(
+    conn: asyncpg.Connection, *, now: datetime, valid_days: int, automation: str | None = None
+) -> dict[str, int]:
+    """Open questions by automation, or of one: a scan of the pending ones only (`questions_pending`)."""
     rows = await conn.fetch(
         """
         SELECT automation_name, count(*) AS n FROM questions
         WHERE NOT delivered AND state <> 'withdrawn' AND state = 'open' AND created_at > $1
+          AND ($2::text IS NULL OR automation_name = $2)
         GROUP BY automation_name
         """,
         now - timedelta(days=valid_days),
+        automation,
     )
     return {row["automation_name"]: row["n"] for row in rows}

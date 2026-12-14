@@ -23,8 +23,6 @@ from .authoring import Labelled, LabelsResult, SaveResult, _check
 from .running import WAIT_SECONDS, RunResult, _headline
 
 TOOLS = ("automation_save_strategy", "automation_run_backtest", "automation_label_strategy")
-# What a run may never set: a status that would read as a decision to trade.
-OPERATORS_STATUSES = frozenset({"demo", "live"})
 
 
 def _runs(ctx: ToolContext) -> AutomationRuns:
@@ -42,7 +40,7 @@ async def _granted(ctx: ToolContext, run_id: int, tool: str) -> Grant:
 
 
 def _status_refused(status: str | None) -> None:
-    if status in OPERATORS_STATUSES:
+    if status in store.OPERATORS_STATUSES:
         raise refusal(f"a run may not set the status `{status}`: that is the operator's decision; nothing was changed")
 
 
@@ -65,11 +63,16 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
         birth = LabelChange(group, status, tags or [], [])
         if strategy_id is not None and based_on is None:
             raise refusal("pass based_on: the revision you read with read_strategy and changed")
+        if strategy_id is not None and not birth.empty:
+            raise refusal("group, status and tags are set at birth only; label a revised strategy with "
+                          "automation_label_strategy. Nothing was saved")
         if strategy_id is None and (problems := [] if birth.empty else labels.check(birth)):
             raise refusal("the labels cannot be set; nothing was saved", problems)
         checked, problems = await _check(ctx, document)
         if checked is None:
             raise refusal("the document is not a valid strategy; nothing was saved", problems)
+        # Asked again after the slow check, so a run ended meanwhile writes nothing.
+        grant = await _granted(ctx, run_id, "automation_save_strategy")
         run = store.AutomationRun(grant.run_id, grant.automation, ctx.state.settings.max_saves_per_automation_run)
         pool = ctx.state.pool
         try:
@@ -149,6 +152,9 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
                     f"strategy {strategy_id} was not created by the automation {grant.automation}; a run backtests "
                     "only its own automation's strategies, and nothing was queued"
                 )
+            if summary.status in store.OPERATORS_STATUSES:
+                raise refusal(f"strategy {strategy_id} is `{summary.status}`, the operator's decision; a run no "
+                              "longer backtests it, and nothing was queued")
             try:
                 request = RunIn.model_validate({
                     "strategy_id": strategy_id, "revision": found.n, "from": start, "to": end,
@@ -168,6 +174,8 @@ def register(mcp: FastMCP, ctx: ToolContext) -> None:
             except (BrokerCostsMissing, ArchiveUnavailable) as err:
                 raise refusal(f"the broker's costs or deposit cannot be read, and a run is never made without them: "
                               f"{err}; nothing was queued") from None
+            # Asked again after reading the broker, so a run ended meanwhile queues nothing.
+            grant = await _granted(ctx, run_id, "automation_run_backtest")
             async with conn.transaction():
                 await conn.execute(
                     "SELECT pg_advisory_xact_lock($1, $2)", store.RUN_BUDGET_LOCK_CLASS, grant.run_id % 2**31

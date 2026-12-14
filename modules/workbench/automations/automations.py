@@ -94,7 +94,7 @@ def check(draft: AutomationDraft) -> list[str]:
     for tool in outside(draft.tools):
         reasons.append(f"tools: {tool} is not one a run may be given")
     if collision := mixed(draft.tools):
-        reasons.append(f"tools: {', '.join(collision)} — a run that writes strategies is not given the web")
+        reasons.append(f"tools: {', '.join(collision)} — a run that writes strategies reads nothing strangers wrote")
     if not 1 <= draft.max_turns <= MAX_TURNS:
         reasons.append(f"max_turns: between 1 and {MAX_TURNS}")
     if not 1 <= draft.timeout_minutes <= MAX_TIMEOUT_MINUTES:

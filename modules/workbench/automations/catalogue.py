@@ -4,7 +4,8 @@ A tool is in this set because a run reads with it, draws with it, saves its resu
 — the research tools — writes and tests its own automation's strategies. Nothing that writes to an account, sends a
 message, runs or changes a team, writes an alert rule, a skill or an automation, or opens a shell is here, and a profile
 naming one is refused at save — so no automation can be given it, whatever its skill says. A profile with a research tool
-is given no web tool (`mixed`): what strangers wrote never meets a strategy write in one run.
+is given no tool that reads what strangers wrote — the web, posts, videos, prediction markets (`mixed`): such text never
+meets a strategy write in one run.
 """
 
 from __future__ import annotations
@@ -69,6 +70,10 @@ RESEARCH_TOOLS = frozenset(
     for tool in ("automation_save_strategy", "automation_run_backtest", "automation_label_strategy")
 )
 WEB_TOOLS = frozenset({"WebFetch", "WebSearch"})
+# Everything that hands a run what strangers wrote: the web, and the archives of posts, videos and prediction markets.
+STRANGER_TEXT = WEB_TOOLS | frozenset(
+    tool.name for tool in RUN_TOOLS if tool.surface in ("tc-social", "tc-youtube", "tc-polymarket")
+)
 
 
 def outside(tools: list[str]) -> list[str]:
@@ -77,7 +82,7 @@ def outside(tools: list[str]) -> list[str]:
 
 
 def mixed(tools: list[str]) -> list[str]:
-    """The research and web tools of `tools`, in the order named, when it has both; empty otherwise."""
-    if not (RESEARCH_TOOLS & set(tools) and WEB_TOOLS & set(tools)):
+    """The research tools of `tools` and those reading what strangers wrote, in the order named, when it has both."""
+    if not (RESEARCH_TOOLS & set(tools) and STRANGER_TEXT & set(tools)):
         return []
-    return [tool for tool in tools if tool in RESEARCH_TOOLS | WEB_TOOLS]
+    return [tool for tool in tools if tool in RESEARCH_TOOLS | STRANGER_TEXT]

@@ -67,7 +67,7 @@ function QuestionCard({ http, question, writable, onChanged }: { http: Http; que
         <View style={{ gap: space.s }}>
           {question.options.map((o, i) => (
             <Pressable
-              key={o}
+              key={i}
               accessibilityRole="radio"
               accessibilityLabel={o}
               accessibilityState={{ selected: option === i }}

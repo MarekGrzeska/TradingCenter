@@ -43,6 +43,18 @@ class AutomationRun:
 
 # Two-key advisory lock, class for an automation run's budget: two of its tool calls at once take turns.
 RUN_BUDGET_LOCK_CLASS = 8132
+# The statuses that read as a decision to trade: the operator's alone, and a strategy carrying one is out of a run's reach.
+OPERATORS_STATUSES = frozenset({"demo", "live"})
+
+
+def _runs_own(strategy_id: int, origin_automation: str | None, status: str, automation: str) -> str | None:
+    """Why a run of `automation` may not change this strategy; None when it may."""
+    if origin_automation != automation:
+        return (f"strategy {strategy_id} was not created by the automation {automation}; a run changes only its own "
+                "automation's strategies")
+    if status in OPERATORS_STATUSES:
+        return f"strategy {strategy_id} is `{status}`, the operator's decision; a run no longer changes it"
+    return None
 
 
 async def _within_budget(conn: Conn, run: AutomationRun) -> None:
@@ -95,10 +107,11 @@ async def create(
         )
         await _insert_revision(conn, strategy_id, 1, checked, author, run)
         if labels_at_birth is not None and not labels_at_birth.empty:
+            group = None if labels_at_birth.group is None else await _spelled(conn, labels_at_birth.group, [strategy_id])
             await conn.execute(
                 "UPDATE strategies SET label_group = $2, status = coalesce($3, status), tags = $4 WHERE id = $1",
                 strategy_id,
-                None if labels_at_birth.group is None else labels.group_name(labels_at_birth.group),
+                group,
                 labels_at_birth.status,
                 labels.tags_after([], labels_at_birth),
             )
@@ -122,16 +135,13 @@ async def save_revision(
     is the revision the change was made to; a different latest one is a `Conflict` (design D3)."""
     async with pool.acquire() as conn, conn.transaction():
         found = await conn.fetchrow(
-            "SELECT origin_automation FROM strategies WHERE id = $1 FOR UPDATE", strategy_id
+            "SELECT origin_automation, status FROM strategies WHERE id = $1 FOR UPDATE", strategy_id
         )
         if found is None:
             raise NotFound(strategy_id)
         if run is not None:
-            if found["origin_automation"] != run.automation:
-                raise NotTheRunsOwn(
-                    f"strategy {strategy_id} was not created by the automation {run.automation}; a run changes only its "
-                    "own automation's strategies"
-                )
+            if (why := _runs_own(strategy_id, found["origin_automation"], found["status"], run.automation)) is not None:
+                raise NotTheRunsOwn(why)
             await _within_budget(conn, run)
         # A save ends the draft, whether or not the content was new: the editor now shows what is saved.
         await conn.execute("DELETE FROM strategy_drafts WHERE strategy_id = $1", strategy_id)
@@ -285,6 +295,21 @@ async def groups_in_use(conn: Conn) -> list[tuple[str, int]]:
 GROUP_LOCK_CLASS = 8130
 
 
+async def _spelled(conn: Conn, group: str, relabelled: Sequence[int]) -> str | None:
+    """The spelling a group takes: one already in use but for the case wins, unless only `relabelled` carry it. Held to
+    the commit, so two writes of one group in two spellings take turns; the two-key form never meets the migration lock."""
+    name = labels.group_name(group)
+    if name is None:
+        return None
+    await conn.execute("SELECT pg_advisory_xact_lock($1, hashtext(lower($2)))", GROUP_LOCK_CLASS, name)
+    in_use: str | None = await conn.fetchval(
+        "SELECT label_group FROM strategies WHERE lower(label_group) = lower($1) AND id <> ALL($2::bigint[]) "
+        "AND archived_at IS NULL LIMIT 1",
+        name, list(relabelled),
+    )
+    return in_use or name
+
+
 class LabelsRefused(Exception):
     """Nothing was written: `missing` strategies do not exist, `problems` name the strategy and the rule it would break."""
 
@@ -305,32 +330,24 @@ async def set_labels(
     that automation created."""
     async with conn.transaction():
         rows = await conn.fetch(
-            "SELECT id, name, tags, origin_automation FROM strategies WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE",
+            "SELECT id, name, tags, origin_automation, status FROM strategies WHERE id = ANY($1::bigint[]) ORDER BY id "
+            "FOR UPDATE",
             list(strategy_ids),
         )
         found = {row["id"]: row for row in rows}
         missing = [i for i in strategy_ids if i not in found]
         if missing:
             raise LabelsRefused(missing, [])
-        if owner is not None and (others := [i for i, row in found.items() if row["origin_automation"] != owner]):
-            raise NotTheRunsOwn(
-                f"strategies {', '.join(map(str, others))} were not created by the automation {owner}; a run labels only "
-                "its own automation's strategies"
-            )
+        if owner is not None and (
+            refused := [why for i, row in found.items()
+                        if (why := _runs_own(i, row["origin_automation"], row["status"], owner)) is not None]
+        ):
+            raise NotTheRunsOwn("; ".join(refused))
         tags = {i: labels.tags_after(row["tags"], change) for i, row in found.items()}
         problems = [p for i, row in found.items() if (p := labels.too_many_tags(i, row["name"], tags[i])) is not None]
         if problems:
             raise LabelsRefused([], problems)
-        group = None if change.group is None else labels.group_name(change.group)
-        if group is not None:
-            # Held to the commit, so two writes of one group in two spellings at once take turns and the second sees the
-            # first. The two-key form never meets the package's one-key migration lock.
-            await conn.execute("SELECT pg_advisory_xact_lock($1, hashtext(lower($2)))", GROUP_LOCK_CLASS, group)
-            group = await conn.fetchval(
-                "SELECT label_group FROM strategies WHERE lower(label_group) = lower($1) AND id <> ALL($2::bigint[]) "
-                "AND archived_at IS NULL LIMIT 1",
-                group, list(strategy_ids),
-            ) or group
+        group = None if change.group is None else await _spelled(conn, change.group, strategy_ids)
         await conn.execute(
             "UPDATE strategies SET label_group = CASE WHEN $2 THEN $3 ELSE label_group END, "
             "status = coalesce($4, status) WHERE id = ANY($1::bigint[])",

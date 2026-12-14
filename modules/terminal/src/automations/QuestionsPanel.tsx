@@ -68,7 +68,7 @@ function QuestionCard({ api, question, onChanged }: { api: QuestionsApi; questio
       {editable && (
         <div className="space-y-1">
           {question.options.map((o, i) => (
-            <label key={o} className="flex items-center gap-2 text-sm text-ink">
+            <label key={i} className="flex items-center gap-2 text-sm text-ink">
               <input type="radio" name={`question-${question.id}`} checked={option === i} onChange={() => setOption(i)} />
               {o}
             </label>

@@ -24,9 +24,12 @@ def _q(text: str = "Który instrument?", options: tuple[str, ...] = ("złoto", "
 # ---------------------------------------------------------------------------------------------------------------- rules
 
 
-def test_a_question_without_a_default_answer_is_refused_at_its_place() -> None:
+def test_a_question_without_a_default_answer_or_with_one_option_twice_is_refused_at_its_place() -> None:
     assert questions.check_draft(2, _q(default="  ")) == [
         "questions[2].default_answer: say what the run will do if the operator does not answer"
+    ]
+    assert questions.check_draft(0, _q(options=("US100", "US100 ", "złoto"))) == [
+        "questions[0].options[1]: the same as an earlier option"
     ]
 
 
@@ -146,9 +149,10 @@ async def test_a_question_past_its_days_is_delivered_once_as_expired_and_refuses
 
 
 @pytest.mark.db
-async def test_deleting_the_automation_withdraws_its_open_questions_and_keeps_them_by_name(db) -> None:
+async def test_deleting_the_automation_withdraws_every_undelivered_question_answered_or_not(db) -> None:
     run_id = await running(db, tools=ASK)
-    await questions.leave(db, run_id, [_q(), _q()], ceiling=5)
+    [first, _] = await questions.leave(db, run_id, [_q(), _q()], ceiling=5)
+    await questions.answer(db, first, option=0, text=None, skip=False, via="ios", now=datetime.now(UTC), valid_days=7)
     await runs.finish(db, run_id, "completed", reason=None, summary=None, result=None, now=datetime.now(UTC))
 
     await automations.delete(db, "psv-us100")
@@ -199,6 +203,7 @@ async def test_the_iphone_app_answers_over_rest_and_the_list_counts_one_fewer(ap
     async with rest(app, pool, settings, "ios") as client:
         answered = await client.post(f"/questions/{qid}/answer", json={"option": 1})
         listed = await client.get("/automations")
+        one = await client.get("/automations/psv-us100")
 
     assert (answered.status_code, answered.json()["state"], answered.json()["answered_via"]) == (200, "answered", "ios")
-    assert listed.json()["automations"][0]["open_questions"] == 1
+    assert listed.json()["automations"][0]["open_questions"] == one.json()["open_questions"] == 1

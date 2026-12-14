@@ -96,7 +96,7 @@ async def test_a_run_changes_no_strategy_of_the_operators(pool) -> None:
     with pytest.raises(ToolError, match="was not created by the automation lab-backtesty"):
         await _call(app, "automation_save_strategy", document=strategy(name="inna"), strategy_id=theirs.strategy_id,
                     based_on=1)
-    with pytest.raises(ToolError, match="were not created by the automation lab-backtesty"):
+    with pytest.raises(ToolError, match="was not created by the automation lab-backtesty"):
         await _call(app, "automation_label_strategy", strategy_ids=[theirs.strategy_id], add_tags=["x"])
     with pytest.raises(ToolError, match="only its own automation's strategies"):
         await _call(app, "automation_run_backtest", strategy_id=theirs.strategy_id, **RANGE)
@@ -116,6 +116,33 @@ async def test_a_run_may_not_set_demo_and_its_status_stays(pool) -> None:
 
     async with pool.acquire() as conn:
         assert (await store.get_strategy(conn, saved["strategy_id"])).status == "new"
+
+
+@pytest.mark.db
+async def test_a_strategy_the_operator_made_live_is_out_of_the_runs_reach(pool) -> None:
+    app = _app(pool)
+    saved = await _call(app, "automation_save_strategy", document=strategy())
+    async with pool.acquire() as conn:
+        await conn.execute("UPDATE strategies SET status = 'live' WHERE id = $1", saved["strategy_id"])
+
+    with pytest.raises(ToolError, match="is `live`, the operator's decision"):
+        await _call(app, "automation_label_strategy", strategy_ids=[saved["strategy_id"]], status="rejected")
+    with pytest.raises(ToolError, match="is `live`, the operator's decision"):
+        await _call(app, "automation_save_strategy", document=strategy(name="inna"), strategy_id=saved["strategy_id"],
+                    based_on=1)
+
+    async with pool.acquire() as conn:
+        assert (await store.get_strategy(conn, saved["strategy_id"])).status == "live"
+
+
+@pytest.mark.db
+async def test_a_group_born_in_another_case_takes_the_spelling_in_use(pool) -> None:
+    app = _app(pool)
+    await _call(app, "automation_save_strategy", document=strategy(), group="Laboratorium")
+    second = await _call(app, "automation_save_strategy", document=strategy(name="druga"), group="laboratorium")
+
+    async with pool.acquire() as conn:
+        assert (await store.get_strategy(conn, second["strategy_id"])).group == "Laboratorium"
 
 
 @pytest.mark.db

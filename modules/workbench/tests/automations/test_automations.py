@@ -50,10 +50,11 @@ def test_a_backtest_profile_of_research_tools_questions_and_a_saved_artifact_is_
     assert check(automation(tools=tools)) == []
 
 
-def test_a_research_tool_beside_the_web_is_refused_naming_both() -> None:
-    reasons = check(automation(tools=("WebFetch", RESEARCH[0], "mcp__tc-automations__save_artifact")))
+@pytest.mark.parametrize("stranger", ["WebFetch", "mcp__tc-youtube__read_transcript", "mcp__tc-social__read_post"])
+def test_a_research_tool_beside_what_strangers_wrote_is_refused_naming_both(stranger: str) -> None:
+    reasons = check(automation(tools=(stranger, RESEARCH[0], "mcp__tc-automations__save_artifact")))
 
-    assert reasons == [f"tools: WebFetch, {RESEARCH[0]} — a run that writes strategies is not given the web"]
+    assert reasons == [f"tools: {stranger}, {RESEARCH[0]} — a run that writes strategies reads nothing strangers wrote"]
 
 
 @pytest.mark.parametrize(("turns", "refused"), [(80, False), (400, False), (0, True), (1000, True)])
