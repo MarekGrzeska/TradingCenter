@@ -273,9 +273,9 @@ def _answer_words(row) -> str:
     return " — ".join(chosen + ([row["answer_text"]] if row["answer_text"] else []))
 
 
-def _define(ctx: ToolContext, check: Callable[[Role], None], via: questions.Via) -> Definitions:
+def _define(ctx: ToolContext, check: Callable[[Role], None]) -> Definitions:
     """Every tool once, by name: its body, its description, its annotations. `check` is the one thing the two servers
-    do differently: the caller's role under `/mcp`, nothing for the conversation; `via` is what an answer records."""
+    do differently: the caller's role under `/mcp`, nothing for the conversation."""
     defined: Definitions = {}
 
     def valid_days() -> int:
@@ -475,7 +475,7 @@ def _define(ctx: ToolContext, check: Callable[[Role], None], via: questions.Via)
         async with ctx.state.pool.acquire() as conn:
             try:
                 row = await questions.answer(
-                    conn, question_id, option=option, text=answer_text, skip=skip, via=via, now=now,
+                    conn, question_id, option=option, text=answer_text, skip=skip, via="tools", now=now,
                     valid_days=valid_days(),
                 )
             except questions.QuestionNotFound:
@@ -497,7 +497,7 @@ def _define(ctx: ToolContext, check: Callable[[Role], None], via: questions.Via)
         check(Role.WRITER)
         async with ctx.state.pool.acquire() as conn:
             try:
-                row = await questions.add_hint(conn, automation, text, via=via)
+                row = await questions.add_hint(conn, automation, text, via="tools")
             except questions.QuestionRefused as err:
                 raise _refusal("the hint was not saved", err.reasons) from None
         return hint({**dict(row), "automation_name": automation})
@@ -669,10 +669,6 @@ CONVERSATION_TOOLS: dict[str, str] = {
     "run_automation": "run_automation",
     "list_automation_runs": "list_runs",
     "read_automation_run": "read_run",
-    "list_questions": "list_questions",
-    "answer_question": "answer_question",
-    "skip_question": "skip_question",
-    "save_hint": "save_hint",
 }
 
 
@@ -683,7 +679,7 @@ def _add(mcp: FastMCP, defined: Definitions, name: str, offered_as: str) -> None
 
 def register(mcp: FastMCP, ctx: ToolContext) -> None:
     """The surface under `/mcp`: every tool, each write checked against the caller's role."""
-    defined = _define(ctx, lambda role: require_in_tool(ctx.state.settings, role), "tools")
+    defined = _define(ctx, lambda role: require_in_tool(ctx.state.settings, role))
     for name in OPERATOR_TOOLS:
         _add(mcp, defined, name, name)
 
@@ -693,8 +689,8 @@ def _the_conversation(role: Role) -> None:
 
 
 def register_for_conversation(mcp: FastMCP, ctx: ToolContext) -> None:
-    """The conversation's surface: reading, creating, updating, deleting and running an automation, and recording the
-    operator's answers and hints when the operator says them."""
-    defined = _define(ctx, _the_conversation, "conversation")
+    """The conversation's surface: reading, creating, updating, deleting and running an automation. No question or hint:
+    the lab is Claude Code's alone (`strategy-lab`), and the conversation runs on OpenAI."""
+    defined = _define(ctx, _the_conversation)
     for offered_as, name in CONVERSATION_TOOLS.items():
         _add(mcp, defined, name, offered_as)

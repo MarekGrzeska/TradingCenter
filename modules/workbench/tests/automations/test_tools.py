@@ -28,7 +28,7 @@ async def test_the_conversation_writes_no_skill_or_artifact_deletes_only_an_auto
     assert names == {
         "list_skills", "read_skill", "list_artifacts", "read_artifact", "list_automations", "list_run_tools",
         "create_automation", "update_automation", "delete_automation", "run_automation", "list_automation_runs",
-        "read_automation_run", "list_questions", "answer_question", "skip_question", "save_hint",
+        "read_automation_run",
     }
 
 

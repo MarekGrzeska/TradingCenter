@@ -415,7 +415,7 @@ def artifact_page(
     )
 
 
-Via = Literal["terminal", "ios", "conversation", "tools"]
+Via = Literal["terminal", "ios", "tools"]
 
 
 class QuestionOut(BaseModel):

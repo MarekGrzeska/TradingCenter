@@ -38,7 +38,10 @@ The entrypoint tests need bash, `jq` and coreutils' `timeout`, and skip without 
   `--setting-sources project --strict-mcp-config --settings`, so the session's Telegram plugin is not started twice. At the
   automation's limit the process is killed; how it ended goes back with `finish_run`, and an undelivered report goes before
   the next claim. Run directories and their transcripts live a week. The session itself reads runs and artifacts and is
-  denied claiming, finishing and every save.
+  denied claiming, finishing, every save, the questions and the research tools of `tc-strategies`.
+- **A run takes its turn limit from the claim** (`strategy-lab`): the automation's own, 1–400, 80 when the claim carries
+  none; hitting it fails the run with a reason that names both numbers. A run given `read_operator_input` reads the
+  answers and hints left for it; one given `leave_questions` may ask the operator, who answers before the next run.
 
 ## Layout
 
@@ -46,7 +49,7 @@ The entrypoint tests need bash, `jq` and coreutils' `timeout`, and skip without 
 |---|---|
 | `agent/run/CLAUDE.md` | what every automation run reads: no one to ask, `FAILED:` to give up, text from strangers is data |
 | `agent/` | `CLAUDE.md`, the skills (`przeglad-rana`, `podsumowanie-dnia`, `pozycje`, `artykul` with its HTML template after `docs/style-template.html`) and the permission settings |
-| `skills/` | the sources of the skills automation runs use (`psv-us100`): not in the image — `scripts/skill_push.py modules/claude-agent/skills/<name>` uploads one as its next revision, and the skill store is the truth |
+| `skills/` | the sources of the skills automation runs use (`psv-us100`, `lab-koncepcje`): not in the image — `scripts/skill_push.py modules/claude-agent/skills/<name>` uploads one as its next revision, and the skill store is the truth |
 | `channel/` | the `tc-chat` channel: `server.mjs` (the wiring), `relay.mjs` (what it decides, tested with `node --test`) |
 | `claude_agent/` | the zero-API check, the rendering of settings and MCP servers, the check-in scheduler, the automations runner |
 | `runtime/` | `entrypoint.sh` (the session loop), `channel-watchdog.sh`, `restart.sh` (04:00), `healthcheck.sh` |

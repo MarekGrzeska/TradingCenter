@@ -44,7 +44,7 @@ def upgrade() -> None:
             answer_option   integer,
             answer_text     text,
             answered_at     timestamptz,
-            answered_via    text CHECK (answered_via IN ('terminal', 'ios', 'conversation', 'tools')),
+            answered_via    text CHECK (answered_via IN ('terminal', 'ios', 'tools')),
             taken_by_run    bigint REFERENCES runs (id),
             delivered       boolean NOT NULL DEFAULT false,
             created_at      timestamptz NOT NULL DEFAULT now()
@@ -63,7 +63,7 @@ def upgrade() -> None:
             id              bigserial PRIMARY KEY,
             automation_id   bigint NOT NULL REFERENCES automations (id) ON DELETE CASCADE,
             text            text NOT NULL,
-            given_via       text NOT NULL CHECK (given_via IN ('terminal', 'ios', 'conversation', 'tools')),
+            given_via       text NOT NULL CHECK (given_via IN ('terminal', 'ios', 'tools')),
             taken_by_run    bigint REFERENCES runs (id),
             delivered       boolean NOT NULL DEFAULT false,
             created_at      timestamptz NOT NULL DEFAULT now()

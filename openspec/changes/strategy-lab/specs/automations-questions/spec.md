@@ -41,7 +41,7 @@ Operator MUST móc odpowiedzieć na otwarte pytanie wybranym wariantem, własnym
 pytanie pominąć, co oznacza zgodę na odpowiedź domyślną. Odpowiedź bez wariantu i bez tekstu MUST zostać odrzucona.
 Odpowiedź i pominięcie MUST dać się zmienić, dopóki nie zostały utrwalone jako odebrane przez bieg. Po utrwaleniu
 zmiana MUST zostać odrzucona z numerem biegu, który odpowiedź odebrał. Pytanie MUST pamiętać, kiedy i skąd przyszła
-odpowiedź: z terminala, z aplikacji iOS, z rozmowy albo z narzędzi operatora.
+odpowiedź: z terminala, z aplikacji iOS albo z narzędzi operatora.
 
 #### Scenario: Odpowiedź wariantem
 
@@ -126,8 +126,8 @@ pytania i odpowiedzi MUST pozostać czytelne pod jej nazwą.
 
 `leave_questions` i `read_operator_input` MUST być przyjmowane wyłącznie od runnera, dla trwającego biegu, którego
 profil wymienia to narzędzie. Odpowiedź, pominięcie, zapis i usunięcie wskazówki MUST być przyjmowane przez kontrakt REST
-od roli działań operatora i przez narzędzia od roli piszących oraz od rozmowy operatora w procesie. Runner MUST NOT móc
-odpowiedzieć na pytanie ani zapisać wskazówki. Lista pytań MUST być dostępna każdemu, kto czyta pakiet, i MUST dać
+od roli działań operatora i przez narzędzia od roli piszących. Rozmowa workbencha MUST NOT dostać narzędzi pytań ani
+wskazówek. Runner MUST NOT móc odpowiedzieć na pytanie ani zapisać wskazówki. Lista pytań MUST być dostępna każdemu, kto czyta pakiet, i MUST dać
 się zawęzić po automatyzacji, biegu i stanie. Lista automatyzacji MUST nieść przy każdej liczbę otwartych pytań.
 
 #### Scenario: Aplikacja iOS odpowiada

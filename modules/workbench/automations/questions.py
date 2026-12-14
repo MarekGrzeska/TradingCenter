@@ -17,7 +17,7 @@ from typing import Literal
 
 import asyncpg
 
-Via = Literal["terminal", "ios", "conversation", "tools"]
+Via = Literal["terminal", "ios", "tools"]
 Shown = Literal["open", "answered", "skipped", "expired", "withdrawn"]
 
 MAX_TEXT = 1000

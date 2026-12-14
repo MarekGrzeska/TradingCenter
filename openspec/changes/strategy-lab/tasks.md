@@ -35,10 +35,13 @@
 - [x] 5.1 `runner.py`: limit tur z odbioru, 80 gdy go brak; powód porażki nazywa limit tur; testy funkcji `command` i `outcome`
 - [x] 5.2 `agent/run/CLAUDE.md`: pytanie tylko narzędziem pytań, z odpowiedzią domyślną, bez czekania
 
-## 6. Rozmowa
+## 6. Rozmowa — wycięta
 
-- [ ] 6.1 Serwer narzędzi rozmowy: odczyt pytań, odpowiedź, pominięcie, wskazówka; test listy narzędzi (zespoły ich nie mają)
-- [ ] 6.2 Migracja promptu agenta (łańcuch `agent`): odpowiedź i wskazówka tylko na wyraźną prośbę operatora, z powiedzeniem, co zapisano
+Operator 14.12: badania i automatyzacje prowadzi wyłącznie Claude Code, nigdy model OpenAI przez API. Rozmowa
+workbencha nie dostaje narzędzi pytań; test listy narzędzi rozmowy pilnuje, że ich tam nie ma.
+
+- [x] ~~6.1~~ (wycięte) Serwer narzędzi rozmowy: odczyt pytań, odpowiedź, pominięcie, wskazówka; test listy narzędzi (zespoły ich nie mają)
+- [x] ~~6.2~~ (wycięte) Migracja promptu agenta (łańcuch `agent`): odpowiedź i wskazówka tylko na wyraźną prośbę operatora, z powiedzeniem, co zapisano
 
 ## 7. Terminal
 
@@ -66,5 +69,5 @@
 
 - [ ] 10.1 Odbiór: trzy kolejne noce — oba biegi ruszyły bez operatora, oba artefakty otwierają się z powiadomienia, strategie mają pochodzenie i etykiety, odpowiedź dana rano jest wymieniona w artefakcie następnej nocy
 - [ ] 10.2 Próba granic na produkcji: bieg nie zmienia strategii operatora, backtest ponad budżet jest odrzucony
-- [ ] 10.3 README: pakiet `automations` (pytania, role), pakiet strategii (narzędzia badawcze), `modules/claude-agent/README.md`, `modules/workbench/README.md`; `CLAUDE.md` tylko jeśli zmienia się mapa, w granicach sufitu
+- [x] 10.3 README: pakiet `automations` (pytania, role), pakiet strategii (narzędzia badawcze), `modules/claude-agent/README.md`, `modules/workbench/README.md`; `CLAUDE.md` tylko jeśli zmienia się mapa, w granicach sufitu
 - [ ] 10.4 `openspec validate strategy-lab --strict`; `review.md` według szablonu; archiwizacja po `automations-skills-artifacts`, `automations-in-the-app` i `strategy-groups-and-labels`, ze `scripts/trim-openspec-archive.sh`

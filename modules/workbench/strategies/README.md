@@ -195,6 +195,24 @@ difference, 404 a run that does not exist.
 No tool sets a cost profile. The surface has a character ceiling in
 `tests/strategies/test_tools.py`.
 
+## An automation's research tools
+
+Three more, in `tools/research.py`, on the server under `/mcp` only when the automations package is mounted
+(`create_app(research_tools=…)`): the runner's runs reach them there. The conversation is then handed a server built
+without them (`conversation_mcp_server`), and a team never sees them (`strategy-lab`). Each takes the `run_id` of the automation run calling it, and asks the automations
+package over its REST in this process whether that run is `running` and was given that very tool
+(`automation_runs.py`); anything else is a refusal before the store is touched.
+
+- `automation_save_strategy` creates a strategy authored `automation` — origin, group and labels set at birth — or a
+  revision of one **the same run created**: an automation never revises the operator's strategy or another run's.
+- `automation_label_strategy` sets labels on the run's own strategies, never the status `demo` or `live`.
+- `automation_run_backtest` queues a run `requested_by = automation` with the instrument's cost profile, no costs of
+  its own.
+
+Revisions and runs carry `automation_run_id`, and a budget per run counts them under an advisory lock (class 8132):
+`STRATEGIES_MAX_SAVES_PER_AUTOMATION_RUN` (6) and `STRATEGIES_MAX_BACKTESTS_PER_AUTOMATION_RUN` (12). Every save and
+every run still counts as a trial, like the agent's.
+
 ## What the screen reads
 
 - **The summary** (`summary.py`) is the document read back in Polish from the document alone — no model, so a strategy

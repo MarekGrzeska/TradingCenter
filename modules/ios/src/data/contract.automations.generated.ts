@@ -758,7 +758,7 @@ export interface components {
              * Given Via
              * @enum {string}
              */
-            given_via: "terminal" | "ios" | "conversation" | "tools";
+            given_via: "terminal" | "ios" | "tools";
             /** Id */
             id: number;
             /**
@@ -815,7 +815,7 @@ export interface components {
             /** Answered At */
             answered_at: string | null;
             /** Answered Via */
-            answered_via: ("terminal" | "ios" | "conversation" | "tools") | null;
+            answered_via: ("terminal" | "ios" | "tools") | null;
             /** Automation */
             automation: string;
             /**

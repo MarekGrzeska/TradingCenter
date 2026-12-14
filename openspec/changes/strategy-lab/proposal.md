@@ -10,7 +10,9 @@ następną nocą. Plan: `docs/laboratorium-strategii-plan.html`.
 
 - **Pytania i odpowiedzi operatora** w pakiecie automatyzacji: bieg zostawia pytania z wariantami i odpowiedzią
   domyślną, operator odpowiada, pomija albo dopisuje wskazówkę bez pytania, a następny zakończony powodzeniem bieg tej
-  automatyzacji dostaje to raz. Odpowiada się w terminalu, w aplikacji iOS i zdaniem w rozmowie z agentem.
+  automatyzacji dostaje to raz. Odpowiada się w terminalu, w aplikacji iOS i z Claude Code przy biurku. Rozmowa
+  workbencha (model OpenAI) nie dostaje narzędzi pytań: operator 14.12 postawił warunek, że laboratorium prowadzi
+  wyłącznie Claude Code, więc grupa 6 z pierwszego planu wypada.
 - **Narzędzia badawcze strategii dla biegów**: zapis strategii, uruchomienie backtestu i etykiety, osobne od narzędzi
   rozmowy. Wymagają trwającego biegu, mają budżet na bieg, zawsze liczą koszty i pozwalają zmieniać tylko strategie
   założone przez tę samą automatyzację. Autor i zlecający to `automation`.
@@ -37,7 +39,6 @@ niezarchiwizowane; ta zmiana MUST być archiwizowana po nich. Dlatego ich delty 
 
 - `automations-catalogue`: limit tur biegu; narzędzia pytań i narzędzia badawcze w zbiorze, bez łączenia z siecią.
 - `claude-agent-automations`: runner stosuje limit tur z odbioru; instrukcja biegu mówi o pytaniach na później.
-- `agent-automations-tools`: rozmowa czyta pytania, odpowiada i dopisuje wskazówkę na prośbę operatora.
 - `terminal-automations`: panel pytań, pytania przy artefakcie, limit tur w formularzu.
 - `ios-automations`: pytania w szczegółach automatyzacji i przy podglądzie artefaktu.
 - `strategies-tools`: narzędzia badawcze biegu automatyzacji.
@@ -48,7 +49,7 @@ niezarchiwizowane; ta zmiana MUST być archiwizowana po nich. Dlatego ich delty 
 - **Zależność**: `strategy-groups-and-labels` (pochodzenie i etykiety strategii) wdrożona wcześniej.
 - `modules/workbench/automations/`: migracja (pytania, wskazówki, `max_turns`), nowy moduł pytań, `catalogue.py`,
   `automations.py`, `runs.py` (odbiór niesie limit tur, koniec biegu zwalnia albo utrwala dostarczenie), `tools.py`,
-  serwer narzędzi rozmowy, `routers/`, `contract.py`.
+  `routers/`, `contract.py`.
 - `modules/workbench/strategies/`: narzędzia badawcze, `automation` w `Author` i `Requester`, budżety w `config.py`,
   migracja (numer biegu automatyzacji na uruchomieniu). Montaż (`workbench/assembly.py`) podaje pakietowi strategii
   klienta, który potwierdza bieg — pakiety dalej się nie importują.
