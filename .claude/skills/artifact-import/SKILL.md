@@ -9,7 +9,7 @@ description: Save a file from this computer — an HTML page or a Markdown note,
 script's answer. Check the path exists with `ls`, nothing more.
 
 ```
-uv run --script scripts/artifact_push.py <file> [--collection <name>] [--title "<title>"] [--summary "<one line>"]
+uv run --script scripts/artifact_push.py <file> [--collection <name>] [--title "<title>"] [--summary "<one line>"] [--house]
 ```
 
 - `<file>` is `.html`, `.htm` or `.md`; anything else is refused before anything is sent.
@@ -18,6 +18,8 @@ uv run --script scripts/artifact_push.py <file> [--collection <name>] [--title "
 - `--title`: only when the operator gives one. Otherwise the script takes `<title>` or the first `# ` heading.
 - `--summary`: one line saying what the document is, when you know it from the conversation. The terminal and the
   iPhone app search the title and the summary, never the body.
+- `--house`: the `.html` file is only the inside of `<body>` (no `<head>`, no style); the store wraps it in the house
+  style, as it does for a run's page. The title comes from its `<h1>`.
 
 The script needs the `tc-automations` registration `scripts/claude-mcp.sh install` wrote into `~/.claude.json`. When it
 says "Dynamic Client Registration rejected" or its headers helper fails, the token is the problem: tell the operator to

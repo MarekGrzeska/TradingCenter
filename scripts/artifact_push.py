@@ -10,7 +10,8 @@ The file goes to the store as it is, never through a model's context. The kind c
 .md), the title from <title> or the first `# ` heading unless --title is given, the collection is `import` unless named.
 Links and @import rules that load Google Fonts are taken out and listed, because the store refuses anything loaded from
 the network and every page in docs/ carries them; the page then falls back to its other fonts. Nothing else is changed:
-any other refusal is printed with its line and column, and no artifact is made. Address and token as skill_push.py."""
+any other refusal is printed with its line and column, and no artifact is made. Address and token as skill_push.py.
+`--house`: the .html file is only the inside of <body>, sent as `body_html` for the store to wrap in the house style."""
 
 from __future__ import annotations
 
@@ -95,12 +96,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title")
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
     parser.add_argument("--summary", default="")
+    parser.add_argument("--house", action="store_true", help="the .html file is the inside of <body>; wear the house style")
     parser.add_argument("--server", default="tc-automations", help="the registration in ~/.claude.json to use")
     args = parser.parse_args(argv)
     try:
         prepared = prepare(args.file, args.title)
         for line in prepared.removed:
             print(f"removed Google Fonts, {line}", file=sys.stderr)
+        if args.house and prepared.kind != "html":
+            raise Refused("--house wraps the inside of <body>: only an .html file takes it")
         url, helper = registration(args.server)
         saved = call_tool(
             url,
@@ -110,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
                 "title": prepared.title,
                 "kind": prepared.kind,
                 "collection": args.collection,
-                "body": prepared.body,
+                ("body_html" if args.house else "body"): prepared.body,
                 "summary": args.summary,
             },
             f"{args.file.name}",

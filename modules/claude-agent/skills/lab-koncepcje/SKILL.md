@@ -9,8 +9,8 @@ One night's research in, two artifacts out:
 
 1. **„Koncepcje”** — an HTML page in the collection `laboratorium-koncepcje`: three to five strategy concepts, each with
    its test plan written down *before* any test, and at most five questions for the operator.
-2. **The register's next version** — Markdown in `laboratorium-rejestr`: every hypothesis the lab has ever had, with
-   its state, the data and application gaps, and the operator's decisions.
+2. **The register's next version** — an HTML page in `laboratorium-rejestr`: every hypothesis the lab has ever had,
+   with its state, the data and application gaps, and the operator's decisions.
 
 You have no shell, no file to write, no strategy writes and no backtests. A later run builds and tests what you
 propose; what you write tonight is its brief, and the operator reads it in the morning on a phone.
@@ -20,7 +20,8 @@ except the protocol.
 
 ## 1. Read before you search — the budget is small
 
-1. **The register.** `list_artifacts` with `collection: "laboratorium-rejestr"`, `limit: 1`, then `read_artifact`.
+1. **The register.** `list_artifacts` with `collection: "laboratorium-rejestr"`, `limit: 1`, then `read_artifact` —
+   an HTML page since version 2 (version 1 was Markdown: read it the same way, its tables are the same).
    Its hypotheses are what the lab already knows. A direction marked `odrzucona` comes back only with a new argument
    (new data, a different mechanism) or by the operator's word — never because a page made it sound good. If there is
    no register, stop: `FAILED: brak rejestru badań w kolekcji laboratorium-rejestr`.
@@ -110,13 +111,29 @@ The page is self-contained and inert: no script, no form, nothing loaded from th
 
 ## 5. The register's next version — `save_artifact`
 
-`kind: "markdown"`, `body` the whole register, `collection: "laboratorium-rejestr"`, the `run_id`, `title`
-„Rejestr badań — <d.mm.yyyy>”, `summary` „Wersja <n>: <hypotheses> hipotez, <new> nowych, próby laboratorium <k>”.
+Always HTML, never Markdown: `kind: "html"`, `body_html` (the store adds the house style), `collection:
+"laboratorium-rejestr"`, the `run_id`, `title` „Rejestr badań — <d.mm.yyyy>”, `summary` „Wersja <n>: <hypotheses>
+hipotez, <new> nowych, próby laboratorium <k>”.
+
+**The version you read is the template.** Take what is inside its `<body>` and change only what tonight changed; keep
+the markup, the classes and the order of sections:
+
+- `header.hero` — the kicker, `h1` „Rejestr badań — <d.mm.yyyy>”, the lede as it is, and the strip with the version
+  number and one line on what this version added;
+- `.rail` — five cells: hipotez w rejestrze · działa albo czeka · otwarte i zablokowane · odrzucone · próby laboratorium;
+- sections `01` Stany i liczniki (the counters table and the legend of states), `02` Działa albo czeka na dane spoza
+  próby, `03` Otwarte, `04` Odrzucone, `05` Braki danych, `06` Ograniczenia aplikacji, `07` Pułapki silnika, `08`
+  Dziennik decyzji operatora — each a `.table-wrap` table (07 a list);
+- every row carries its identifier as `id` (`<tr id="H-047">`, `D-…`, `A-…`), the identifier in the first cell in `<b>`,
+  and the state as a tag: `<span class="tag ok">` for `do obserwacji` and `kandydat`, `tag att` for `otwarta`,
+  `w badaniu` and `zamrożona`, `tag stop` for `odrzucona` and `zablokowana`, with the rest of the state (a gap's
+  number, a date) after a `<br>`.
 
 **Append, never edit away.** Copy every row of the version you read. New concepts become new rows (`otwarta` or
-`zablokowana`), a reopened one gets a new row pointing to the old. Update the counters and the `D-…`/`A-…` counters.
-Every answer and hint you acted on goes into „Dziennik decyzji operatora” with its date and the question's number. Before saving, count the
-hypothesis rows: fewer than in the version you read means you lost one — find it.
+`zablokowana`) in section 03, a reopened one gets a new row pointing to the old; a hypothesis whose state changed moves
+to the section of its new state. Update the counters, the rail and the `D-…`/`A-…` counters (sorted descending). Every
+answer and hint you acted on goes into „Dziennik decyzji operatora” with its date and the question's number. Before
+saving, count the rows whose `id` starts with `H-`: fewer than in the version you read means you lost one — find it.
 
 ## 6. The end
 
