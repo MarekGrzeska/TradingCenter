@@ -24,11 +24,14 @@ except the protocol.
    Its hypotheses are what the lab already knows. A direction marked `odrzucona` comes back only with a new argument
    (new data, a different mechanism) or by the operator's word — never because a page made it sound good. If there is
    no register, stop: `FAILED: brak rejestru badań w kolekcji laboratorium-rejestr`.
-2. **The operator's steering.** `list_artifacts` with `collection: "laboratorium-koncepcje"`, `limit: 1` — the last
-   concepts page and its `created_at`. Then `list_artifacts` with `collection: "laboratorium-sterowanie"`: every note
-   saved after that moment is the operator's answer or direction since the last night. Read each. A note answers a
-   question by its number (`P1`…`P5` of the last page) or gives a direction without a question. A question of the last
-   page that no note answers is taken with the default answer that page gave.
+2. **The operator's steering.** `read_operator_input` with the `run_id`, once (a second call returns the same):
+   - `received` — each earlier question with what you take from it: the operator's answer, `skipped` (the default
+     answer, by the operator's choice) or `expired` (the default answer, unanswered for seven days);
+   - `hints` — directions the operator gave without a question;
+   - `still_open` — questions the operator has not answered yet: do not ask them again, and do not act on their
+     default answer before they expire.
+   They are delivered only if this run completes; a failed run leaves them for the next one. Also read the last
+   concepts page (`list_artifacts` with `collection: "laboratorium-koncepcje"`, `limit: 1`) for what was proposed.
 3. **What exists.** `list_strategies` (filters narrow it; `group: "Laboratorium"` is the lab's own) and
    `list_tracked_pairs`: which instruments and intervals the archive has, and whether MINUTE is collected — the engine
    settles stops, targets and pending orders on minutes.
@@ -86,15 +89,21 @@ and the morning notification read it.
 Sections, in Polish:
 
 - **01 W skrócie** — a rail of 4 numbers (koncepcje, do zrobienia, pytania, próby laboratorium) and two sentences.
-- **02 Twoje odpowiedzi** — every note and default answer this run took, each with what it changed tonight. When there
-  were none: „Brak nowych odpowiedzi; pytania z <data> przyjęte z odpowiedzią domyślną”, naming them.
+- **02 Twoje odpowiedzi** — every answer, default answer and hint `read_operator_input` gave, each with what it changed
+  tonight, and the questions still open. When there were none: „Brak nowych odpowiedzi ani wskazówek”.
 - **03 Koncepcje** — one card per concept with the fields of section 3; the validated document in
   `<details><summary>Dokument strategii</summary><pre>…</pre></details>`.
 - **04 Co przeczytałem** — sources read, and those skipped because the register already holds them (with the `H-…`).
 - **05 Zaległości** — the `D-…` and `A-…` lists sorted by their counters, with what tonight added.
-- **06 Pytania** — at most five, numbered `P1`…`P5`. Each: the question, two to six variants as a list, and
-  **„Jeśli nie odpowiesz: …”** — what the next run will do. Ask only what changes the research: which instrument, which
-  direction to drop, whether a gap is worth paying for. A question with an obvious answer is not asked.
+- **06 Pytania** — the questions you left (below), each with its number from `leave_questions`, its variants and
+  **„Jeśli nie odpowiesz: …”**. The operator answers them in the terminal or the iPhone app, not on this page.
+
+**Questions — `leave_questions`, before the page.** At most five in the whole run, fewer when fewer matter, and none
+that `still_open` already asks. Each: `text` (one question, Polish), `options` (two to six distinct variants, each at
+most 200 characters), `default_answer` (what the next run does without an answer — always something it can do). Ask
+only what changes the research: which instrument, which direction to drop, whether a gap is worth paying for. A
+question with an obvious answer is not asked. A refusal says why, line by line: fix it and call again; the call saves
+all or none.
 
 The page is self-contained and inert: no script, no form, nothing loaded from the network; links are absolute
 `https://` addresses. A refused save says why, line by line: fix it and save again.
@@ -106,11 +115,11 @@ The page is self-contained and inert: no script, no form, nothing loaded from th
 
 **Append, never edit away.** Copy every row of the version you read. New concepts become new rows (`otwarta` or
 `zablokowana`), a reopened one gets a new row pointing to the old. Update the counters and the `D-…`/`A-…` counters.
-Every operator note you acted on goes into „Dziennik decyzji operatora” with its date. Before saving, count the
+Every answer and hint you acted on goes into „Dziennik decyzji operatora” with its date and the question's number. Before saving, count the
 hypothesis rows: fewer than in the version you read means you lost one — find it.
 
 ## 6. The end
 
-Two or three sentences in Polish: how many concepts and of what kind, which operator answers were used, the questions'
-numbers. Stop with `FAILED:` and the reason only when the register is missing or the page cannot be saved at all; a
+Two or three sentences in Polish: how many concepts and of what kind, which operator answers and hints were used, the
+numbers of the questions left. Stop with `FAILED:` and the reason only when the register is missing or the page cannot be saved at all; a
 night with fewer ideas is a result, not a failure.
