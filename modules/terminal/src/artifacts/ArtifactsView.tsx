@@ -7,6 +7,8 @@ import { useRead } from "../data/query";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { formatBytes, formatInstant } from "../ui/formatTime";
+import { createAutomationsApi, type QuestionsApi } from "../automations/automationsApi";
+import { QuestionsPanel } from "../automations/QuestionsPanel";
 import { UnreachableNotice } from "../ui/UnreachableNotice";
 import {
   createArtifactsApi,
@@ -29,10 +31,14 @@ const NO_AUTOMATIONS: string[] = [];
 
 const AUTHOR: Record<ArtifactItem["author"], string> = { run: "run", agent: "agent", operator: "operator" };
 
-export function ArtifactsView({ api }: { api?: ArtifactsApi } = {}) {
+export function ArtifactsView({ api, questions }: { api?: ArtifactsApi; questions?: QuestionsApi } = {}) {
   const client = useMemo(
     () => api ?? createArtifactsApi(resolveEndpoints().automationsHttp, workbenchIdentity),
     [api],
+  );
+  const asked = useMemo(
+    () => questions ?? createAutomationsApi(resolveEndpoints().automationsHttp, workbenchIdentity),
+    [questions],
   );
   const [params, setParams] = useSearchParams();
   const selected = Number(params.get("id")) || null;
@@ -219,6 +225,14 @@ export function ArtifactsView({ api }: { api?: ArtifactsApi } = {}) {
               </Button>
             </header>
             {opened.value.item.summary && <p className="text-sm text-ink-muted">{opened.value.item.summary}</p>}
+            {opened.value.item.runId !== null && (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-xs text-ink-muted">What run #{opened.value.item.runId} asked</summary>
+                <div className="max-h-80 overflow-y-auto pt-2">
+                  <QuestionsPanel api={asked} of={{ runId: opened.value.item.runId }} />
+                </div>
+              </details>
+            )}
             {opened.value.item.kind === "html" ? (
               <iframe
                 title={opened.value.item.title}

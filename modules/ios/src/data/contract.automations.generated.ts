@@ -98,7 +98,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Automations */
+        /**
+         * List Automations
+         * @description Each with its newest run and how many of its questions wait for the operator.
+         */
         get: operations["list_automations_automations_get"];
         put?: never;
         post?: never;
@@ -128,6 +131,26 @@ export interface paths {
          * @description Gone; its runs stay, and those still waiting are cancelled.
          */
         delete: operations["delete_automation_automations__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/{name}/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Hint
+         * @description A direction for the automation's next run, with no question behind it.
+         */
+        post: operations["save_hint_automations__name__hints_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -193,6 +216,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Hints
+         * @description The hints no completed run has received yet.
+         */
+        get: operations["list_hints_hints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hints/{hint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Hint */
+        delete: operations["delete_hint_hints__hint_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ping": {
         parameters: {
             query?: never;
@@ -207,6 +267,66 @@ export interface paths {
         get: operations["ping_ping_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description Newest first; narrowed by automation, the run that left them, or the state a screen shows.
+         */
+        get: operations["list_questions_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questions/{question_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description An option, a text or both; again, too, until a completed run received it (409 then, with the run).
+         */
+        post: operations["answer_question_questions__question_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/questions/{question_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Question
+         * @description The next run takes the default answer.
+         */
+        post: operations["skip_question_questions__question_id__skip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -394,6 +514,16 @@ export interface components {
              */
             source_key: string;
         };
+        /** AnswerIn */
+        AnswerIn: {
+            /**
+             * Option
+             * @description the chosen option, numbered from 0
+             */
+            option?: number | null;
+            /** Text */
+            text?: string | null;
+        };
         /**
          * ArtifactBodyOut
          * @description The body as data: a client renders it in a frame of its own, never as a page served from this origin.
@@ -481,6 +611,12 @@ export interface components {
              * @default 120
              */
             max_delay_minutes: number;
+            /**
+             * Max Turns
+             * @description the most turns a run may take, 1 to 400
+             * @default 80
+             */
+            max_turns: number;
             schedule?: components["schemas"]["ScheduleIO"] | null;
             /** Skill */
             skill: string;
@@ -506,8 +642,15 @@ export interface components {
             last_run: components["schemas"]["RunLineOut"] | null;
             /** Max Delay Minutes */
             max_delay_minutes: number;
+            /** Max Turns */
+            max_turns: number;
             /** Name */
             name: string;
+            /**
+             * Open Questions
+             * @description questions its runs left that wait for the operator's answer
+             */
+            open_questions: number;
             schedule: components["schemas"]["ScheduleIO"] | null;
             /** Skill */
             skill: string;
@@ -597,6 +740,43 @@ export interface components {
              */
             database: "reachable";
         };
+        /** HintIn */
+        HintIn: {
+            /** Text */
+            text: string;
+        };
+        /** HintOut */
+        HintOut: {
+            /** Automation */
+            automation: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Given Via
+             * @enum {string}
+             */
+            given_via: "terminal" | "ios" | "tools";
+            /** Id */
+            id: number;
+            /**
+             * Taken By Run
+             * @description the running run that read it; it goes back if that run does not complete
+             */
+            taken_by_run: number | null;
+            /** Text */
+            text: string;
+        };
+        /** HintsOut */
+        HintsOut: {
+            /**
+             * Hints
+             * @description the hints no completed run has received yet
+             */
+            hints: components["schemas"]["HintOut"][];
+        };
         /** InputFieldIO */
         InputFieldIO: {
             /** Default */
@@ -622,6 +802,69 @@ export interface components {
              * @enum {string}
              */
             type: "string" | "number" | "integer" | "boolean";
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /**
+             * Answer Option
+             * @description the chosen option, numbered from 0
+             */
+            answer_option: number | null;
+            /** Answer Text */
+            answer_text: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /** Answered Via */
+            answered_via: ("terminal" | "ios" | "tools") | null;
+            /** Automation */
+            automation: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Default Answer
+             * @description what the next run does if the operator does not answer
+             */
+            default_answer: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description when an open question stops taking an answer
+             */
+            expires_at: string;
+            /** Id */
+            id: number;
+            /** Options */
+            options: string[];
+            /**
+             * Received By Run
+             * @description the completed run that received the answer; it can no longer change
+             */
+            received_by_run: number | null;
+            /**
+             * Run Id
+             * @description the run that left it
+             */
+            run_id: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "answered" | "skipped" | "expired" | "withdrawn";
+            /** Text */
+            text: string;
+        };
+        /** QuestionsOut */
+        QuestionsOut: {
+            /** Next Before */
+            next_before: number | null;
+            /**
+             * Questions
+             * @description newest first
+             */
+            questions: components["schemas"]["QuestionOut"][];
         };
         /** RefusalOut */
         RefusalOut: {
@@ -739,6 +982,11 @@ export interface components {
             status: "queued" | "running" | "completed" | "failed" | "cancelled" | "expired";
             /** Summary */
             summary: string | null;
+            /**
+             * Tools
+             * @description the tools the run was given when it was claimed; null before that
+             */
+            tools: string[] | null;
         };
         /** RunStartedOut */
         RunStartedOut: {
@@ -1298,6 +1546,57 @@ export interface operations {
             };
         };
     };
+    save_hint_automations__name__hints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HintIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HintOut"];
+                };
+            };
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
     run_automation_automations__name__runs_post: {
         parameters: {
             query?: never;
@@ -1389,6 +1688,91 @@ export interface operations {
             };
         };
     };
+    list_hints_hints_get: {
+        parameters: {
+            query?: {
+                automation?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HintsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_hint_hints__hint_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
     ping_ping_get: {
         parameters: {
             query?: never;
@@ -1407,6 +1791,157 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    list_questions_questions_get: {
+        parameters: {
+            query?: {
+                automation?: string | null;
+                run_id?: number | null;
+                state?: ("open" | "answered" | "skipped" | "expired" | "withdrawn") | null;
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_questions__question_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+        };
+    };
+    skip_question_questions__question_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description the caller lacks the role this needs: writer, or operator-action to delete, run or cancel */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description nothing by that name or id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description every reason the request was refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
+                };
+            };
+            /** @description every reason the request was refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalOut"];
                 };
             };
         };

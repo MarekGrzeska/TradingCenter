@@ -6,12 +6,15 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
 
-from . import authoring, formula, running, signal
+from . import authoring, formula, research, running, signal
 from ._shared import ToolContext
 
 
-def register(mcp: FastMCP, ctx: ToolContext) -> None:
+def register(mcp: FastMCP, ctx: ToolContext, *, research_tools: bool = False) -> None:
+    """`research_tools`: the three an automation's run writes with, on the surface the runner reaches only."""
     authoring.register(mcp, ctx)
     running.register(mcp, ctx)
     signal.register(mcp, ctx)
     formula.register(mcp, ctx)
+    if research_tools:
+        research.register(mcp, ctx)

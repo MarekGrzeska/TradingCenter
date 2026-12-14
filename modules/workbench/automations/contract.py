@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import artifacts, automations, catalogue, runs, skills
+from . import artifacts, automations, catalogue, questions, runs, skills
 
 
 class RefusalOut(BaseModel):
@@ -154,6 +154,7 @@ class AutomationIn(BaseModel):
     max_delay_minutes: int = Field(default=120, description="how long a run may wait for the runner before it expires")
     schedule: ScheduleIO | None = None
     enabled: bool = True
+    max_turns: int = Field(default=80, description="the most turns a run may take, 1 to 400")
 
 
 class RunLineOut(BaseModel):
@@ -182,6 +183,8 @@ class AutomationOut(BaseModel):
     enabled: bool
     updated_at: datetime
     last_run: RunLineOut | None
+    max_turns: int
+    open_questions: int = Field(description="questions its runs left that wait for the operator's answer")
 
 
 class AutomationsOut(BaseModel):
@@ -230,6 +233,7 @@ class RunArtifactOut(BaseModel):
 
 class RunOut(RunLineOut):
     input: dict[str, InputValue]
+    tools: list[str] | None = Field(description="the tools the run was given when it was claimed; null before that")
     result: dict | None = Field(description="what the runner reported of the process: turns, duration, error")
     artifacts: list[RunArtifactOut]
 
@@ -257,6 +261,7 @@ class ClaimedRunOut(BaseModel):
     tools: list[str]
     timeout_minutes: int
     skill: SkillRevisionOut
+    max_turns: int
 
 
 class ClaimOut(BaseModel):
@@ -289,6 +294,7 @@ def run_detail(row, saved) -> RunOut:
     return RunOut(
         **run_line(row).model_dump(),
         input=_json(row["input"]) or {},
+        tools=None if row["tools"] is None else list(row["tools"]),
         result=_json(row["result"]),
         artifacts=[RunArtifactOut(id=a["id"], title=a["title"]) for a in saved],
     )
@@ -299,7 +305,7 @@ def run_page(rows, limit: int) -> RunsOut:
     return RunsOut(runs=[run_line(r) for r in rows], next_before=rows[-1]["id"] if rows and full else None)
 
 
-def automation_out(found: automations.Automation, last) -> AutomationOut:
+def automation_out(found: automations.Automation, last, open_questions: int = 0) -> AutomationOut:
     return AutomationOut(
         name=found.name,
         skill=found.skill,
@@ -312,6 +318,8 @@ def automation_out(found: automations.Automation, last) -> AutomationOut:
         enabled=found.enabled,
         updated_at=found.updated_at,
         last_run=None if last is None else run_line(last),
+        max_turns=found.max_turns,
+        open_questions=open_questions,
     )
 
 
@@ -326,6 +334,7 @@ def automation_draft(name: str, body: AutomationIn) -> automations.AutomationDra
         max_delay_minutes=body.max_delay_minutes,
         schedule=None if body.schedule is None else automations.Schedule(times=body.schedule.times, days=body.schedule.days),
         enabled=body.enabled,
+        max_turns=body.max_turns,
     )
 
 
@@ -345,6 +354,7 @@ def claimed(run: runs.Claimed) -> ClaimedRunOut:
         tools=run.tools,
         timeout_minutes=run.timeout_minutes,
         skill=skill_revision(run.skill),
+        max_turns=run.max_turns,
     )
 
 
@@ -402,4 +412,91 @@ def artifact_page(
         artifacts=[artifact(d) for d in descriptions],
         next_before=cursor if order == "newest" else None,
         next_after=cursor if order == "oldest" else None,
+    )
+
+
+Via = Literal["terminal", "ios", "tools"]
+
+
+class QuestionOut(BaseModel):
+    id: int
+    automation: str
+    run_id: int = Field(description="the run that left it")
+    text: str
+    options: list[str]
+    default_answer: str = Field(description="what the next run does if the operator does not answer")
+    state: Literal["open", "answered", "skipped", "expired", "withdrawn"]
+    answer_option: int | None = Field(description="the chosen option, numbered from 0")
+    answer_text: str | None
+    answered_at: datetime | None
+    answered_via: Via | None
+    received_by_run: int | None = Field(description="the completed run that received the answer; it can no longer change")
+    created_at: datetime
+    expires_at: datetime = Field(description="when an open question stops taking an answer")
+
+
+class QuestionsOut(BaseModel):
+    questions: list[QuestionOut] = Field(description="newest first")
+    next_before: int | None
+
+
+class AnswerIn(BaseModel):
+    option: int | None = Field(default=None, ge=0, description="the chosen option, numbered from 0")
+    text: str | None = Field(default=None, max_length=questions.MAX_ANSWER)
+
+
+class HintIn(BaseModel):
+    text: str = Field(min_length=1, max_length=questions.MAX_HINT)
+
+
+class HintOut(BaseModel):
+    id: int
+    automation: str
+    text: str
+    given_via: Via
+    taken_by_run: int | None = Field(description="the running run that read it; it goes back if that run does not complete")
+    created_at: datetime
+
+
+class HintsOut(BaseModel):
+    hints: list[HintOut] = Field(description="the hints no completed run has received yet")
+
+
+def question(row, *, valid_days: int, now: datetime) -> QuestionOut:
+    from datetime import timedelta
+
+    return QuestionOut(
+        id=row["id"],
+        automation=row["automation_name"],
+        run_id=row["run_id"],
+        text=row["text"],
+        options=list(row["options"]),
+        default_answer=row["default_answer"],
+        state=questions.shown_state(row["state"], row["created_at"], now, valid_days),
+        answer_option=row["answer_option"],
+        answer_text=row["answer_text"],
+        answered_at=row["answered_at"],
+        answered_via=row["answered_via"],
+        received_by_run=row["taken_by_run"] if row["delivered"] else None,
+        created_at=row["created_at"],
+        expires_at=row["created_at"] + timedelta(days=valid_days),
+    )
+
+
+def question_page(rows, limit: int, *, valid_days: int, now: datetime) -> QuestionsOut:
+    full = len(rows) == max(1, min(limit, questions.MAX_PAGE))
+    return QuestionsOut(
+        questions=[question(r, valid_days=valid_days, now=now) for r in rows],
+        next_before=rows[-1]["id"] if rows and full else None,
+    )
+
+
+def hint(row) -> HintOut:
+    return HintOut(
+        id=row["id"],
+        automation=row["automation_name"],
+        text=row["text"],
+        given_via=row["given_via"],
+        taken_by_run=row["taken_by_run"],
+        created_at=row["created_at"],
     )

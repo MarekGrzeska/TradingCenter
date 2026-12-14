@@ -61,13 +61,14 @@ export function AutomationForm({
   const [tools, setTools] = useState<string[]>(existing?.tools ?? []);
   const [timeout, setTimeoutMinutes] = useState(existing?.timeout_minutes ?? 20);
   const [delay, setDelay] = useState(existing?.max_delay_minutes ?? 120);
+  const [turns, setTurns] = useState(existing?.max_turns ?? 80);
   const [times, setTimes] = useState(existing?.schedule?.times.join(", ") ?? "");
   const [days, setDays] = useState<number[]>(existing?.schedule?.days ?? [1, 2, 3, 4, 5]);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
   const [reasons, setReasons] = useState<string[]>([]);
 
   const surfaces = [...new Set(catalog.tools.map((t) => t.surface))];
-  const named = ["name", "skill", "description", "inputs", "input", "tools", "timeout_minutes", "max_delay_minutes", "schedule"];
+  const named = ["name", "skill", "description", "inputs", "input", "tools", "timeout_minutes", "max_turns", "max_delay_minutes", "schedule"];
   const elsewhere = reasons.filter((r) => !named.some((f) => r.startsWith(`${f}:`) || r.startsWith(`${f}.`)));
 
   function setInput(index: number, change: Partial<InputField>) {
@@ -83,6 +84,7 @@ export function AutomationForm({
       inputs,
       tools,
       timeout_minutes: timeout,
+      max_turns: turns,
       max_delay_minutes: delay,
       schedule: timesList.length === 0 ? null : { times: timesList, days },
       enabled,
@@ -195,6 +197,13 @@ export function AutomationForm({
           <input id="automation-timeout" type="number" min={1} className={`${FIELD} w-24`} value={timeout}
             onChange={(e) => setTimeoutMinutes(Number(e.target.value))} />
           <Reasons reasons={reasonsFor(reasons, "timeout_minutes")} />
+        </div>
+
+        <label htmlFor="automation-turns" className="pt-1 text-ink-muted">Turn limit</label>
+        <div>
+          <input id="automation-turns" type="number" min={1} max={400} className={`${FIELD} w-24`} value={turns}
+            onChange={(e) => setTurns(Number(e.target.value))} />
+          <Reasons reasons={reasonsFor(reasons, "max_turns")} />
         </div>
 
         <label htmlFor="automation-delay" className="pt-1 text-ink-muted">Longest wait (min)</label>

@@ -22,7 +22,7 @@ from . import alerts, mcp_app, schedule
 from .caller_access import RECORD, CallerAccess
 from .candles import MarketCandles
 from .config import Settings
-from .routers import artifacts, meta, skills
+from .routers import artifacts, meta, questions, skills
 from .routers import automations as automations_routes
 from .routers import runs as runs_routes
 from .runtime import MIGRATION_LOCK_KEY, MIGRATIONS
@@ -112,6 +112,7 @@ def create_app() -> FastAPI:
     app.include_router(artifacts.router)
     app.include_router(automations_routes.router)
     app.include_router(runs_routes.router)
+    app.include_router(questions.router)
     server, tool_app = mcp_app.build_mcp_app(app)
     app.state.mcp_server = server
     # Called as a function by the conversation and never mounted: the boundary is what has an address.

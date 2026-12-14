@@ -12,7 +12,8 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from . import artifacts, automations, catalogue, compose, runs, skills, text
+from . import artifacts, automations, catalogue, compose, questions, runs, skills, text
+from . import questions as question_store
 from .contract import (
     ArtifactBodyOut,
     ArtifactOut,
@@ -23,7 +24,9 @@ from .contract import (
     AutomationsOut,
     CatalogToolOut,
     ClaimOut,
+    HintOut,
     InputValue,
+    QuestionOut,
     RunOut,
     RunsOut,
     RunStartedOut,
@@ -35,6 +38,8 @@ from .contract import (
     automation_draft,
     automation_out,
     claimed,
+    hint,
+    question,
     run_detail,
     run_page,
     skill_item,
@@ -209,10 +214,72 @@ class RunToolsOut(BaseModel):
     tools: list[CatalogToolOut]
 
 
+LEAVE_QUESTIONS = (
+    "A run's: leaves the operator up to five questions for this automation's later runs — never waits for an answer. Each "
+    "has the question, up to six options, and default_answer: what the next run will do if nobody answers (required). "
+    "Then go on as the default answer says. All are saved or none."
+)
+READ_OPERATOR_INPUT = (
+    "A run's: what the operator said since this automation's last completed run — answers, skipped questions (take the "
+    "default answer), expired ones (take the default answer), and hints given without a question — plus the questions "
+    "still open, only to know. Read it once at the start; say on the page what you did with each."
+)
+LIST_QUESTIONS = (
+    "Questions automations' runs left the operator, newest first, each with its default answer, its state (open, "
+    "answered, skipped, expired, withdrawn) and the run that received the answer; and the hints no run has received yet. "
+    "Narrow by automation, run or state."
+)
+ANSWER_QUESTION = (
+    "Records the operator's answer to a question: an option (numbered from 0), a text, or both. Only when the operator "
+    "said the answer in so many words — never on your own — and then say what you saved. Refused when the question "
+    "expired, was withdrawn, or a completed run already received its answer."
+)
+SKIP_QUESTION = (
+    "Records that the operator skips a question: the next run takes its default answer. Only when the operator says so."
+)
+SAVE_HINT = (
+    "Saves a hint for an automation's next run: a direction the operator gives without a question (\"this week only gold "
+    "and oil\"). Only when the operator says so, in so many words; then say what you saved."
+)
+DELETE_HINT = "Deletes a hint no completed run has received yet."
+
+
+class QuestionIn(BaseModel):
+    text: str = Field(description="the question, in Polish")
+    options: list[str] = Field(default_factory=list, max_length=questions.MAX_OPTIONS)
+    default_answer: str = Field(description="what the next run will do if the operator does not answer")
+
+
+class ReceivedOut(BaseModel):
+    question: QuestionOut
+    answer: str = Field(description="the operator's answer in words: the option chosen and the text, or the default")
+
+
+class OperatorInputOut(BaseModel):
+    received: list[ReceivedOut] = Field(description="answered, skipped and expired questions this run takes")
+    hints: list[HintOut] = Field(description="directions without a question, oldest first")
+    still_open: list[QuestionOut] = Field(description="questions not answered yet: no answer, so their default stands")
+
+
+class QuestionsAndHintsOut(BaseModel):
+    questions: list[QuestionOut]
+    hints: list[HintOut]
+
+
+def _answer_words(row) -> str:
+    if row["state"] in ("skipped", "open"):
+        return f"(default) {row['default_answer']}"
+    chosen = [] if row["answer_option"] is None else [row["options"][row["answer_option"]]]
+    return " — ".join(chosen + ([row["answer_text"]] if row["answer_text"] else []))
+
+
 def _define(ctx: ToolContext, check: Callable[[Role], None]) -> Definitions:
     """Every tool once, by name: its body, its description, its annotations. `check` is the one thing the two servers
     do differently: the caller's role under `/mcp`, nothing for the conversation."""
     defined: Definitions = {}
+
+    def valid_days() -> int:
+        return ctx.state.settings.question_valid_days
 
     def tool(name: str, description: str, annotations: ToolAnnotations):
         def keep(fn: Callable[..., Any]) -> Callable[..., Any]:
@@ -346,10 +413,107 @@ def _define(ctx: ToolContext, check: Callable[[Role], None]) -> Definitions:
                 raise _refusal("the artifact was not saved", err.reasons) from None
         return ArtifactSavedOut(id=saved, title=title.strip(), size_bytes=len(body.encode("utf-8")), skipped=skipped)
 
-    @tool("list_automations", "Every automation with its newest run.", READ_ONLY)
+    @tool("list_automations", "Every automation with its newest run and its open questions.", READ_ONLY)
     async def list_automations() -> AutomationsOut:
         async with ctx.state.pool.acquire() as conn:
-            return AutomationsOut(automations=[automation_out(a, last) for a, last in await automations.listing(conn)])
+            found = await automations.listing(conn)
+            counts = await questions.open_counts(conn, now=clock(ctx.state), valid_days=valid_days())
+        return AutomationsOut(automations=[automation_out(a, last, counts.get(a.name, 0)) for a, last in found])
+
+    @tool("leave_questions", LEAVE_QUESTIONS, WRITES)
+    async def leave_questions(run_id: int, questions: list[QuestionIn]) -> QuestionsAndHintsOut:
+        check(Role.RUNNER)
+        drafts = [question_store.Draft(q.text, q.options, q.default_answer) for q in questions]
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                await question_store.leave(conn, run_id, drafts, ceiling=ctx.state.settings.max_questions_per_run)
+            except question_store.QuestionRefused as err:
+                raise _refusal("the questions were not saved", err.reasons) from None
+            rows = await question_store.listing(conn, run_id=run_id, now=clock(ctx.state), valid_days=valid_days())
+        now = clock(ctx.state)
+        return QuestionsAndHintsOut(questions=[question(r, valid_days=valid_days(), now=now) for r in rows], hints=[])
+
+    @tool("read_operator_input", READ_OPERATOR_INPUT, WRITES)
+    async def read_operator_input(run_id: int) -> OperatorInputOut:
+        check(Role.RUNNER)
+        now = clock(ctx.state)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                found = await questions.read_for_run(conn, run_id, now=now, valid_days=valid_days())
+            except questions.QuestionRefused as err:
+                raise _refusal("the operator's input was not read", err.reasons) from None
+        days = valid_days()
+        return OperatorInputOut(
+            received=[
+                ReceivedOut(question=question(r, valid_days=days, now=now), answer=_answer_words(r))
+                for r in found.received
+            ],
+            hints=[hint(h) for h in found.hints],
+            still_open=[question(r, valid_days=days, now=now) for r in found.still_open],
+        )
+
+    @tool("list_questions", LIST_QUESTIONS, READ_ONLY)
+    async def list_questions(
+        automation: str | None = None,
+        run_id: int | None = None,
+        state: Literal["open", "answered", "skipped", "expired", "withdrawn"] | None = None,
+        limit: int = 20,
+    ) -> QuestionsAndHintsOut:
+        now = clock(ctx.state)
+        async with ctx.state.pool.acquire() as conn:
+            rows = await questions.listing(
+                conn, automation=automation, run_id=run_id, state=state, now=now, valid_days=valid_days(), limit=limit
+            )
+            hints = [] if run_id is not None else await questions.pending_hints(conn, automation)
+        return QuestionsAndHintsOut(
+            questions=[question(r, valid_days=valid_days(), now=now) for r in rows], hints=[hint(h) for h in hints]
+        )
+
+    async def _settle(question_id: int, option: int | None, answer_text: str | None, skip: bool) -> QuestionOut:
+        check(Role.WRITER)
+        now = clock(ctx.state)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                row = await questions.answer(
+                    conn, question_id, option=option, text=answer_text, skip=skip, via="tools", now=now,
+                    valid_days=valid_days(),
+                )
+            except questions.QuestionNotFound:
+                raise ToolError(f"there is no question {question_id}") from None
+            except questions.QuestionRefused as err:
+                raise _refusal(f"the question {question_id} was not answered", err.reasons) from None
+        return question(row, valid_days=valid_days(), now=now)
+
+    @tool("answer_question", ANSWER_QUESTION, WRITES)
+    async def answer_question(question_id: int, option: int | None = None, text: str | None = None) -> QuestionOut:
+        return await _settle(question_id, option, text, skip=False)
+
+    @tool("skip_question", SKIP_QUESTION, WRITES)
+    async def skip_question(question_id: int) -> QuestionOut:
+        return await _settle(question_id, None, None, skip=True)
+
+    @tool("save_hint", SAVE_HINT, WRITES)
+    async def save_hint(automation: str, text: str) -> HintOut:
+        check(Role.WRITER)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                row = await questions.add_hint(conn, automation, text, via="tools")
+            except questions.QuestionRefused as err:
+                raise _refusal("the hint was not saved", err.reasons) from None
+        return hint({**dict(row), "automation_name": automation})
+
+    @tool("delete_hint", DELETE_HINT, ToolAnnotations(readOnlyHint=False, destructiveHint=True))
+    async def delete_hint(hint_id: int) -> QuestionsAndHintsOut:
+        check(Role.WRITER)
+        async with ctx.state.pool.acquire() as conn:
+            try:
+                await questions.delete_hint(conn, hint_id)
+            except questions.QuestionNotFound:
+                raise ToolError(f"there is no hint {hint_id}") from None
+            except questions.QuestionRefused as err:
+                raise _refusal(f"the hint {hint_id} was not deleted", err.reasons) from None
+            rows = await questions.pending_hints(conn)
+        return QuestionsAndHintsOut(questions=[], hints=[hint(h) for h in rows])
 
     @tool("read_artifact_text", READ_ARTIFACT_TEXT, READ_ONLY)
     async def read_artifact_text(artifact_id: int, offset: int = 0) -> ArtifactTextOut:
@@ -487,6 +651,8 @@ def _define(ctx: ToolContext, check: Callable[[Role], None]) -> Definitions:
 OPERATOR_TOOLS = (
     "list_skills", "read_skill", "save_skill", "list_artifacts", "read_artifact", "save_artifact", "list_automations",
     "list_run_tools", "save_automation", "run_automation", "list_runs", "read_run", "claim_run", "finish_run",
+    "leave_questions", "read_operator_input", "list_questions", "answer_question", "skip_question", "save_hint",
+    "delete_hint",
 )
 # The conversation's, by the name it is offered under: the teams' tools already announce `list_runs` and `read_run`, and
 # a name two sources announce goes to whichever was listed first. Never a skill or an artifact write, nor the runner's.
@@ -523,7 +689,8 @@ def _the_conversation(role: Role) -> None:
 
 
 def register_for_conversation(mcp: FastMCP, ctx: ToolContext) -> None:
-    """The conversation's surface: reading, and creating, updating, deleting and running an automation."""
+    """The conversation's surface: reading, creating, updating, deleting and running an automation. No question or hint:
+    the lab is Claude Code's alone (`strategy-lab`), and the conversation runs on OpenAI."""
     defined = _define(ctx, _the_conversation)
     for offered_as, name in CONVERSATION_TOOLS.items():
         _add(mcp, defined, name, offered_as)

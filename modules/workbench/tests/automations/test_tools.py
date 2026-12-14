@@ -11,13 +11,14 @@ from automations import artifacts, automations, roles, runs, skills
 from .builders import artifact, principal, saved_automation, skill
 
 
-async def test_no_tool_deletes_or_changes_what_exists(app) -> None:
+async def test_no_tool_deletes_or_changes_what_exists_but_a_hint_no_run_received(app) -> None:
     names = {tool.name for tool in await app.state.mcp_server.list_tools()}
 
     assert names == {
         "list_skills", "read_skill", "save_skill", "list_artifacts", "read_artifact", "save_artifact",
         "list_automations", "list_run_tools", "save_automation", "run_automation", "list_runs", "read_run",
-        "claim_run", "finish_run",
+        "claim_run", "finish_run", "leave_questions", "read_operator_input", "list_questions", "answer_question",
+        "skip_question", "save_hint", "delete_hint",
     }
 
 

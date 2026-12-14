@@ -133,7 +133,7 @@ def resolved_params(request: RunIn, declared: Mapping[str, Mapping[str, float]])
 
 async def enqueue(
     conn: Conn, request: RunIn, revision: int, params: Mapping[str, float], costs: RunCosts,
-    requested_by: str = "operator", margin_factor: float | None = None,
+    requested_by: str = "operator", margin_factor: float | None = None, automation_run_id: int | None = None,
 ) -> int:
     """The values the run is made with, never a reference to the profile they came from."""
     recorded = request.model_dump(mode="json", by_alias=True) | {
@@ -141,8 +141,9 @@ async def enqueue(
     }
     row = await fetch_one(
         conn,
-        "INSERT INTO runs (strategy_id, revision, request, requested_by) VALUES ($1, $2, $3::jsonb, $4) RETURNING id",
-        request.strategy_id, revision, json.dumps(recorded), requested_by,
+        "INSERT INTO runs (strategy_id, revision, request, requested_by, automation_run_id) "
+        "VALUES ($1, $2, $3::jsonb, $4, $5) RETURNING id",
+        request.strategy_id, revision, json.dumps(recorded), requested_by, automation_run_id,
     )
     return row["id"]
 
@@ -239,13 +240,14 @@ class RunRow:
     finished_at: datetime | None
     report: dict | None
     provenance: dict | None
+    automation_run_id: int | None = None
 
 
 def run_row(row: asyncpg.Record) -> RunRow:
     return RunRow(
         row["id"], row["strategy_id"], row["revision"], row["status"], row["reason"], row["engine_version"],
         decoded(row["request"]), row["requested_by"], row["queued_at"], row["started_at"], row["finished_at"],
-        decoded(row["report"]), decoded(row["provenance"]),
+        decoded(row["report"]), decoded(row["provenance"]), row["automation_run_id"],
     )
 
 
@@ -308,7 +310,7 @@ async def status_of(conn: Conn, run_id: int) -> str | None:
 # is its own column, written with the report, so polling a list never detoasts a report and its curve.
 _LIST = """
     SELECT id, strategy_id, revision, status, reason, engine_version, request, requested_by, queued_at, started_at,
-           finished_at, headline
+           finished_at, headline, automation_run_id
 """
 
 HEADLINE = ("trades", "total_r", "expectancy_r", "max_drawdown_r", "sharpe", "return_pct", "annual_return_pct")

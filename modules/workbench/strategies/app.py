@@ -17,6 +17,7 @@ from tc_runtime.db import pool as make_pool
 
 from . import mcp_app
 from .archive import Archive
+from .automation_runs import AutomationRuns
 from .caller_access import RECORD, CallerAccess
 from .config import Settings
 from .queue import RunQueue
@@ -27,12 +28,20 @@ log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def serving(app: FastAPI, settings: Settings, *, market: httpx.AsyncClient | None = None):
+async def serving(
+    app: FastAPI,
+    settings: Settings,
+    *,
+    market: httpx.AsyncClient | None = None,
+    automation_runs: httpx.AsyncClient | None = None,
+):
     """Everything this package needs running, on `app.state`, for as long as the block is open. `market` is the host's
     client over the candle archive's REST contract; without it documents can be written but not checked against what
-    the archive holds, nor run."""
+    the archive holds, nor run. `automation_runs` is its client over the automations package, which says whether a run
+    may use a research tool; without it every research tool refuses."""
     app.state.settings = settings
     app.state.archive = Archive(market)
+    app.state.automation_runs = None if automation_runs is None else AutomationRuns(automation_runs)
 
     async with AsyncExitStack() as stack:
         try:
@@ -80,7 +89,9 @@ async def lifespan(app: FastAPI):
         yield
 
 
-def create_app() -> FastAPI:
+def create_app(*, research_tools: bool = False) -> FastAPI:
+    """`research_tools`: an automation's run may write strategies here — only where the automations package is part of
+    the process to say which runs may."""
     app = FastAPI(
         title="strategies",
         version="0.1.0",
@@ -92,9 +103,11 @@ def create_app() -> FastAPI:
     app.include_router(strategies.router)
     app.include_router(runs.router)
     app.include_router(costs.router)
-    # The tools: the host hands the server to the conversation, and the operator's MCP client reaches it under `/mcp`.
-    server, tool_app = mcp_app.build_mcp_app(app)
+    # The tools: the operator's MCP clients and the runner reach them under `/mcp`; the conversation is handed the same
+    # tools but the research ones, which act only in a run's name.
+    server, tool_app = mcp_app.build_mcp_app(app, research_tools=research_tools)
     app.state.mcp_server = server
+    app.state.conversation_mcp_server = mcp_app.build_server(app) if research_tools else server
     app.mount(mcp_app.MOUNT_PATH, tool_app)
     # The three of them a team may call, for the teams registry — the same functions, fewer of them.
     app.state.team_mcp_server = mcp_app.build_team_server(app)

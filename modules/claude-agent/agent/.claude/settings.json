@@ -46,7 +46,12 @@
       "mcp__tc-automations__run_automation",
       "mcp__tc-automations__save_artifact",
       "mcp__tc-automations__claim_run",
-      "mcp__tc-automations__finish_run"
+      "mcp__tc-automations__finish_run",
+      "mcp__tc-automations__leave_questions",
+      "mcp__tc-automations__read_operator_input",
+      "mcp__tc-strategies__automation_save_strategy",
+      "mcp__tc-strategies__automation_run_backtest",
+      "mcp__tc-strategies__automation_label_strategy"
     ]
   },
   "hooks": {

@@ -1104,7 +1104,7 @@ export interface components {
              * Author
              * @enum {string}
              */
-            author: "operator" | "agent";
+            author: "operator" | "agent" | "automation";
             /** Content Hash */
             content_hash: string;
             /**
@@ -1121,7 +1121,7 @@ export interface components {
              * Author
              * @enum {string}
              */
-            author: "operator" | "agent";
+            author: "operator" | "agent" | "automation";
             /** Content Hash */
             content_hash: string;
             /**
@@ -1220,6 +1220,11 @@ export interface components {
         };
         /** RunOut */
         RunOut: {
+            /**
+             * Automation Run Id
+             * @description the run of an automation that asked for it, when `requested_by` is `automation`
+             */
+            automation_run_id: number | null;
             /** Engine Version */
             engine_version: number | null;
             /** Finished At */
@@ -1246,7 +1251,7 @@ export interface components {
              * Requested By
              * @enum {string}
              */
-            requested_by: "operator" | "agent";
+            requested_by: "operator" | "agent" | "automation";
             /** Revision */
             revision: number;
             /** Started At */
@@ -1261,6 +1266,11 @@ export interface components {
         };
         /** RunSummaryOut */
         RunSummaryOut: {
+            /**
+             * Automation Run Id
+             * @description the run of an automation that asked for it, when `requested_by` is `automation`
+             */
+            automation_run_id: number | null;
             /** Engine Version */
             engine_version: number | null;
             /** Finished At */
@@ -1284,7 +1294,7 @@ export interface components {
              * Requested By
              * @enum {string}
              */
-            requested_by: "operator" | "agent";
+            requested_by: "operator" | "agent" | "automation";
             /** Revision */
             revision: number;
             /** Started At */
@@ -1353,7 +1363,7 @@ export interface components {
              * Latest Author
              * @enum {string}
              */
-            latest_author: "operator" | "agent";
+            latest_author: "operator" | "agent" | "automation";
             /** Latest Revision */
             latest_revision: number;
             /** @description null until a run of the strategy is done */
@@ -1427,7 +1437,7 @@ export interface components {
              * Latest Author
              * @enum {string}
              */
-            latest_author: "operator" | "agent";
+            latest_author: "operator" | "agent" | "automation";
             /** Latest Revision */
             latest_revision: number;
             /** @description null until a run of the strategy is done */

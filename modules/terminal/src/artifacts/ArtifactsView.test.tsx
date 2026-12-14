@@ -19,6 +19,7 @@ function item(overrides: Partial<ArtifactItem> = {}): ArtifactItem {
     symbol: "US100",
     author: "run",
     automation: "PSV rano",
+    runId: null,
     sizeBytes: 48_000,
     createdAt: new Date("2026-12-08T05:09:00Z"),
     ...overrides,

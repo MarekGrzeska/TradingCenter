@@ -45,8 +45,8 @@ def report(**fields: Any) -> str:
         ({"stdout": report(result="Zapisałem analizę PSV.")}, "completed", None),
         ({"stdout": report(result="Szukałem…\nFAILED: artykułu nie ma pod tym adresem")}, "failed",
          "artykułu nie ma pod tym adresem"),
-        ({"stdout": report(is_error=True, subtype="error_max_turns", errors=["max turns"])}, "failed",
-         "error_max_turns: max turns"),
+        ({"stdout": report(is_error=True, subtype="error_max_turns", num_turns=301), "max_turns": 300}, "failed",
+         "turn limit: stopped after 301 turns, the automation's limit of 300"),
         ({"stdout": report(is_error=True, result="Invalid API key · Please run /login")}, "failed",
          "login: the subscription's login on the agent is gone; sign in again"),
         ({"stdout": "", "stderr": "segfault"}, "failed", "the process left no report (exit 1): segfault"),
@@ -97,11 +97,19 @@ def test_the_account_switches_do_not_change_what_a_run_may_use(monkeypatch, writ
     )
 
 
+@pytest.mark.parametrize(("given", "limit"), [(300, 300), (None, 80), (0, 80), (1000, 80), (True, 80)])
+def test_the_turn_limit_is_the_claims_or_80(given: Any, limit: int) -> None:
+    run = claimed() | ({} if given is None else {"max_turns": given})
+
+    assert runner.turns(run) == limit
+    assert runner.command("claude", run, settings="s", max_turns=runner.turns(run))[-1] == str(limit)
+
+
 def test_a_run_is_started_with_its_own_settings_and_servers_alone() -> None:
     argv = runner.command("claude", claimed(), settings="/r/7/run-settings.json", max_turns=80)
 
     assert argv[:2] == ["claude", "-p"]
-    assert "pass run_id=7" in argv[2]
+    assert "Pass run_id=7" in argv[2]
     assert argv[3:] == [
         "--output-format", "json", "--setting-sources", "project", "--strict-mcp-config", "--mcp-config", ".mcp.json",
         "--settings", "/r/7/run-settings.json", "--permission-mode", "dontAsk", "--max-turns", "80",

@@ -61,3 +61,10 @@ export function scheduleText(schedule: Automations["schemas"]["ScheduleIO"] | nu
   const which = every ? "codziennie" : weekdays ? "pn–pt" : days.map((d) => DAYS[d - 1] ?? String(d)).join(", ");
   return `${schedule.times.join(", ")} · ${which}`;
 }
+
+/** "1 pytanie", "3 pytania", "5 pytań" — or nothing when no question waits. */
+export function questionsBadge(n: number): string | null {
+  if (n <= 0) return null;
+  const word = n === 1 ? "pytanie" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "pytania" : "pytań";
+  return `${n} ${word}`;
+}

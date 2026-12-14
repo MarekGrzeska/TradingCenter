@@ -47,6 +47,7 @@ def automation(
     enabled: bool = True,
     max_delay_minutes: int = 120,
     timeout_minutes: int = 20,
+    max_turns: int = 80,
 ) -> AutomationDraft:
     return AutomationDraft(
         name=name,
@@ -58,6 +59,7 @@ def automation(
         max_delay_minutes=max_delay_minutes,
         schedule=schedule,
         enabled=enabled,
+        max_turns=max_turns,
     )
 
 
@@ -83,3 +85,21 @@ async def rest(app, pool, settings, application: str):
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://automations", headers=headers) as client:
         yield client
+
+
+async def running(conn, name: str = "psv-us100", tools: tuple[str, ...] = ()) -> int:
+    """A run of `name` the runner has claimed, given `tools`; the automation and its skill are saved first."""
+    from datetime import UTC, datetime
+
+    if await conn.fetchval("SELECT 1 FROM skills WHERE name = 'psv-us100'") is None:
+        await skills.save(conn, skill(), "operator")
+    draft = automation(name, tools=tools)
+    await automations.save(conn, draft)
+    from automations import runs
+
+    now = datetime.now(UTC)
+    started = await runs.start(conn, name, {"url": "https://x"}, source="operator", source_key=runs.operator_key(),
+                               max_per_day=100, now=now)
+    claimed = await runs.claim(conn, now)
+    assert claimed is not None and claimed.id == started.id
+    return started.id

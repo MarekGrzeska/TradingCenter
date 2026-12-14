@@ -29,6 +29,7 @@ from . import render, zero_api
 
 PROTOCOL = "2025-06-18"
 DEFAULT_MAX_TURNS = 80
+MAX_TURNS = 400
 KEEP_DAYS = 7
 MAX_SUMMARY = 4000
 FAILED = re.compile(r"^\s*FAILED:\s*(.+)", re.MULTILINE)
@@ -48,9 +49,25 @@ class Outcome:
     result: dict[str, Any]
 
 
-def outcome(*, exit_code: int | None, stdout: str, stderr: str, timed_out: bool, timeout_minutes: int) -> Outcome:
-    """How a run ended, from what its process left: a timeout, a lost login, Claude Code's own error, the skill's own
-    `FAILED:` line, or a completed run with its final text as the summary."""
+def turns(run: Mapping[str, Any]) -> int:
+    """The claim's limit, or 80 from a workbench that sends none — an image ahead of the workbench, or behind it."""
+    given = run.get("max_turns")
+    if isinstance(given, int) and not isinstance(given, bool) and 1 <= given <= MAX_TURNS:
+        return given
+    return DEFAULT_MAX_TURNS
+
+
+def outcome(
+    *,
+    exit_code: int | None,
+    stdout: str,
+    stderr: str,
+    timed_out: bool,
+    timeout_minutes: int,
+    max_turns: int = DEFAULT_MAX_TURNS,
+) -> Outcome:
+    """How a run ended, from what its process left: a timeout, a lost login, the turn limit, Claude Code's own error, the
+    skill's own `FAILED:` line, or a completed run with its final text as the summary."""
     if timed_out:
         return Outcome("failed", f"timeout: still running after {timeout_minutes} minutes", None, {"timed_out": True})
     try:
@@ -74,6 +91,13 @@ def outcome(*, exit_code: int | None, stdout: str, stderr: str, timed_out: bool,
     if not report:
         tail = (stderr.strip() or stdout.strip())[-300:]
         return Outcome("failed", f"the process left no report (exit {exit_code}): {tail}", None, result)
+    if report.get("subtype") == "error_max_turns":
+        return Outcome(
+            "failed",
+            f"turn limit: stopped after {report.get('num_turns', max_turns)} turns, the automation's limit of {max_turns}",
+            text[:MAX_SUMMARY] or None,
+            result,
+        )
     if report.get("is_error"):
         errors = "; ".join(map(str, report.get("errors") or [])) or text[:300]
         return Outcome("failed", f"{report.get('subtype', 'error')}: {errors}".strip(": "), text[:MAX_SUMMARY] or None,
@@ -98,7 +122,7 @@ def prompt(run: Mapping[str, Any]) -> str:
     return (
         f"Run the skill /{skill} for the automation \"{run['automation']}\" (run {run['id']}).\n"
         f"Input (JSON): {json.dumps(run['input'], ensure_ascii=False)}\n"
-        f"When you save the result with save_artifact, pass run_id={run['id']}."
+        f"Pass run_id={run['id']} to save_artifact and to every tool that asks for a run_id."
     )
 
 
@@ -257,14 +281,14 @@ def tick(
         ended = Outcome("failed", f"zero-api: {key}", None, {})
         return _report(paths, claimed, ended, call, log)
     settings = prepare(run_dir, claimed, image=paths.image, env=env, config_dir=paths.config)
-    max_turns = int(env.get("AUTOMATIONS_MAX_TURNS", DEFAULT_MAX_TURNS))
+    max_turns = turns(claimed)
     argv = command(env.get("CLAUDE_BIN", "claude"), claimed, settings=str(settings), max_turns=max_turns)
     log(f"run {claimed['id']} ({claimed['automation']}): started, skill {claimed['skill']['name']} "
-        f"rev {claimed['skill']['revision']}")
+        f"rev {claimed['skill']['revision']}, at most {max_turns} turns")
     exit_code, stdout, stderr, timed_out = execute(argv, run_dir, int(claimed["timeout_minutes"]) * 60)
     (run_dir / "output.json").write_text(stdout, encoding="utf-8")
     ended = outcome(exit_code=exit_code, stdout=stdout, stderr=stderr, timed_out=timed_out,
-                    timeout_minutes=int(claimed["timeout_minutes"]))
+                    timeout_minutes=int(claimed["timeout_minutes"]), max_turns=max_turns)
     return _report(paths, claimed, ended, call, log)
 
 

@@ -13,7 +13,8 @@ import type { components as Automations } from "../data/contract.automations.gen
 import { isNetworkError, writeErrorText } from "../query.ts";
 import { dayAndClock } from "../signals/format.ts";
 import { colors, radius, space, type } from "../theme.ts";
-import { initialText, prepareInput, scheduleText, sourceText, statusText } from "./form.ts";
+import { initialText, prepareInput, questionsBadge, scheduleText, sourceText, statusText } from "./form.ts";
+import { Questions } from "./Questions.tsx";
 
 type Automation = Automations["schemas"]["AutomationOut"];
 type AutomationList = Automations["schemas"]["AutomationsOut"];
@@ -76,7 +77,7 @@ function RunForm({ automation, onRun }: { automation: Automation; onRun(input: R
   );
 }
 
-function Details({ http, automation, writable, authenticate, onClose }: { http: Http; automation: Automation; writable: boolean; authenticate: Authenticate; onClose(): void }) {
+function Details({ http, automation, writable, authenticate, onChanged, onClose }: { http: Http; automation: Automation; writable: boolean; authenticate: Authenticate; onChanged(): void; onClose(): void }) {
   const name = encodeURIComponent(automation.name);
   const runs = useRead<Runs>(http, `/automations/runs?automation=${name}&limit=20`);
   const artifacts = useRead<Artifacts>(http, `/automations/artifacts?automation=${name}&limit=100`);
@@ -122,6 +123,7 @@ function Details({ http, automation, writable, authenticate, onClose }: { http: 
               />
             </>
           ) : null}
+          <Questions http={http} of={{ automation: automation.name }} writable={writable} onChanged={onChanged} />
           <SectionTitle>Biegi</SectionTitle>
           {runs.data === undefined ? (
             runs.isError ? <Problem kind={classify(runs.error)} onRetry={() => void runs.refetch()} /> : <Loading />
@@ -150,6 +152,7 @@ function Details({ http, automation, writable, authenticate, onClose }: { http: 
           <ArtifactPreview
             http={http}
             id={preview}
+            writable={writable}
             onClose={() => setPreview(null)}
             onGone={() => {
               setPreview(null);
@@ -187,7 +190,7 @@ export function AutomationsPane({ http, writable = false, authenticate = authent
               <Row
                 key={a.name}
                 title={a.name}
-                badge={a.enabled ? null : "wyłączona"}
+                badge={[a.enabled ? null : "wyłączona", questionsBadge(a.open_questions)].filter(Boolean).join(" · ") || null}
                 tone={tone(a.last_run)}
                 meta={`${a.skill} · ${scheduleText(a.schedule)}\n${lastRun(a.last_run)}`}
                 onPress={() => setOpen(a.name)}
@@ -196,7 +199,7 @@ export function AutomationsPane({ http, writable = false, authenticate = authent
           </>
         )}
       </Reading>
-      {chosen === null ? null : <Details http={http} automation={chosen} writable={writable} authenticate={authenticate} onClose={() => { setOpen(null); void list.refetch(); }} />}
+      {chosen === null ? null : <Details http={http} automation={chosen} writable={writable} authenticate={authenticate} onChanged={() => void list.refetch()} onClose={() => { setOpen(null); void list.refetch(); }} />}
     </>
   );
 }

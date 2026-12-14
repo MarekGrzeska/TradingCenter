@@ -10,8 +10,10 @@ import {
   runDuration,
   type Automation,
   type AutomationsApi,
+  type Question,
   type RunLine,
 } from "./automationsApi";
+import { QuestionsPanel } from "./QuestionsPanel";
 
 /** The tab from the operator's seat: a failed run and a silent runner, a package that is not there, a refused save, and
  *  "run now" with an input. */
@@ -42,10 +44,32 @@ function automation(overrides: Partial<Automation> = {}): Automation {
     tools: ["WebFetch"],
     timeout_minutes: 20,
     max_delay_minutes: 120,
+    max_turns: 80,
+    open_questions: 0,
     schedule: { times: ["06:30"], days: [1, 2, 3, 4, 5] },
     enabled: true,
     updated_at: "2026-12-08T12:00:00Z",
     last_run: runLine(),
+    ...overrides,
+  };
+}
+
+function question(overrides: Partial<Question> = {}): Question {
+  return {
+    id: 7,
+    automation: "lab-koncepcje",
+    run_id: 31,
+    text: "Which instrument first?",
+    options: ["US100", "OIL_CRUDE"],
+    default_answer: "US100",
+    state: "open",
+    answer_option: null,
+    answer_text: null,
+    answered_at: null,
+    answered_via: null,
+    received_by_run: null,
+    created_at: "2026-12-15T00:50:00Z",
+    expires_at: "2026-12-22T00:50:00Z",
     ...overrides,
   };
 }
@@ -81,6 +105,12 @@ function api(overrides: Partial<AutomationsApi> = {}): AutomationsApi {
     revisions: vi.fn(async () => []),
     revision: vi.fn(),
     saveSkill: vi.fn(async () => 2),
+    questions: vi.fn(async () => [question()]),
+    answer: vi.fn(async () => question({ state: "answered", answer_option: 1 })),
+    skip: vi.fn(async () => question({ state: "skipped" })),
+    hints: vi.fn(async () => []),
+    saveHint: vi.fn(),
+    deleteHint: vi.fn(async () => undefined),
     ...overrides,
   };
 }
@@ -135,6 +165,47 @@ describe("AutomationsView", () => {
     const runs = await screen.findByRole("table", { name: "Runs" });
     expect(within(runs).getByText("operator")).toBeTruthy();
     expect(within(runs).getByText("queued")).toBeTruthy();
+  });
+});
+
+describe("questions a run left", () => {
+  it("counts the open ones in the automation's row and sends the chosen option with the operator's words", async () => {
+    const client = api({ automations: vi.fn(async () => [automation({ open_questions: 1 })]) });
+    open(client);
+    expect(await screen.findByText("1 open question")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Questions" }));
+    await userEvent.click(await screen.findByLabelText("OIL_CRUDE"));
+    await userEvent.type(screen.getByLabelText("Your answer"), "only the EIA week");
+    await userEvent.click(screen.getByRole("button", { name: "Answer" }));
+
+    expect(client.answer).toHaveBeenCalledWith(7, { option: 1, text: "only the EIA week" }, expect.anything());
+  });
+
+  it("shows why the package refused an answer to a question that expired meanwhile", async () => {
+    const client = api({
+      answer: vi.fn(async () => {
+        throw new Refused("the question 7 was not answered", [
+          "expired: the question is older than 7 days; the run takes its default answer",
+        ]);
+      }),
+    });
+    render(<QuestionsPanel api={client} of={{ runId: 31 }} />);
+    await userEvent.click(await screen.findByLabelText("US100"));
+    await userEvent.click(screen.getByRole("button", { name: "Answer" }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^expired: .* default answer$/);
+  });
+
+  it("offers nothing to do on an answer a run already received", async () => {
+    const client = api({
+      questions: vi.fn(async () => [question({ state: "answered", answer_option: 0, received_by_run: 32 })]),
+    });
+    render(<QuestionsPanel api={client} of={{ runId: 31 }} />);
+
+    expect(await screen.findByText("received by run #32")).toBeTruthy();
+    expect(screen.getByText("answer: US100")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Answer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Path, Request, Response
 
-from .. import automations, runs, skills
+from .. import automations, questions, runs, skills
 from ..contract import (
     AutomationIn,
     AutomationOut,
@@ -33,17 +33,26 @@ async def read_catalog(request: Request) -> CatalogOut:
 
 @router.get("/automations", response_model=AutomationsOut)
 async def list_automations(request: Request) -> AutomationsOut:
+    """Each with its newest run and how many of its questions wait for the operator."""
+    state = request.app.state
     async with pool(request).acquire() as conn:
-        return AutomationsOut(automations=[automation_out(a, last) for a, last in await automations.listing(conn)])
+        found = await automations.listing(conn)
+        counts = await questions.open_counts(conn, now=clock(state), valid_days=state.settings.question_valid_days)
+    return AutomationsOut(automations=[automation_out(a, last, counts.get(a.name, 0)) for a, last in found])
 
 
 @router.get("/automations/{name}", response_model=AutomationOut, responses=REFUSALS)
 async def read_automation(request: Request, name: str = NAME) -> AutomationOut:
+    state = request.app.state
     async with pool(request).acquire() as conn:
         try:
-            return automation_out(await automations.read(conn, name), None)
+            found = await automations.read(conn, name)
         except automations.AutomationNotFound:
             raise not_found(f"the automation {name}") from None
+        counts = await questions.open_counts(
+            conn, now=clock(state), valid_days=state.settings.question_valid_days, automation=name
+        )
+    return automation_out(found, None, counts.get(name, 0))
 
 
 @router.put(
