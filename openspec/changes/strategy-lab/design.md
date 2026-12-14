@@ -88,12 +88,16 @@ Domyślnie 80, sufit 400. Odbiór biegu niesie wartość, runner ją stosuje. Ro
 dla wszystkich — odrzucone, bo PSV ma zostać przy małym limicie, który łapie zapętlenie. Limit czasu (do 120 minut)
 zostaje bez zmian; pilot pokaże, czy wystarcza.
 
-### 9. Rejestr badań to artefakt Markdown w kolekcji, przepisywany przez bieg
+### 9. Rejestr badań to artefakt HTML w kolekcji, przepisywany przez bieg
 
 Bieg czyta najnowszy rejestr (`list_artifacts` z kolekcją, `limit=1`) i zapisuje następny. Zero kodu, stare wersje
 zostają, a streszczenia nocnych artefaktów są drugim indeksem dla wyszukiwania. Rozważone: tabela hipotez z narzędziem
 wyszukiwania — lepsza przy tysiącu wierszy, ale to nowy byt, zanim wiadomo, jakie pola są potrzebne. Próg przejścia:
 rejestr powyżej 150 KB albo pierwsza noc, w której bieg powtórzy odrzucony kierunek, bo nie doczytał rejestru.
+
+Wersja 1 (zasiew) była Markdownem; operator 14.12 uznał ją za mało czytelną na telefonie. Od wersji 2 rejestr jest
+stroną HTML w stylu domu, a poprzednia wersja jest jej szablonem: te same sekcje, tabele i `id` każdego wiersza
+(`H-…`, `D-…`, `A-…`), więc bieg policzy wiersze przed zapisem tak samo jak w Markdownie.
 
 ### 10. Drugi bieg uruchamia reguła alertu, nie druga pora w harmonogramie
 

@@ -20,7 +20,7 @@ następną nocą. Plan: `docs/laboratorium-strategii-plan.html`.
   zawierać narzędzi sieci.
 - **Limit tur na automatyzacji** zamiast jednej wartości dla wszystkich biegów; runner go stosuje.
 - **Laboratorium jako dane**: skille `lab-koncepcje` i `lab-backtesty`, dwie automatyzacje (pierwsza z harmonogramu,
-  druga uruchamiana regułą alertu końcem pierwszej), reguła push i rejestr badań jako artefakt Markdown. To nie są
+  druga uruchamiana regułą alertu końcem pierwszej), reguła push i rejestr badań jako artefakt HTML. To nie są
   wymagania systemu, tylko przykład, na którym zmiana jest odbierana — jak `psv-us100` w `automations-skills-artifacts`.
 - **Pilot bez kodu** przed resztą: sam bieg koncepcji na tym, co już wdrożone, z odpowiedziami przez agenta na serwerze.
 

@@ -66,3 +66,21 @@ def test_a_refusal_of_the_store_is_printed_whole_and_nothing_is_reported_saved(t
     assert artifact_push.main([str(path)]) == 1
     out, err = capsys.readouterr()
     assert "line 2, column 1: <script>" in err and "tradingcenter://" not in out
+
+
+def test_house_sends_the_inside_of_body_as_body_html(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "rejestr.html"
+    path.write_text("<header><h1>Rejestr badań</h1></header>", encoding="utf-8")
+    monkeypatch.setattr(artifact_push, "registration", lambda name: ("https://x/automations/mcp", "helper"))
+    monkeypatch.setattr(artifact_push, "token_headers", lambda helper: {})
+    sent: list[dict] = []
+
+    def save(url, headers, tool, arguments, label):
+        sent.append(arguments)
+        return {"id": 21, "title": arguments["title"], "size_bytes": 1}
+
+    monkeypatch.setattr(artifact_push, "call_tool", save)
+
+    assert artifact_push.main([str(path), "--house"]) == 0
+    assert sent[0]["body_html"] == "<header><h1>Rejestr badań</h1></header>" and "body" not in sent[0]
+    assert sent[0]["title"] == "Rejestr badań"
