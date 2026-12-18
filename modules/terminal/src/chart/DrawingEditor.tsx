@@ -4,6 +4,9 @@ import { warsawDateTimeEpochSeconds, warsawDateTimeInput } from "../ui/formatTim
 import { priceFields, timeFields } from "./drawingFields";
 import { Button } from "../ui/Button";
 
+/** The agent's drawing palette, in the order the chart cycles it for a drawing with no colour of its own. */
+const PALETTE = ["--color-drawing-1", "--color-drawing-2", "--color-drawing-3", "--color-drawing-4"];
+
 /** The module's own limit, said here so a long note is refused before the round trip rather than after it. */
 const MAX_NOTE_CHARS = 4000;
 
@@ -31,6 +34,8 @@ export function DrawingEditor({
   );
   const [label, setLabel] = useState(drawing.label ?? "");
   const [note, setNote] = useState(drawing.note ?? "");
+  const standingColor = drawing.color ?? PALETTE[Math.abs(Math.trunc(drawing.id)) % PALETTE.length];
+  const [color, setColor] = useState(standingColor);
 
   function build(): AgentDrawingPatch | string {
     const patch: AgentDrawingPatch = {};
@@ -56,6 +61,7 @@ export function DrawingEditor({
     const written = note.trim();
     if (written.length > MAX_NOTE_CHARS) return `A note holds at most ${MAX_NOTE_CHARS} characters`;
     if (written !== (drawing.note ?? "")) patch.note = written;
+    if (color !== standingColor) patch.color = color;
     if (Object.keys(patch).length === 0) return "Nothing was changed";
     return patch;
   }
@@ -126,6 +132,21 @@ export function DrawingEditor({
           className="w-40 rounded border border-border bg-sunken px-1 text-xs text-ink"
         />
       </label>
+      <div role="radiogroup" aria-label={`Colour of drawing ${drawing.id}`} className="flex items-center gap-2 text-[10px] text-ink-muted">
+        <span className="w-12">Colour</span>
+        {PALETTE.map((token, index) => (
+          <button
+            key={token}
+            type="button"
+            role="radio"
+            aria-checked={color === token}
+            aria-label={`Colour ${index + 1} of drawing ${drawing.id}`}
+            onClick={() => setColor(token)}
+            style={{ backgroundColor: `var(${token})` }}
+            className={`h-4 w-4 rounded-full border ${color === token ? "border-ink ring-1 ring-ink" : "border-border"}`}
+          />
+        ))}
+      </div>
       {!noteFirst && noteField}
       {problem !== null && <p className="text-[10px] text-critical">{problem}</p>}
       <Button

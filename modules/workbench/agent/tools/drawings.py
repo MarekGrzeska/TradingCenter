@@ -184,6 +184,20 @@ DRAW_TOOL = ToolDescriptor(
                 "description": "ids of hidden drawings to put back on the chart",
                 "items": {"type": "integer"},
             },
+            "recolor": {
+                "type": "array",
+                "description": "new colours for drawings that already stand; the drawing keeps its id, "
+                "shape, caption and note",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer", "description": "as given by list_chart_drawings"},
+                        "color": _COLOR_SCHEMA,
+                    },
+                    "required": ["id", "color"],
+                    "additionalProperties": False,
+                },
+            },
             "annotate": {
                 "type": "array",
                 "description": "notes to write on drawings that already stand; an empty `note` "
@@ -417,6 +431,23 @@ def _as_annotations(raw: Any) -> dict[int, str | None]:
     return notes
 
 
+def _as_recolors(raw: Any) -> dict[int, str]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, list):
+        raise ChartRefusal("`recolor` must be a list of objects with an `id` and a `color`.")
+    colors: dict[int, str] = {}
+    for index, item in enumerate(raw):
+        where = f"`recolor[{index}]`"
+        if not isinstance(item, dict) or "id" not in item or item.get("color") is None:
+            raise ChartRefusal(f"{where} must be an object with an `id` and a `color`.")
+        [drawing_id] = _as_ids([item["id"]], f"{where}.id")
+        if drawing_id in colors:
+            raise ChartRefusal(f"#{drawing_id} is recoloured twice in one call; send one colour for it.")
+        colors[drawing_id] = _as_color(item["color"]) or ""
+    return colors
+
+
 def _as_ids(raw: Any, field: str) -> list[int]:
     """One parser for `remove`, `hide` and `show` — three lists of the same thing, and
     three copies of this would be three places for the id checks to drift apart."""
@@ -497,6 +528,7 @@ def _confirmation(
     annotated: dict[int, str | None],
     symbol: str,
     total: int,
+    recolors: dict[int, str] | None = None,
 ) -> str:
     parts: list[str] = []
     if added:
@@ -517,6 +549,8 @@ def _confirmation(
         parts.append("wrote the note of " + ", ".join(f"#{drawing_id}" for drawing_id in written))
     if cleared:
         parts.append("took the note off " + ", ".join(f"#{drawing_id}" for drawing_id in cleared))
+    if recolors:
+        parts.append("recoloured " + ", ".join(f"#{i} to {c}" for i, c in sorted(recolors.items())))
     return (
         f"{'; '.join(parts)} on {symbol}. It now carries {total} "
         f"{'drawing' if total == 1 else 'drawings'}."
@@ -593,20 +627,21 @@ class DrawOnChartTool:
             to_hide = _as_ids(arguments.get("hide"), "hide")
             to_show = _as_ids(arguments.get("show"), "show")
             notes = _as_annotations(arguments.get("annotate"))
+            recolors = _as_recolors(arguments.get("recolor"))
         except ChartRefusal as err:
             return refuse(str(err))
 
-        if not additions and not removals and not to_hide and not to_show and not notes:
+        if not additions and not removals and not to_hide and not to_show and not notes and not recolors:
             return refuse(
                 "nothing to do: send `add` with drawings to make, `remove` with ids to "
                 "delete, `hide` or `show` with ids to take off the chart or put back, "
-                "`annotate` with notes to write."
+                "`annotate` with notes to write, `recolor` with ids and colours."
             )
 
         # Two orders about one drawing have no outcome the model could have predicted, so every pair is refused —
         # except a note beside `hide`/`show`: writing on a drawing hidden in the same call has a foreseeable outcome.
-        named_in = {"remove": removals, "hide": to_hide, "show": to_show, "annotate": list(notes)}
-        pairs = [pair for pair in combinations(named_in, 2) if pair not in {("hide", "annotate"), ("show", "annotate")}]
+        named_in = {"remove": removals, "hide": to_hide, "show": to_show, "annotate": list(notes), "recolor": list(recolors)}
+        pairs = [pair for pair in combinations(named_in, 2) if pair not in {("hide", "annotate"), ("show", "annotate"), ("hide", "recolor"), ("show", "recolor"), ("annotate", "recolor")}]
         for first, second in pairs:
             shared = sorted(set(named_in[first]) & set(named_in[second]))
             if not shared:
@@ -661,6 +696,17 @@ class DrawOnChartTool:
                         + ", ".join(f"#{drawing_id}" for drawing_id in unannotated)
                         + ". Call list_chart_drawings to see what is there now; nothing was changed."
                     )
+                painted = (
+                    await store.set_drawing_colors(conn, symbol=symbol, colors=recolors) if recolors else []
+                )
+                unpainted = sorted(set(recolors) - set(painted))
+                if unpainted:
+                    raise ChartRefusal(
+                        f"cannot recolour — no drawing on {symbol} with "
+                        f"{'id' if len(unpainted) == 1 else 'ids'} "
+                        + ", ".join(f"#{drawing_id}" for drawing_id in unpainted)
+                        + ". Call list_chart_drawings to see what is there now; nothing was changed."
+                    )
                 standing = await store.count_drawings(conn, symbol=symbol)
                 if standing + len(additions) > MAX_DRAWINGS_PER_SYMBOL:
                     raise ChartRefusal(
@@ -681,7 +727,7 @@ class DrawOnChartTool:
 
         return ToolOutcome(
             ToolOutcomeKind.OK,
-            _confirmation(added, removed, hidden, shown, {i: notes[i] for i in annotated}, symbol, total),
+            _confirmation(added, removed, hidden, shown, {i: notes[i] for i in annotated}, symbol, total, recolors),
             elapsed(),
         )
 

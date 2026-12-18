@@ -30,7 +30,7 @@ from .models import (
     UsageAggregate,
 )
 from .models_catalogue import ModelCatalogueEntry
-from .tools.chart import CHART_TOOL_NAME
+from .tools.chart import CHART_TOOL_NAME, DRAWING_COLORS
 from .tools.drawings import DRAW_TOOL_NAME, LIST_DRAWINGS_TOOL_NAME
 
 # A name the operator types, so it may be longer than a derived title — but not unbounded: the
@@ -436,6 +436,14 @@ class PatchDrawingIn(BaseModel):
     # Hiding is a correction of the drawing like any other, so it rides this route. `None` keeps meaning
     # "leave it", which lets a price correction travel without saying anything about visibility.
     hidden: bool | None = None
+    color: str | None = Field(default=None, description="a drawing palette token; the same ones the agent draws in")
+
+    @field_validator("color")
+    @classmethod
+    def _is_a_drawing_colour(cls, value: str | None) -> str | None:
+        if value is not None and value not in DRAWING_COLORS:
+            raise ValueError(f"color must be one of {', '.join(DRAWING_COLORS)}")
+        return value
 
     @field_validator("price", "top", "bottom", "a_price", "b_price")
     @classmethod
