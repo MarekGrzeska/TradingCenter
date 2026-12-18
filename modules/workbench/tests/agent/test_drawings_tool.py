@@ -519,3 +519,24 @@ async def test_annotating_an_id_that_is_not_there_takes_back_the_whole_call(db, 
     assert f"#{level.id + 1000}" in outcome.text
     [untouched] = await store.list_drawings(db, symbol="US100")
     assert untouched.hidden is False
+
+
+async def test_recolor_changes_only_the_colour_and_refuses_an_unknown_id_or_colour(db, pool) -> None:
+    session = await _session(db)
+    [zone] = await store.add_drawings(
+        db, session_id=session.id, symbol="US100", geometries=[ChartZone(top=21600.0, bottom=21500.0, label="supply")]
+    )
+
+    done = await _draw(pool).call(
+        {"symbol": "US100", "recolor": [{"id": zone.id, "color": "--color-drawing-3"}]}, session_id=None
+    )
+    assert done.kind is ToolOutcomeKind.OK, done.text
+    [painted] = await store.list_drawings(db, symbol="US100")
+    assert (painted.id, painted.geometry.color, painted.geometry.label) == (zone.id, "--color-drawing-3", "supply")
+
+    missing = await _draw(pool).call(
+        {"symbol": "US100", "recolor": [{"id": zone.id + 1000, "color": "--color-drawing-1"}]}, session_id=None
+    )
+    assert missing.kind is ToolOutcomeKind.REFUSED
+    bad = await _draw(pool).call({"symbol": "US100", "recolor": [{"id": zone.id, "color": "red"}]}, session_id=None)
+    assert bad.kind is ToolOutcomeKind.REFUSED

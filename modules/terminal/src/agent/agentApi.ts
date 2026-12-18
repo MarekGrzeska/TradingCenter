@@ -165,6 +165,8 @@ export interface AgentDrawingPatch {
   /** Hiding travels this route rather than one of its own: it is a correction of the
    *  drawing like any other, and an absent field keeps meaning "leave it". */
   hidden?: boolean;
+  /** A drawing palette token, e.g. `--color-drawing-2`. */
+  color?: string;
 }
 
 /** What the terminal is drawing as it asks — context for one turn, never a message. The visible span is
@@ -360,6 +362,7 @@ function drawingPatchToWire(
   if (patch.label !== undefined) wire.label = patch.label;
   if (patch.note !== undefined) wire.note = patch.note;
   if (patch.hidden !== undefined) wire.hidden = patch.hidden;
+  if (patch.color !== undefined) wire.color = patch.color;
   return wire;
 }
 

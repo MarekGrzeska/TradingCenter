@@ -81,6 +81,7 @@ _UPDATE_DRAWING = f"""
            time_b = COALESCE($7, time_b),
            -- A flag rather than COALESCE: taking a note away is a correction too, and NULL cannot say it.
            note = CASE WHEN $8 THEN $9 ELSE note END,
+           color = COALESCE($10, color),
            updated_at = now()
      WHERE id = $1
     RETURNING {_SELECT_DRAWING_COLUMNS}
@@ -95,6 +96,13 @@ _SET_DRAWINGS_HIDDEN = """
     RETURNING id
 """
 
+
+_SET_DRAWING_COLOR = """
+    UPDATE chart_drawings
+       SET color = $3, updated_at = now()
+     WHERE symbol = $1 AND id = $2
+    RETURNING id
+"""
 
 _SET_DRAWING_NOTE = """
     UPDATE chart_drawings
@@ -226,11 +234,12 @@ async def update_drawing(
     time_b: datetime | None = None,
     set_note: bool = False,
     note: str | None = None,
+    color: str | None = None,
 ) -> ChartDrawing | None:
     """`None` leaves a field as it is, except `note`, which `set_note` writes even as `None`. `fetchrow`, not
     `fetch_one`: an id nobody has is an expected outcome here, not a broken invariant."""
     row = await conn.fetchrow(
-        _UPDATE_DRAWING, drawing_id, price_a, price_b, label, hidden, time_a, time_b, set_note, note
+        _UPDATE_DRAWING, drawing_id, price_a, price_b, label, hidden, time_a, time_b, set_note, note, color
     )
     return None if row is None else _drawing_from_row(row)
 
@@ -242,6 +251,15 @@ async def set_drawings_hidden(
     keeps its id, its moment and its geometry, so showing it again gives back exactly what was there."""
     rows = await conn.fetch(_SET_DRAWINGS_HIDDEN, symbol, list(ids), hidden)
     return [row["id"] for row in rows]
+
+
+async def set_drawing_colors(conn: Conn, *, symbol: str, colors: dict[int, str]) -> list[int]:
+    """The ids recoloured — same contract as `set_drawing_notes`: an id not on this instrument is left out."""
+    painted: list[int] = []
+    for drawing_id, color in colors.items():
+        if await conn.fetchval(_SET_DRAWING_COLOR, symbol, drawing_id, color) is not None:
+            painted.append(drawing_id)
+    return painted
 
 
 async def set_drawing_notes(conn: Conn, *, symbol: str, notes: dict[int, str | None]) -> list[int]:

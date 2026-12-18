@@ -503,6 +503,11 @@ export interface components {
              */
             bottom?: number | null;
             /**
+             * Color
+             * @description a drawing palette token; the same ones the agent draws in
+             */
+            color?: string | null;
+            /**
              * End
              * @description a span's end; a span without one cannot be given one here
              */
